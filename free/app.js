@@ -39,7 +39,7 @@ const levelRewards = {
 
 function renderLevels(game) {
   return `<section class="level-rewards" aria-label="Seviye ödülleri"><h3>Seviye ödülleri</h3>${Object.entries(levelRewards[game]).map(([level, items]) => `
-    <div class="level"><div class="level-heading"><h4>Seviye ${level}</h4>${Number(level) > 1 ? '<span class="locked">Kilitli</span>' : ''}</div>
+    <div class="level" data-level="${level}"><div class="level-heading"><h4>Seviye ${level}</h4><span class="level-status"></span></div>
       ${items.map(reward => `<div class="level-item"><img src="assets/levels/${reward.image}" alt="" loading="lazy"><div><div class="level-name">${reward.name} <span>×${reward.quantity.toLocaleString('tr-TR')}</span></div><div class="level-detail">${reward.links === undefined ? 'İçerik üreticisi ödülü' : `Dağıtım: ${reward.links} bağlantı`}</div></div></div>`).join('')}
     </div>`).join('')}</section>`;
 }
@@ -51,6 +51,7 @@ container.innerHTML = rewards.map((reward, index) => `
     <div class="art"><img class="banner" src="assets/${reward.image}-banner.webp" alt="" ${index > 2 ? 'loading="lazy"' : ''}><span class="event">${reward.event}</span><img class="prize" src="assets/${reward.image}-reward.webp" alt=""></div>
     <div class="card-body"><div class="game">${reward.game}</div><h2>${reward.name}</h2>
       <div class="timing"><div><span class="timing-label">BİTİŞ</span><time datetime="${reward.end}">${dateFormatter.format(new Date(reward.end))}</time></div><div class="remaining"><span class="timing-label">KALAN SÜRE</span><span class="countdown"></span></div></div>
+      <div class="progress-status" role="status">İlerleme alınıyor</div>
       <a class="claim" href="${reward.url}" target="_blank" rel="noopener noreferrer">Ödülü al</a>
       ${renderLevels(reward.image)}
     </div>
@@ -93,3 +94,51 @@ document.querySelectorAll('.filter').forEach(button => {
     });
   });
 });
+
+
+const questIds = {
+  clans: '66b08ca1-64fe-4f32-8a05-df4dc75fefe1',
+  royale: 'dc7e7462-78d9-4b02-adbe-5fddd4e7e11b',
+  brawl: '9d48ba7b-2652-4bae-a5c7-60f537b171a6',
+  hayday: '50f22a7b-a191-45f6-b25f-29ae9449c3d3',
+  thunder: 'bb611527-db5b-4f49-90c9-5df0854395c2'
+};
+let progressRequestInFlight = false;
+
+function showProgress(data) {
+  const updated = Date.parse(data?.updatedAt);
+  const age = Date.now() - updated;
+  const fresh = data?.status === 'ok' && Number.isFinite(updated) && age >= 0 && age <= 120000 && Array.isArray(data.quests);
+  document.querySelectorAll('.card').forEach(card => {
+    const reward = rewards[Number(card.dataset.index)];
+    const quest = fresh ? data.quests.find(entry => entry.id === questIds[reward.image]) : null;
+    const valid = quest && Number.isInteger(quest.currentLevel) && quest.currentLevel >= 1 && quest.currentLevel <= (reward.image === 'thunder' ? 5 : 4) && (quest.scansLeft === null || (Number.isInteger(quest.scansLeft) && quest.scansLeft >= 0));
+    const status = card.querySelector('.progress-status');
+    status.textContent = valid
+      ? (quest.completed === true ? 'Tüm seviyeler tamamlandı' : `Seviye ${quest.currentLevel}${quest.scansLeft === null ? '' : ` · Sonraki seviyeye ${quest.scansLeft} tarama`}`)
+      : (data?.status === 'stale' || (data?.status === 'ok' && !fresh) ? 'İlerleme güncel değil' : 'İlerleme alınamadı');
+    card.querySelectorAll('.level').forEach(level => {
+      const number = Number(level.dataset.level);
+      level.querySelector('.level-status').textContent = valid ? (quest.completed === true || number < quest.currentLevel ? 'Tamamlandı' : number === quest.currentLevel ? 'Mevcut seviye' : 'Kilitli') : '';
+    });
+  });
+}
+
+async function fetchProgress() {
+  if (progressRequestInFlight) return;
+  progressRequestInFlight = true;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch('https://clashcompass.com/api/creator-quests', { credentials: 'omit', cache: 'no-store', signal: controller.signal });
+    if (!response.ok) throw new Error('Progress request failed');
+    showProgress(await response.json());
+  } catch {
+    showProgress(null);
+  } finally {
+    clearTimeout(timeout);
+    progressRequestInFlight = false;
+  }
+}
+fetchProgress();
+setInterval(fetchProgress, 30000);
