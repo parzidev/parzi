@@ -10,7 +10,37 @@
   let room, token, after = 0, paired = false, side = 'right', running = true;
   let x = 0, y = 0, vx = 0, vy = 0, dragging = false, lastFrame = 0, samples = [];
   let initialized = false, sending = false;
-  let remotePreview = false, lastPreview = 0, lastPreviewY, previewPending, previewFlight, previewTimer, previewTime = 0;
+  let remotePreview = false, lastPreview = 0, lastPreviewY, lastPreviewShape, previewPending, previewFlight, previewTimer, previewTime = 0;
+  const shapeNames = {ball:'Top', brick:'Tuğla', cube:'Küp'};
+  const shapeButtons = [...document.querySelectorAll('[data-shape]')];
+  let shape = 'ball', sideKnown = !isPhone, taking = false;
+
+  function setShape(next = 'ball') {
+    shape = Object.hasOwn(shapeNames,next) ? next : 'ball';
+    ball.dataset.shape = shape;
+    ball.setAttribute('aria-label', `${shapeNames[shape]}; ok tuşlarıyla hareket ettir`);
+    shapeButtons.forEach(button => {
+      const selected = button.dataset.shape === shape;
+      button.setAttribute('aria-pressed', selected);
+      button.classList.toggle('selected', selected);
+    });
+  }
+  async function pickShape(next) {
+    if (taking || sending || dragging || (!ball.hidden && remotePreview)) return;
+    if (isPhone && (!paired || !sideKnown)) return;
+    if (ball.hidden) {
+      if (!paired) return;
+      taking = true;
+      try { await postEvent('take', {}); }
+      catch (_) { return; }
+      finally { taking = false; }
+      remotePreview = false;
+      ball.hidden = false;
+      center();
+    }
+    setShape(next);
+    if (lastPreview) syncEdge();
+  }
   const size = () => ball.offsetWidth;
   const dimensions = () => ({ w: field.clientWidth, h: field.clientHeight, d: size() });
   function paint() { ball.style.transform = `translate(${x}px, ${y}px)`; }
@@ -25,7 +55,7 @@
   async function start() {
     $('retry').hidden = true;
     token = undefined; after = 0; paired = false; remotePreview = false; lastPreview = 0;
-    if (!isPhone) { ball.hidden = false; center(); }
+    if (!isPhone) { ball.hidden = false; setShape(); center(); }
     status.textContent = 'Bağlanıyor';
     try {
       if (isPhone) {
@@ -72,7 +102,19 @@
         const data = await request(`/rooms/${encodeURIComponent(room)}/events?after=${after}`);
         for (const event of data.events) {
           after = Math.max(after, Number(event.id));
-          if (event.type === 'joined' && !isPhone) { paired = true; setup.hidden = true; status.textContent = 'Bağlandı'; }
+          if (event.type === 'joined' && !isPhone) {
+            paired = true; setup.hidden = true; status.textContent = 'Bağlandı';
+            await postEvent('side', {direction: side === 'right' ? 1 : -1});
+          }
+          if (event.type === 'side' && isPhone) {
+            side = event.payload.direction > 0 ? 'left' : 'right';
+            sideKnown = true;
+            updateEdge();
+          }
+          if (event.type === 'take') {
+            dragging = false; vx = vy = 0; lastPreview = 0; previewPending = undefined;
+            remotePreview = true; ball.hidden = true;
+          }
           if (event.type === 'preview') receivePreview(event.payload);
           if (event.type === 'ball') receive(event.payload);
         }
@@ -96,15 +138,19 @@
     paint();
   }
 
-  function receivePreview({y, fraction, direction}) {
+  function receivePreview({y, fraction, direction, shape: incomingShape}) {
     remotePreview = true;
     if (!fraction) { ball.hidden = true; return; }
+    sideKnown = true;
+    setShape(incomingShape);
     placeOnArrival(y, direction > 0, fraction);
   }
 
-  function receive({y, vx: incomingX, vy: incomingY}) {
+  function receive({y, vx: incomingX, vy: incomingY, shape: incomingShape}) {
     if (![incomingX,incomingY,y].every(Number.isFinite)) return;
     remotePreview = false;
+    sideKnown = true;
+    setShape(incomingShape);
     placeOnArrival(y, incomingX > 0, 1);
     vx = incomingX; vy = incomingY; dragging = false;
   }
@@ -149,10 +195,11 @@
     }
     if (!fraction && !lastPreview) return;
     const height = normalizedHeight();
-    if (fraction === lastPreview && height === lastPreviewY) return;
+    if (fraction === lastPreview && height === lastPreviewY && shape === lastPreviewShape) return;
     lastPreview = fraction;
     lastPreviewY = height;
-    previewPending = {y:height, fraction, direction};
+    lastPreviewShape = shape;
+    previewPending = {y:height, fraction, direction, shape};
     flushPreview();
   }
 
@@ -161,7 +208,7 @@
     sending = true;
     dragging = false;
     previewPending = undefined;
-    const payload = {y:normalizedHeight(), vx, vy};
+    const payload = {y:normalizedHeight(), vx, vy, shape};
     ball.hidden = true;
     try {
       await previewFlight;
@@ -231,6 +278,8 @@
     side = button.dataset.side;
     document.querySelectorAll('[data-side]').forEach(item => { const selected = item === button; item.classList.toggle('selected',selected); item.setAttribute('aria-pressed',selected); }); updateEdge();
   }));
+  shapeButtons.forEach(button => button.addEventListener('click', () => pickShape(button.dataset.shape)));
+  setShape();
   $('retry').addEventListener('click', start);
   window.addEventListener('resize', () => { const {w,h,d} = dimensions(); x = Math.max(0,Math.min(w-d,x)); y = Math.max(0,Math.min(h-d,y)); paint(); });
   requestAnimationFrame(frame); start();

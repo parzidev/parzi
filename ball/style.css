@@ -225,3 +225,20 @@ h2 {
 }
 
 }
+
+.ball[data-shape="brick"] {
+  border-radius: 6px;
+  background:
+    radial-gradient(circle at 28% 28%, #f28a72 0 10%, transparent 12%),
+    radial-gradient(circle at 72% 28%, #f28a72 0 10%, transparent 12%),
+    radial-gradient(circle at 28% 68%, #f28a72 0 10%, transparent 12%),
+    radial-gradient(circle at 72% 68%, #f28a72 0 10%, transparent 12%),
+    #b74b35;
+  box-shadow: inset 0 -6px #8f3525, 0 4px #b7ad9b;
+}
+
+.ball[data-shape="cube"] {
+  border-radius: 4px;
+  background: #879250;
+  box-shadow: inset -8px -8px #67713b, inset 4px 4px #aeb779, 0 4px #b7ad9b;
+}
