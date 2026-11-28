@@ -11,7 +11,7 @@
   let x = 0, y = 0, vx = 0, vy = 0, dragging = false, lastFrame = 0, samples = [];
   let initialized = false, sending = false;
   let remotePreview = false, lastPreview = 0, lastPreviewY, lastPreviewShape, previewPending, previewFlight, previewTimer, previewTime = 0;
-  const shapeNames = {ball:'Top', brick:'Tuğla', cube:'Küp'};
+  const shapeNames = {ball:'Top', brick:'Tuğla', cube:'Küp', corner:'L', tee:'T', beam:'Çubuk'};
   const shapeButtons = [...document.querySelectorAll('[data-shape]')];
   let shape = 'ball', sideKnown = !isPhone, taking = false;
 
@@ -39,12 +39,16 @@
       center();
     }
     setShape(next);
+    const {w,h,d,dh} = dimensions();
+    x = Math.max(0, Math.min(w-d,x));
+    y = Math.max(0, Math.min(h-dh,y));
+    paint();
     if (lastPreview) syncEdge();
   }
   const size = () => ball.offsetWidth;
-  const dimensions = () => ({ w: field.clientWidth, h: field.clientHeight, d: size() });
+  const dimensions = () => ({ w: field.clientWidth, h: field.clientHeight, d: size(), dh: ball.offsetHeight });
   function paint() { ball.style.transform = `translate(${x}px, ${y}px)`; }
-  function center() { const {w,h,d} = dimensions(); x = (w-d)/2; y = (h-d)/2; vx = vy = 0; paint(); }
+  function center() { const {w,h,d,dh} = dimensions(); x = (w-d)/2; y = (h-dh)/2; vx = vy = 0; paint(); }
   function updateEdge() { edge.classList.toggle('left', side === 'left'); $('edge-label').textContent = isPhone ? '' : (side === 'left' ? 'TELEFON ←' : 'TELEFON →'); }
   async function request(path, options = {}) {
     const headers = { ...(options.body ? {'Content-Type':'application/json'} : {}), ...(token ? {'Authorization': `Bearer ${token}`} : {}) };
@@ -130,11 +134,11 @@
   }
   function placeOnArrival(normalizedY, fromLeft, fraction) {
     ball.hidden = false;
-    const {w,h,d} = dimensions();
+    const {w,h,d,dh} = dimensions();
     side = fromLeft ? 'left' : 'right';
     updateEdge();
     x = fromLeft ? (fraction - 1) * d : w - fraction * d;
-    y = Math.max(0, Math.min(h-d, normalizedY * h - d/2));
+    y = Math.max(0, Math.min(h-dh, normalizedY * h - dh/2));
     paint();
   }
 
@@ -156,8 +160,8 @@
   }
 
   function normalizedHeight() {
-    const {h,d} = dimensions();
-    return Math.max(0, Math.min(1, (y+d/2)/h));
+    const {h,dh} = dimensions();
+    return Math.max(0, Math.min(1, (y+dh/2)/h));
   }
 
   function postEvent(type, payload) {
@@ -227,8 +231,8 @@
     if (!initialized && field.clientWidth) { center(); initialized = true; }
     const dt = lastFrame ? Math.min((time-lastFrame)/1000, .04) : 0; lastFrame = time;
     if (!dragging && !ball.hidden && !remotePreview) {
-      const {w,h,d} = dimensions(); x += vx*dt; y += vy*dt;
-      if (y < 0) { y = 0; vy = Math.abs(vy)*.86; } else if (y > h-d) { y = h-d; vy = -Math.abs(vy)*.86; }
+      const {w,h,d,dh} = dimensions(); x += vx*dt; y += vy*dt;
+      if (y < 0) { y = 0; vy = Math.abs(vy)*.86; } else if (y > h-dh) { y = h-dh; vy = -Math.abs(vy)*.86; }
       if (x < 0 && !(paired && side === 'left')) { x = 0; vx = Math.abs(vx)*.86; }
       if (x > w-d && !(paired && side === 'right')) { x = w-d; vx = -Math.abs(vx)*.86; }
       if (vx || vy) syncEdge();
@@ -251,11 +255,11 @@
   });
   ball.addEventListener('pointermove', e => {
     if (!dragging) return;
-    const rect = field.getBoundingClientRect(), {w,h,d} = dimensions();
+    const rect = field.getBoundingClientRect(), {w,h,d,dh} = dimensions();
     const minimum = paired && side === 'left' ? -d : 0;
     const maximum = paired && side === 'right' ? w : w-d;
     x = Math.max(minimum,Math.min(maximum,e.clientX-rect.left-Number(ball.dataset.dx)));
-    y = Math.max(0,Math.min(h-d,e.clientY-rect.top-Number(ball.dataset.dy)));
+    y = Math.max(0,Math.min(h-dh,e.clientY-rect.top-Number(ball.dataset.dy)));
     const now = performance.now(); samples.push({x:e.clientX,y:e.clientY,t:now}); samples = samples.filter(p => now-p.t < 100);
     const [dragX, dragY] = sampledVelocity(e, now);
     vx = dragX; vy = dragY;
@@ -281,6 +285,6 @@
   shapeButtons.forEach(button => button.addEventListener('click', () => pickShape(button.dataset.shape)));
   setShape();
   $('retry').addEventListener('click', start);
-  window.addEventListener('resize', () => { const {w,h,d} = dimensions(); x = Math.max(0,Math.min(w-d,x)); y = Math.max(0,Math.min(h-d,y)); paint(); });
+  window.addEventListener('resize', () => { const {w,h,d,dh} = dimensions(); x = Math.max(0,Math.min(w-d,x)); y = Math.max(0,Math.min(h-dh,y)); paint(); });
   requestAnimationFrame(frame); start();
 })();
