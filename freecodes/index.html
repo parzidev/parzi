@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clash of Clans ücretsiz kodlar</title>
+  <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=freecodes"></script>
+  <style>
+    :root { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #282720; background: #f8f7f2; font-size: 16px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 860px; margin: 0 auto; padding: 48px 24px 72px; }
+    header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px; padding-bottom: 24px; border-bottom: 1px solid #d8d6cc; }
+    h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1; letter-spacing: -.035em; margin: 0 0 10px; }
+    #status, .meta { color: #69685f; font-size: .9rem; }
+    button { font: inherit; cursor: pointer; border: 1px solid #bdbbb0; border-radius: 6px; background: transparent; color: #282720; padding: 9px 13px; }
+    button:hover:not(:disabled) { background: #eae9df; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #595a3d; outline-offset: 2px; }
+    button:disabled { opacity: .45; cursor: default; }
+    .primary { background: #424a31; border-color: #424a31; color: white; }
+    .primary:hover:not(:disabled) { background: #303a24; }
+    .reward { padding: 27px 0; border-bottom: 1px solid #d8d6cc; }
+    .reward-heading { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+    .reward-image { width: 48px; height: 48px; object-fit: contain; }
+    h2 { font-size: 1.18rem; margin: 0 0 4px; }
+    .link-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 0; border-top: 1px solid #e4e2d9; }
+    .link-details { min-width: 0; }
+    .link-status { display: block; font-size: .85rem; margin-bottom: 5px; color: #69685f; }
+    .link-status.available { color: #42603b; }
+    input { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: #44443d; font: inherit; font-size: .9rem; text-overflow: ellipsis; }
+    #feedback { min-height: 1.5em; margin-top: 16px; color: #555448; }
+    @media (max-width: 520px) { main { padding: 30px 16px 56px; } header { align-items: start; } .link-row { grid-template-columns: minmax(0, 1fr) auto; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><h1>Ücretsiz kodlar</h1><div id="status" role="status">Yükleniyor…</div></div>
+      <button class="primary" id="copy-all" type="button" disabled>Kullanılabilirleri kopyala</button>
+    </header>
+    <div id="feedback" role="status" aria-live="polite"></div>
+    <div id="rewards"></div>
+  </main>
+  <script>
+    (() => {
+      const endpoint = 'https://clashcompass.com/api/creator-freecodes';
+      const status = document.getElementById('status');
+      const feedback = document.getElementById('feedback');
+      const list = document.getElementById('rewards');
+      const copyAll = document.getElementById('copy-all');
+      let data = null;
+      let loading = false;
+      const date = value => {
+        const parsed = new Date(value);
+        return value && !Number.isNaN(parsed.getTime()) ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long', timeStyle: 'short' }).format(parsed) : 'Bilinmiyor';
+      };
+      const remaining = value => {
+        const ms = new Date(value).getTime() - Date.now();
+        if (!value || !Number.isFinite(ms)) return 'Süre bilinmiyor';
+        if (ms <= 0) return 'Süresi doldu';
+        const minutes = Math.ceil(ms / 60000);
+        const days = Math.floor(minutes / 1440);
+        const hours = Math.floor((minutes % 1440) / 60);
+        return days ? `${days} gün ${hours} saat kaldı` : hours ? `${hours} saat ${minutes % 60} dakika kaldı` : `${minutes} dakika kaldı`;
+      };
+      async function copy(text, input) {
+        try {
+          await navigator.clipboard.writeText(text);
+          feedback.textContent = 'Kopyalandı.';
+        } catch {
+          if (input) {
+            input.focus();
+            input.select();
+            feedback.textContent = 'Kopyalanamadı. Bağlantı seçildi; elle kopyalayabilirsiniz.';
+          } else {
+            feedback.textContent = 'Kopyalanamadı. Bağlantıları tek tek seçip kopyalayabilirsiniz.';
+          }
+        }
+      }
+      function render() {
+        list.replaceChildren();
+        const fresh = data && data.status === 'ok';
+        const rewards = Array.isArray(data?.rewards) ? data.rewards : [];
+        const available = [];
+        for (const reward of rewards) {
+          const section = document.createElement('section');
+          section.className = 'reward';
+          const heading = document.createElement('div');
+          heading.className = 'reward-heading';
+          if (reward.imageUrl) {
+            const image = document.createElement('img');
+            image.className = 'reward-image'; image.src = reward.imageUrl; image.alt = '';
+            image.addEventListener('error', () => image.remove());
+            heading.append(image);
+          }
+          const titleBlock = document.createElement('div');
+          const title = document.createElement('h2'); title.textContent = reward.title || 'Ödül';
+          const meta = document.createElement('div'); meta.className = 'meta';
+          meta.textContent = `${remaining(reward.validUntil)} · Son geçerlilik: ${date(reward.validUntil)}`;
+          titleBlock.append(title, meta); heading.append(titleBlock); section.append(heading);
+          for (const link of Array.isArray(reward.links) ? reward.links : []) {
+            if (typeof link.url !== 'string' || !link.url) continue;
+            const expired = reward.validUntil && new Date(reward.validUntil).getTime() <= Date.now();
+            if (fresh && !expired && link.isClaimable === true) available.push(link.url);
+            const row = document.createElement('div'); row.className = 'link-row';
+            const details = document.createElement('div'); details.className = 'link-details';
+            const label = document.createElement('span'); label.className = 'link-status';
+            label.textContent = !fresh ? 'Durum bilinmiyor' : expired ? 'Süresi doldu' : link.isClaimable === true ? 'Kullanılabilir' : link.isClaimable === false ? 'Kullanılmış' : 'Durum bilinmiyor';
+            if (fresh && !expired && link.isClaimable === true) label.classList.add('available');
+            const input = document.createElement('input'); input.readOnly = true; input.value = link.url; input.setAttribute('aria-label', `${reward.title || 'Ödül'} bağlantısı`);
+            const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Kopyala'; button.setAttribute('aria-label', `${reward.title || 'Ödül'} bağlantısını kopyala`);
+            button.addEventListener('click', () => copy(link.url, input));
+            details.append(label, input); row.append(details, button); section.append(row);
+          }
+          list.append(section);
+        }
+        copyAll.disabled = !fresh || available.length === 0;
+        copyAll.onclick = () => copy(available.join('\n'));
+        if (!rewards.length && data) {
+          const empty = document.createElement('p'); empty.className = 'meta'; empty.textContent = 'Gösterilecek bağlantı yok.'; list.append(empty);
+        }
+      }
+      async function refresh() {
+        if (loading) return;
+        loading = true;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10000);
+        try {
+          const response = await fetch(endpoint, { cache: 'no-store', signal: controller.signal });
+          if (!response.ok) throw new Error('response');
+          const next = await response.json();
+          if (!next || !['ok', 'stale', 'auth_required', 'unavailable'].includes(next.status) || !Array.isArray(next.rewards)) throw new Error('data');
+          data = next;
+          const labels = { ok: 'Güncel', stale: 'Veriler eski; bağlantı durumları bilinmiyor', auth_required: 'Bağlantı durumları alınamıyor', unavailable: 'Veriler alınamıyor' };
+          status.textContent = `${labels[data.status]}${data.updatedAt ? ` · Son güncelleme: ${date(data.updatedAt)}` : ''}`;
+        } catch {
+          data = { status: 'unavailable', rewards: data?.rewards || [], updatedAt: data?.updatedAt };
+          status.textContent = `Veriler alınamıyor${data.updatedAt ? ` · Son güncelleme: ${date(data.updatedAt)}` : ''}`;
+        } finally {
+          clearTimeout(timer); loading = false; render();
+        }
+      }
+      refresh();
+      setInterval(refresh, 30000);
+      setInterval(() => { if (data) render(); }, 60000);
+    })();
+  </script>
+</body>
+</html>
