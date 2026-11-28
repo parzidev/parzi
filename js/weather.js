@@ -67,6 +67,29 @@ const weatherModule = (function () {
         setWeatherBackground('Clear');
     }
 
+    function portraitCondition(data) {
+        const { main, id } = data.weather[0];
+        switch (main) {
+            case 'Thunderstorm':
+            case 'Tornado': return 'firtinali';
+            case 'Snow': return 'karli';
+            case 'Rain': return 'yagmurlu';
+            case 'Drizzle': return 'ciseleyen';
+            case 'Fog':
+            case 'Mist':
+            case 'Haze':
+            case 'Smoke':
+            case 'Dust':
+            case 'Sand':
+            case 'Ash': return 'sisli';
+            case 'Squall':
+            case 'Wind': return 'ruzgarli';
+        }
+        if (Math.round(data.wind.speed) > 5) return 'ruzgarli';
+        if (main === 'Clouds') return id === 804 ? 'kapali' : 'parcali-bulutlu';
+        return 'acik';
+    }
+
     // Hava durumu arayüzünü güncelle
     function updateWeatherUI(data) {
         const weatherMain = data.weather[0].main;
@@ -74,6 +97,9 @@ const weatherModule = (function () {
         const temp = Math.round(data.main.temp);
         const windSpeed = Math.round(data.wind.speed);
         timeCardElement.dataset.weatherPeriod = String(data.weather[0].icon || '').endsWith('n') ? 'night' : 'day';
+        const period = timeCardElement.dataset.weatherPeriod === 'night' ? 'aksam' : 'sabah';
+        document.getElementById('weather-portrait').setAttribute('href',
+            `images/hava/${portraitCondition(data)}-${period}.webp`);
 
         console.log(`Hava durumu: ${weatherMain}, Açıklama: ${weatherDesc}, Sıcaklık: ${temp}°C, Rüzgar: ${windSpeed} m/s`);
 
