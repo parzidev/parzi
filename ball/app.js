@@ -10,6 +10,7 @@
   let room, token, after = 0, paired = false, side = 'right', running = true;
   let x = 0, y = 0, vx = 0, vy = 0, dragging = false, lastFrame = 0, samples = [];
   let initialized = false, sending = false;
+  let remotePreview = false, lastPreview = 0, lastPreviewY, previewPending, previewFlight, previewTimer, previewTime = 0;
   const size = () => ball.offsetWidth;
   const dimensions = () => ({ w: field.clientWidth, h: field.clientHeight, d: size() });
   function paint() { ball.style.transform = `translate(${x}px, ${y}px)`; }
@@ -23,7 +24,7 @@
   }
   async function start() {
     $('retry').hidden = true;
-    token = undefined; after = 0; paired = false;
+    token = undefined; after = 0; paired = false; remotePreview = false; lastPreview = 0;
     if (!isPhone) { ball.hidden = false; center(); }
     status.textContent = 'Bağlanıyor';
     try {
@@ -72,6 +73,7 @@
         for (const event of data.events) {
           after = Math.max(after, Number(event.id));
           if (event.type === 'joined' && !isPhone) { paired = true; setup.hidden = true; status.textContent = 'Bağlandı'; }
+          if (event.type === 'preview') receivePreview(event.payload);
           if (event.type === 'ball') receive(event.payload);
         }
       } catch (error) {
@@ -81,38 +83,108 @@
         status.textContent = 'Bağlantı bekleniyor'; await new Promise(resolve => setTimeout(resolve, 1500)); continue;
       }
       if (paired) status.textContent = 'Bağlandı';
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise(resolve => setTimeout(resolve, paired ? 100 : 300));
     }
   }
-  function receive(payload) {
-    const incomingX = Number(payload.vx), incomingY = Number(payload.vy), normalizedY = Number(payload.y);
-    if (![incomingX,incomingY,normalizedY].every(Number.isFinite)) return;
+  function placeOnArrival(normalizedY, fromLeft, fraction) {
+    ball.hidden = false;
     const {w,h,d} = dimensions();
-    side = incomingX > 0 ? 'left' : 'right'; updateEdge();
-    x = incomingX > 0 ? -d : w; y = Math.max(0, Math.min(h-d, normalizedY * h - d/2));
-    vx = incomingX; vy = incomingY; ball.hidden = false; dragging = false; paint();
+    side = fromLeft ? 'left' : 'right';
+    updateEdge();
+    x = fromLeft ? (fraction - 1) * d : w - fraction * d;
+    y = Math.max(0, Math.min(h-d, normalizedY * h - d/2));
+    paint();
   }
+
+  function receivePreview({y, fraction, direction}) {
+    remotePreview = true;
+    if (!fraction) { ball.hidden = true; return; }
+    placeOnArrival(y, direction > 0, fraction);
+  }
+
+  function receive({y, vx: incomingX, vy: incomingY}) {
+    if (![incomingX,incomingY,y].every(Number.isFinite)) return;
+    remotePreview = false;
+    placeOnArrival(y, incomingX > 0, 1);
+    vx = incomingX; vy = incomingY; dragging = false;
+  }
+
+  function normalizedHeight() {
+    const {h,d} = dimensions();
+    return Math.max(0, Math.min(1, (y+d/2)/h));
+  }
+
+  function postEvent(type, payload) {
+    return request(`/rooms/${encodeURIComponent(room)}/events`, {
+      method:'POST', body:JSON.stringify({type,payload})
+    });
+  }
+
+  function flushPreview() {
+    if (previewTimer || previewFlight || !previewPending || sending) return;
+    const delay = Math.max(0, 115 - (performance.now() - previewTime));
+    if (delay > 0) {
+      previewTimer = setTimeout(() => { previewTimer = undefined; flushPreview(); }, delay);
+      return;
+    }
+    const payload = previewPending;
+    previewPending = undefined;
+    previewTime = performance.now();
+    previewFlight = postEvent('preview', payload).catch(() => {}).finally(() => {
+      previewFlight = undefined;
+      flushPreview();
+    });
+  }
+
+  function syncEdge() {
+    if (!paired || remotePreview || sending) return;
+    const {w,d} = dimensions();
+    const direction = side === 'right' ? 1 : -1;
+    const past = direction > 0 ? x + d - w : -x;
+    const fraction = Math.max(0, Math.min(1, past/d));
+    if (fraction === 1) {
+      if (dragging) vx = direction * Math.max(80, Math.abs(vx));
+      send();
+      return;
+    }
+    if (!fraction && !lastPreview) return;
+    const height = normalizedHeight();
+    if (fraction === lastPreview && height === lastPreviewY) return;
+    lastPreview = fraction;
+    lastPreviewY = height;
+    previewPending = {y:height, fraction, direction};
+    flushPreview();
+  }
+
   async function send() {
     if (sending || !paired) return;
     sending = true;
-    const {h,d} = dimensions();
-    const payload = {y:Math.max(0,Math.min(1,(y+d/2)/h)), vx, vy};
+    dragging = false;
+    previewPending = undefined;
+    const payload = {y:normalizedHeight(), vx, vy};
     ball.hidden = true;
-    try { await request(`/rooms/${encodeURIComponent(room)}/events`, {method:'POST',body:JSON.stringify({type:'ball',payload})}); }
-    catch (error) { ball.hidden = false; vx = -vx; status.textContent = 'Gönderilemedi'; }
-    finally { sending = false; }
+    try {
+      await previewFlight;
+      await postEvent('ball', payload);
+      lastPreview = 0;
+    } catch (error) {
+      ball.hidden = false;
+      const {w,d} = dimensions();
+      x = side === 'right' ? w-d : 0;
+      vx = -vx;
+      paint();
+      status.textContent = 'Gönderilemedi';
+    } finally { sending = false; }
   }
   function frame(time) {
     if (!initialized && field.clientWidth) { center(); initialized = true; }
     const dt = lastFrame ? Math.min((time-lastFrame)/1000, .04) : 0; lastFrame = time;
-    if (!dragging && !ball.hidden) {
+    if (!dragging && !ball.hidden && !remotePreview) {
       const {w,h,d} = dimensions(); x += vx*dt; y += vy*dt;
       if (y < 0) { y = 0; vy = Math.abs(vy)*.86; } else if (y > h-d) { y = h-d; vy = -Math.abs(vy)*.86; }
-      if (paired && ((side === 'right' && x >= w) || (side === 'left' && x+d <= 0))) send();
-      else {
-        if (x < 0 && !(paired && side === 'left')) { x = 0; vx = Math.abs(vx)*.86; }
-        if (x > w-d && !(paired && side === 'right')) { x = w-d; vx = -Math.abs(vx)*.86; }
-      }
+      if (x < 0 && !(paired && side === 'left')) { x = 0; vx = Math.abs(vx)*.86; }
+      if (x > w-d && !(paired && side === 'right')) { x = w-d; vx = -Math.abs(vx)*.86; }
+      if (vx || vy) syncEdge();
       const friction = Math.pow(.994, dt*60); vx *= friction; vy *= friction;
       if (Math.abs(vx)<1) vx=0; if (Math.abs(vy)<1) vy=0;
       paint();
@@ -121,10 +193,11 @@
   }
   ball.addEventListener('keydown', e => {
     const directions = {ArrowLeft:[-600,0], ArrowRight:[600,0], ArrowUp:[0,-600], ArrowDown:[0,600]};
-    if (!directions[e.key]) return;
+    if (!directions[e.key] || remotePreview) return;
     e.preventDefault(); [vx,vy] = directions[e.key];
   });
   ball.addEventListener('pointerdown', e => {
+    if (remotePreview) return;
     e.preventDefault(); dragging = true; vx = vy = 0; ball.setPointerCapture(e.pointerId);
     const rect = field.getBoundingClientRect(); samples = [{x:e.clientX,y:e.clientY,t:performance.now()}];
     ball.dataset.dx = e.clientX-rect.left-x; ball.dataset.dy = e.clientY-rect.top-y;
@@ -132,15 +205,26 @@
   ball.addEventListener('pointermove', e => {
     if (!dragging) return;
     const rect = field.getBoundingClientRect(), {w,h,d} = dimensions();
-    x = Math.max(0,Math.min(w-d,e.clientX-rect.left-Number(ball.dataset.dx)));
+    const minimum = paired && side === 'left' ? -d : 0;
+    const maximum = paired && side === 'right' ? w : w-d;
+    x = Math.max(minimum,Math.min(maximum,e.clientX-rect.left-Number(ball.dataset.dx)));
     y = Math.max(0,Math.min(h-d,e.clientY-rect.top-Number(ball.dataset.dy)));
-    const now = performance.now(); samples.push({x:e.clientX,y:e.clientY,t:now}); samples = samples.filter(p => now-p.t < 100); paint();
+    const now = performance.now(); samples.push({x:e.clientX,y:e.clientY,t:now}); samples = samples.filter(p => now-p.t < 100);
+    const [dragX, dragY] = sampledVelocity(e, now);
+    vx = dragX; vy = dragY;
+    syncEdge(); paint();
   });
   function release(e) {
     if (!dragging) return; dragging = false;
     const now = performance.now(); samples.push({x:e.clientX,y:e.clientY,t:now});
-    const first = samples.find(p => now-p.t <= 100) || samples[0], dt = Math.max((now-first.t)/1000,.016);
-    vx = Math.max(-2200,Math.min(2200,(e.clientX-first.x)/dt)); vy = Math.max(-2200,Math.min(2200,(e.clientY-first.y)/dt));
+    [vx,vy] = sampledVelocity(e, now);
+  }
+  function sampledVelocity(e, now) {
+    const first = samples.find(p => now-p.t <= 100);
+    if (!first) return [0, 0];
+    const dt = Math.max((now-first.t)/1000,.016);
+    const limit = speed => Math.max(-2200, Math.min(2200, speed));
+    return [limit((e.clientX-first.x)/dt), limit((e.clientY-first.y)/dt)];
   }
   ball.addEventListener('pointerup', release); ball.addEventListener('pointercancel', () => { dragging = false; vx = vy = 0; });
   document.querySelectorAll('[data-side]').forEach(button => button.addEventListener('click', () => {
