@@ -28,6 +28,17 @@
     .link-status { display: block; font-size: .85rem; margin-bottom: 5px; color: #69685f; }
     .link-status.available { color: #42603b; }
     input { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: #44443d; font: inherit; font-size: .9rem; text-overflow: ellipsis; }
+    .actions { display: flex; gap: 8px; }
+    dialog { width: min(460px, calc(100% - 32px)); border: 1px solid #bdbbb0; border-radius: 8px; background: #f8f7f2; color: #282720; padding: 24px; }
+    dialog::backdrop { background: rgb(40 39 32 / 45%); }
+    dialog h2 { margin-bottom: 20px; }
+    dialog label { display: block; margin-bottom: 8px; }
+    .slug-row { display: flex; align-items: center; gap: 4px; border: 1px solid #bdbbb0; border-radius: 6px; padding: 10px; background: white; }
+    .slug-row input { font-size: 1rem; text-overflow: clip; }
+    .dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    #short-error { color: #9b3730; min-height: 1.5em; margin: 10px 0 0; }
+    #short-result { margin-top: 16px; }
+    #short-result input { padding: 10px; border: 1px solid #bdbbb0; border-radius: 6px; background: white; margin-bottom: 8px; }
     #feedback { min-height: 1.5em; margin-top: 16px; color: #555448; }
     @media (max-width: 520px) { main { padding: 30px 16px 56px; } header { align-items: start; } .link-row { grid-template-columns: minmax(0, 1fr) auto; } }
   </style>
@@ -41,6 +52,16 @@
     <div id="feedback" role="status" aria-live="polite"></div>
     <div id="rewards"></div>
   </main>
+  <dialog id="short-dialog" aria-labelledby="short-title">
+    <h2 id="short-title">Kısa bağlantı</h2>
+    <form id="short-form">
+      <label for="slug">Kısa bağlantı adı</label>
+      <div class="slug-row"><span>https://l.parzi.dev/</span><input id="slug" placeholder="parzi" maxlength="80" autocomplete="off" required></div>
+      <p id="short-error" role="alert"></p>
+      <div class="dialog-actions"><button class="primary" id="short-submit" type="submit">Oluştur ve kopyala</button><button id="short-close" type="button">Kapat</button></div>
+    </form>
+    <div id="short-result" hidden><input id="short-url" readonly aria-label="Kısa bağlantı"><button id="short-copy" type="button">Kopyala</button></div>
+  </dialog>
   <script>
     (() => {
       const endpoint = 'https://clashcompass.com/api/creator-freecodes';
@@ -50,6 +71,62 @@
       const copyAll = document.getElementById('copy-all');
       let data = null;
       let loading = false;
+      let fetchedAt = 0;
+      let selection = null;
+      let returnFocus = null;
+      const dialog = document.getElementById('short-dialog');
+      const form = document.getElementById('short-form');
+      const slug = document.getElementById('slug');
+      const shortError = document.getElementById('short-error');
+      const shortSubmit = document.getElementById('short-submit');
+      const shortResult = document.getElementById('short-result');
+      const shortUrl = document.getElementById('short-url');
+      const isFresh = () => data?.status === 'ok' && Date.now() - fetchedAt < 90000;
+      function stillAvailable(selected) {
+        if (!isFresh()) return false;
+        return data.rewards.some(reward => reward.id === selected.id &&
+          (!reward.validUntil || new Date(reward.validUntil).getTime() > Date.now()) &&
+          reward.links?.some(link => link.url === selected.url && link.isClaimable === true));
+      }
+      function openShort(reward, link, trigger) {
+        selection = { id: reward.id, title: reward.title || 'Ödül', url: link.url };
+        returnFocus = trigger;
+        slug.value = ''; shortError.textContent = ''; shortResult.hidden = true; shortUrl.value = '';
+        dialog.showModal(); slug.focus();
+      }
+      const shortClose = document.getElementById('short-close');
+      shortClose.addEventListener('click', () => dialog.close());
+      dialog.addEventListener('cancel', event => { if (shortSubmit.disabled) event.preventDefault(); });
+      dialog.addEventListener('close', () => {
+        if (returnFocus?.isConnected) returnFocus.focus();
+        else document.querySelector('#rewards input')?.focus();
+      });
+      document.getElementById('short-copy').addEventListener('click', async () => {
+        if (!stillAvailable(selection)) { shortError.textContent = 'Bağlantı artık kullanılabilir değil veya durumu güncel değil.'; return; }
+        try { await navigator.clipboard.writeText(shortUrl.value); shortError.textContent = 'Kopyalandı.'; }
+        catch { shortUrl.focus(); shortUrl.select(); shortError.textContent = 'Kopyalanamadı. Bağlantı seçildi; elle kopyalayabilirsiniz.'; }
+      });
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (shortSubmit.disabled) return;
+        const code = slug.value;
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(code)) { shortError.textContent = 'Yalnızca harf, rakam, alt çizgi ve tire kullanın.'; return; }
+        if (!stillAvailable(selection)) { shortError.textContent = 'Bağlantı artık kullanılabilir değil veya durumu güncel değil.'; return; }
+        shortError.textContent = ''; shortSubmit.disabled = true; shortClose.disabled = true;
+        try {
+          const response = await fetch('https://l.parzi.dev/api/shorten', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: selection.url, custom_code: code, title: selection.title, tags: 'freecodes' })
+          });
+          const result = await response.json();
+          if (!response.ok || !result.success || typeof result.data?.short_code !== 'string' || !result.data.short_code) throw new Error(result.error || 'Bağlantı oluşturulamadı.');
+          shortUrl.value = 'https://l.parzi.dev/' + encodeURIComponent(result.data.short_code);
+          shortResult.hidden = false;
+          try { await navigator.clipboard.writeText(shortUrl.value); shortError.textContent = 'Oluşturuldu ve kopyalandı.'; }
+          catch { shortUrl.focus(); shortUrl.select(); shortError.textContent = 'Oluşturuldu; kopyalanamadı. Bağlantı seçildi.'; }
+        } catch (error) { shortError.textContent = error.message || 'Bağlantı oluşturulamadı.'; }
+        finally { shortSubmit.disabled = false; shortClose.disabled = false; }
+      });
       const date = value => {
         const parsed = new Date(value);
         return value && !Number.isNaN(parsed.getTime()) ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long', timeStyle: 'short' }).format(parsed) : 'Bilinmiyor';
@@ -79,7 +156,7 @@
       }
       function render() {
         list.replaceChildren();
-        const fresh = data && data.status === 'ok';
+        const fresh = isFresh();
         const rewards = Array.isArray(data?.rewards) ? data.rewards : [];
         const available = [];
         for (const reward of rewards) {
@@ -110,7 +187,13 @@
             const input = document.createElement('input'); input.readOnly = true; input.value = link.url; input.setAttribute('aria-label', `${reward.title || 'Ödül'} bağlantısı`);
             const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Kopyala'; button.setAttribute('aria-label', `${reward.title || 'Ödül'} bağlantısını kopyala`);
             button.addEventListener('click', () => copy(link.url, input));
-            details.append(label, input); row.append(details, button); section.append(row);
+            const actions = document.createElement('div'); actions.className = 'actions'; actions.append(button);
+            const shorten = document.createElement('button'); shorten.type = 'button'; shorten.textContent = 'Kısalt';
+            shorten.setAttribute('aria-label', `${reward.title || 'Ödül'} bağlantısını kısalt`);
+            shorten.disabled = !fresh || !!expired || link.isClaimable !== true;
+            shorten.addEventListener('click', () => { if (stillAvailable({ id: reward.id, url: link.url })) openShort(reward, link, shorten); });
+            actions.append(shorten);
+            details.append(label, input); row.append(details, actions); section.append(row);
           }
           list.append(section);
         }
@@ -130,7 +213,7 @@
           if (!response.ok) throw new Error('response');
           const next = await response.json();
           if (!next || !['ok', 'stale', 'auth_required', 'unavailable'].includes(next.status) || !Array.isArray(next.rewards)) throw new Error('data');
-          data = next;
+          data = next; fetchedAt = Date.now();
           const labels = { ok: 'Güncel', stale: 'Veriler eski; bağlantı durumları bilinmiyor', auth_required: 'Bağlantı durumları alınamıyor', unavailable: 'Veriler alınamıyor' };
           status.textContent = `${labels[data.status]}${data.updatedAt ? ` · Son güncelleme: ${date(data.updatedAt)}` : ''}`;
         } catch {
