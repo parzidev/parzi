@@ -195,7 +195,10 @@
           const meta = document.createElement('div'); meta.className = 'meta';
           meta.textContent = `${remaining(reward.validUntil)} · Son geçerlilik: ${date(reward.validUntil)}`;
           titleBlock.append(count, title, meta); heading.append(titleBlock); section.append(heading);
-          for (const link of Array.isArray(reward.links) ? reward.links : []) {
+          const links = Array.isArray(reward.links) ? [...reward.links] : [];
+          const availabilityOrder = link => link.isClaimable === true ? 0 : link.isClaimable === false ? 2 : 1;
+          links.sort((a, b) => availabilityOrder(a) - availabilityOrder(b));
+          for (const link of links) {
             if (typeof link.url !== 'string' || !link.url) continue;
             const expired = reward.validUntil && new Date(reward.validUntil).getTime() <= Date.now();
             if (fresh && !expired && link.isClaimable === true) available.push(link.url);
