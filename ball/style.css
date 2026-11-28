@@ -1,0 +1,227 @@
+:root {
+  color-scheme:light;
+  font-family:ui-rounded,"Avenir Next",Avenir,system-ui,sans-serif;
+  color:#292a24;
+  background:#f4f0e6
+}
+* {
+  box-sizing:border-box
+}
+body {
+  margin:0
+}
+.app {
+  width:min(1120px,100%);
+  margin:auto;
+  padding:30px 36px 24px
+}
+.topline,.field-label,.bottomline {
+  display:flex;
+  align-items:center;
+  justify-content:space-between
+}
+.topline {
+  border-bottom:1px solid #bcb7aa;
+  padding-bottom:20px
+}
+h1 {
+  font-size:30px;
+  letter-spacing:-.08em;
+  margin:0;
+  line-height:1
+}
+h1 span {
+  color:#d76c4c
+}
+#status {
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.02em
+}
+.setup {
+  display:flex;
+  gap:50px;
+  align-items:start;
+  padding:28px 0 30px;
+  border-bottom:1px solid #bcb7aa
+}
+.setup-heading {
+  min-width:200px
+}
+.eyebrow,.label,.field-label,.bottomline {
+  font-size:10px;
+  font-weight:750;
+  letter-spacing:.13em
+}
+.eyebrow {
+  color:#837f73
+}
+h2 {
+  font-size:25px;
+  letter-spacing:-.05em;
+  margin:8px 0 0
+}
+.pairing {
+  display:flex;
+  gap:28px;
+  align-items:center
+}
+#qr {
+  background:white
+}
+#qr canvas {
+  display:block;
+  max-width:100%;
+  height:auto;
+  image-rendering:pixelated
+}
+.pair-controls {
+  display:grid;
+  gap:12px
+}
+.label {
+  color:#777468
+}
+.sides {
+  display:flex;
+  gap:6px
+}
+button {
+  font:inherit;
+  cursor:pointer
+}
+.sides button,.retry {
+  border:1px solid #aaa597;
+  background:transparent;
+  color:#35352e;
+  padding:9px 17px;
+  border-radius:99px;
+  font-size:12px;
+  font-weight:700
+}
+.sides button.selected {
+  background:#303129;
+  color:#fff;
+  border-color:#303129
+}
+.retry {
+  border-radius:0
+}
+.play {
+  padding-top:22px
+}
+.field-label,.bottomline {
+  color:#817e73
+}
+.field {
+  position:relative;
+  overflow:hidden;
+  height:min(54vh,480px);
+  min-height:300px;
+  width:100vw;
+  margin:12px calc((100% - 100vw) / 2);
+  background:#e5dfd1;
+  touch-action:none;
+  user-select:none
+}
+.field:before,.field:after {
+  content:"";
+  position:absolute;
+  left:50%;
+  top:0;
+  bottom:0;
+  border-left:1px solid #d4cdbd
+}
+.field:after {
+  left:0;
+  right:0;
+  top:50%;
+  bottom:auto;
+  border:0;
+  border-top:1px solid #d4cdbd
+}
+.center-mark {
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  color:#c3bba9;
+  font-size:32px;
+  z-index:1
+}
+.ball {
+  position:absolute;
+  left:0;
+  top:0;
+  width:52px;
+  height:52px;
+  border-radius:50%;
+  background:#d76c4c;
+  box-shadow:inset -7px -8px 0 #bd593e,0 5px 0 #b7ad9b;
+  z-index:2;
+  touch-action:none;
+  cursor:grab;
+  will-change:transform
+}
+.ball:active {
+  cursor:grabbing
+}
+.edge {
+  position:absolute;
+  top:0;
+  bottom:0;
+  width:1px;
+  background:#a69c88;
+  right:0
+}
+.edge.left {
+  left:0;
+  right:auto
+}
+.bottomline {
+  padding-top:2px
+}
+[hidden] {
+  display:none!important
+}
+@media(max-width:600px) {
+  .app {
+  padding:22px 18px 18px
+}
+.topline {
+  padding-bottom:17px
+}
+.setup {
+  gap:18px;
+  display:block;
+  padding:22px 0
+}
+.setup-heading {
+  margin-bottom:18px
+}
+h2 {
+  font-size:22px
+}
+.pairing {
+  gap:20px;
+  flex-wrap:wrap
+}
+.field {
+  height:calc(100dvh - 160px);
+  min-height:320px;
+  max-height:none
+}
+.setup:not([hidden])~.play .field {
+  height:34vh;
+  min-height:220px
+}
+.ball {
+  width:48px;
+  height:48px
+}
+#status {
+  max-width:55%;
+  text-align:right
+}
+
+}
