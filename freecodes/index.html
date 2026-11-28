@@ -113,9 +113,11 @@
         if (!/^[a-zA-Z0-9_-]{1,80}$/.test(code)) { shortError.textContent = 'Yalnızca harf, rakam, alt çizgi ve tire kullanın.'; return; }
         if (!stillAvailable(selection)) { shortError.textContent = 'Bağlantı artık kullanılabilir değil veya durumu güncel değil.'; return; }
         shortError.textContent = ''; shortSubmit.disabled = true; shortClose.disabled = true;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10000);
         try {
           const response = await fetch('https://l.parzi.dev/api/shorten', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
             body: JSON.stringify({ url: selection.url, custom_code: code, title: selection.title, tags: 'freecodes' })
           });
           const result = await response.json();
@@ -124,8 +126,8 @@
           shortResult.hidden = false;
           try { await navigator.clipboard.writeText(shortUrl.value); shortError.textContent = 'Oluşturuldu ve kopyalandı.'; }
           catch { shortUrl.focus(); shortUrl.select(); shortError.textContent = 'Oluşturuldu; kopyalanamadı. Bağlantı seçildi.'; }
-        } catch (error) { shortError.textContent = error.message || 'Bağlantı oluşturulamadı.'; }
-        finally { shortSubmit.disabled = false; shortClose.disabled = false; }
+        } catch (error) { shortError.textContent = error.name === 'AbortError' ? 'İstek zaman aşımına uğradı.' : (error.message || 'Bağlantı oluşturulamadı.'); }
+        finally { clearTimeout(timer); shortSubmit.disabled = false; shortClose.disabled = false; }
       });
       const date = value => {
         const parsed = new Date(value);
