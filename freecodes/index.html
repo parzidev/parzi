@@ -6,47 +6,62 @@
   <title>Clash of Clans ücretsiz kodlar</title>
   <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=freecodes"></script>
   <style>
-    :root { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #282720; background: #f8f7f2; font-size: 16px; }
+    :root { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #292820; background: #f5f3ed; font-size: 16px; }
     * { box-sizing: border-box; }
     body { margin: 0; }
-    main { max-width: 860px; margin: 0 auto; padding: 48px 24px 72px; }
-    header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px; padding-bottom: 24px; border-bottom: 1px solid #d8d6cc; }
-    h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1; letter-spacing: -.035em; margin: 0 0 10px; }
-    #status, .meta { color: #69685f; font-size: .9rem; }
-    button { font: inherit; cursor: pointer; border: 1px solid #bdbbb0; border-radius: 6px; background: transparent; color: #282720; padding: 9px 13px; }
-    button:hover:not(:disabled) { background: #eae9df; }
-    button:focus-visible, input:focus-visible { outline: 2px solid #595a3d; outline-offset: 2px; }
-    button:disabled { opacity: .45; cursor: default; }
-    .primary { background: #424a31; border-color: #424a31; color: white; }
-    .primary:hover:not(:disabled) { background: #303a24; }
-    .reward { padding: 27px 0; border-bottom: 1px solid #d8d6cc; }
-    .reward-heading { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
-    .reward-image { width: 48px; height: 48px; object-fit: contain; }
-    h2 { font-size: 1.18rem; margin: 0 0 4px; }
-    .link-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 0; border-top: 1px solid #e4e2d9; }
+    main { max-width: 960px; margin: 0 auto; padding: 45px 24px 72px; }
+    header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; padding-bottom: 26px; border-bottom: 2px solid #34342a; }
+    .game-label { display: block; color: #696454; font-size: .72rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 9px; }
+    h1, h2 { font-family: "Arial Narrow", Impact, system-ui, sans-serif; font-stretch: condensed; font-weight: 900; }
+    h1 { font-size: clamp(2.5rem, 6vw, 4rem); line-height: .95; letter-spacing: -.025em; text-transform: uppercase; margin: 0 0 12px; }
+    #status, .meta { color: #68665a; font-size: .86rem; line-height: 1.45; }
+    button { min-height: 44px; font: inherit; font-size: .88rem; font-weight: 800; cursor: pointer; border: 1px solid #b8b5a8; border-radius: 5px; background: #fffefa; color: #302e25; padding: 9px 14px; }
+    button:hover:not(:disabled) { background: #eae7dc; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #897028; outline-offset: 2px; }
+    button:disabled { opacity: .42; cursor: default; }
+    .primary { background: #e9bd41; border-color: #a98422; color: #292511; box-shadow: 0 3px 0 #a98422; }
+    .primary:hover:not(:disabled) { background: #f1ca59; }
+    .primary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #a98422; }
+    .reward { padding: 22px 0 8px; border-bottom: 2px solid #d2cfc2; }
+    .reward-heading { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; min-width: 0; }
+    .reward-image { width: 80px; height: 80px; flex: none; object-fit: contain; }
+    .reward-heading > div { min-width: 0; }
+    h2 { font-size: clamp(1.35rem, 3vw, 1.75rem); line-height: 1.1; letter-spacing: -.015em; margin: 0 0 7px; }
+    .reward-count { color: #736d5c; font-size: .76rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px; }
+    .link-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid #dddacf; }
     .link-details { min-width: 0; }
-    .link-status { display: block; font-size: .85rem; margin-bottom: 5px; color: #69685f; }
-    .link-status.available { color: #42603b; }
-    input { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: #44443d; font: inherit; font-size: .9rem; text-overflow: ellipsis; }
-    .actions { display: flex; gap: 8px; }
-    dialog { width: min(460px, calc(100% - 32px)); border: 1px solid #bdbbb0; border-radius: 8px; background: #f8f7f2; color: #282720; padding: 24px; }
-    dialog::backdrop { background: rgb(40 39 32 / 45%); }
+    .link-status { display: flex; align-items: center; gap: 7px; font-size: .75rem; font-weight: 800; margin-bottom: 5px; color: #737064; }
+    .link-status::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50%; background: #aaa79a; }
+    .link-status.available { color: #536b32; }
+    .link-status.available::before { background: #788f41; }
+    input { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: #444239; font: inherit; font-size: .86rem; text-overflow: ellipsis; }
+    .actions { display: flex; gap: 7px; }
+    dialog { width: min(460px, calc(100% - 32px)); border: 2px solid #39382d; border-radius: 6px; background: #f8f7f1; color: #292820; padding: 24px; }
+    dialog::backdrop { background: rgb(32 30 22 / 55%); }
     dialog h2 { margin-bottom: 20px; }
-    dialog label { display: block; margin-bottom: 8px; }
-    .slug-row { display: flex; align-items: center; gap: 4px; border: 1px solid #bdbbb0; border-radius: 6px; padding: 10px; background: white; }
+    dialog label { display: block; font-weight: 700; margin-bottom: 8px; }
+    .slug-row { display: flex; align-items: center; gap: 4px; border: 1px solid #b8b5a8; border-radius: 5px; padding: 10px; background: white; }
     .slug-row input { font-size: 1rem; text-overflow: clip; }
     .dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-    #short-error { color: #9b3730; min-height: 1.5em; margin: 10px 0 0; }
+    #short-error { color: #933e31; min-height: 1.5em; margin: 10px 0 0; }
     #short-result { margin-top: 16px; }
-    #short-result input { padding: 10px; border: 1px solid #bdbbb0; border-radius: 6px; background: white; margin-bottom: 8px; }
-    #feedback { min-height: 1.5em; margin-top: 16px; color: #555448; }
-    @media (max-width: 520px) { main { padding: 30px 16px 56px; } header { align-items: start; } .link-row { grid-template-columns: minmax(0, 1fr) auto; } }
+    #short-result input { padding: 10px; border: 1px solid #b8b5a8; border-radius: 5px; background: white; margin-bottom: 8px; }
+    #feedback { min-height: 1.5em; margin-top: 12px; color: #555448; font-size: .9rem; }
+    @media (max-width: 580px) {
+      main { padding: 28px 16px 56px; }
+      header { align-items: start; gap: 16px; }
+      .reward-image { width: 64px; height: 64px; }
+      .reward-heading { gap: 12px; }
+      .link-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .actions button { flex: 1; }
+      .slug-row { font-size: .85rem; }
+    }
   </style>
 </head>
 <body>
   <main>
     <header>
-      <div><h1>Ücretsiz kodlar</h1><div id="status" role="status">Yükleniyor…</div></div>
+      <div><span class="game-label">Clash of Clans</span><h1>Ücretsiz kodlar</h1><div id="status" role="status">Yükleniyor…</div></div>
       <button class="primary" id="copy-all" type="button" disabled>Kullanılabilirleri kopyala</button>
     </header>
     <div id="feedback" role="status" aria-live="polite"></div>
@@ -173,10 +188,12 @@
             heading.append(image);
           }
           const titleBlock = document.createElement('div');
+          const count = document.createElement('div'); count.className = 'reward-count';
+          count.textContent = `${Array.isArray(reward.links) ? reward.links.filter(link => typeof link.url === 'string' && link.url).length : 0} bağlantı`;
           const title = document.createElement('h2'); title.textContent = reward.title || 'Ödül';
           const meta = document.createElement('div'); meta.className = 'meta';
           meta.textContent = `${remaining(reward.validUntil)} · Son geçerlilik: ${date(reward.validUntil)}`;
-          titleBlock.append(title, meta); heading.append(titleBlock); section.append(heading);
+          titleBlock.append(count, title, meta); heading.append(titleBlock); section.append(heading);
           for (const link of Array.isArray(reward.links) ? reward.links : []) {
             if (typeof link.url !== 'string' || !link.url) continue;
             const expired = reward.validUntil && new Date(reward.validUntil).getTime() <= Date.now();
