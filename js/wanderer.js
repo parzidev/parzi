@@ -2,6 +2,7 @@
 (function () {
     let messages = [];
     let transitionMessages = [];
+    let eventMessages = {};
     const crowMessages = new Set();
 
     const bot = document.createElement('button');
@@ -60,8 +61,13 @@
     let lastSharedState = JSON.stringify(state);
     let mouseX = -9999;
     let mouseY = -9999;
-    let lastMessageIndex = -1;
     let lastWriteAt = 0;
+
+    let viewportWidth = window.innerWidth;
+    let hiddenAt = 0;
+    let returnLineAt = 0;
+    let returnEvent = performance.getEntriesByType('navigation')[0]?.type === 'back_forward' ? 'backNavigation' : '';
+    if (returnEvent) returnLineAt = Date.now() + 2300;
 
     loadMessages();
 
@@ -106,6 +112,14 @@
             }
         }
 
+        if (returnEvent && Date.now() >= returnLineAt) {
+            if (Date.now() > returnLineAt + 6000) {
+                returnEvent = '';
+            } else if (!document.hidden && state.windowId === instanceId && state.messageUntil <= Date.now() && eventMessages[returnEvent]) {
+                setMessage(eventMessages[returnEvent]);
+                returnEvent = '';
+            }
+        }
         renderBot();
         requestAnimationFrame(tick);
     }
@@ -118,7 +132,7 @@
 
         if (state.perch) {
             const point = getPerchPoint(state.perch);
-            if (!point || mouseDistance < 110) {
+            if (!point || (mouseDistance < 110 && state.motion !== 'perched')) {
                 takeOff();
             } else {
                 state.targetX = point.x;
@@ -127,6 +141,10 @@
                     state.x = point.x;
                     state.y = point.y;
                     if (time - state.motionAt >= 340) state.motion = 'perched';
+                    if (state.perch.selector === '.name' && !state.perch.spoke && time - state.motionAt >= 3000) {
+                        state.perch.spoke = true;
+                        tryEvent(state.perch.restLine || 'nameRest');
+                    }
                     if (time >= state.perchUntil) takeOff();
                     else {
                         state.updatedAt = time;
@@ -163,12 +181,32 @@
         }
 
         const nextWindowId = getContainingWindowId(state.x, state.y);
-        if (nextWindowId && nextWindowId !== state.windowId) {
+        if (!nextWindowId) {
+            state.crossedGap = true;
+        } else if (nextWindowId !== state.windowId) {
+            const quickReturn = nextWindowId === state.previousWindowId && time - state.windowEnteredAt < 15000;
+            const line = quickReturn ? eventMessages.windowReturn : state.crossedGap ? eventMessages.windowGap : getRandomMessage(transitionMessages);
+            state.previousWindowId = state.windowId;
             state.windowId = nextWindowId;
-            setTransitionMessage();
-        } else if (!state.windowId) {
-            state.windowId = nextWindowId || state.windowId;
+            state.windowEnteredAt = time;
+            state.crossedGap = false;
+            if (line && state.messageUntil <= time) showMessage(line);
+        } else if (state.motion === 'flight' && messages.length && time >= (state.nextMessageAt || state.messageUntil || 0)) {
+            const hour = new Date().getHours();
+            const flightLines = [eventMessages.flight];
+            if (hour >= 22 || hour < 6) flightLines.push(eventMessages.nightFlight);
+            const win = getCurrentWindowShape();
+            const portrait = document.getElementById('weather-portrait')?.getBoundingClientRect();
+            const x = state.x - win.x + crowSize / 2;
+            const y = state.y - win.y + crowSize / 2;
+            const overPortrait = portrait && x >= portrait.left && x <= portrait.right && y >= portrait.top && y <= portrait.bottom;
+            if (overPortrait && eventMessages.cityTower && Math.random() < 0.4) {
+                showMessage(Math.random() < 0.2 ? eventMessages.cityLyric : eventMessages.cityTower);
+            } else {
+                showMessage(getRandomMessage([...messages, ...flightLines.filter(Boolean)]));
+            }
         }
+        if (nextWindowId) state.crossedGap = false;
     }
 
     function choosePerch() {
@@ -190,6 +228,10 @@
         if (!candidates.length) return;
         const candidate = candidates[Math.floor(Math.random() * candidates.length)];
         state.perch = candidate.perch;
+        if (state.perch.selector === '.name') {
+            state.perch.restLine = state.nextNameLine || 'nameRest';
+            state.nextNameLine = state.perch.restLine === 'nameRest' ? 'nameLanding' : 'nameRest';
+        }
         state.motion = 'approach';
         state.targetX = candidate.point.x;
         state.targetY = candidate.point.y;
@@ -389,6 +431,7 @@
         drawCrow();
 
         if (crowMessages.has(state.message) && state.messageUntil > Date.now() && isVisible) {
+            bubble.lang = state.message === eventMessages.cityLyric ? 'tr' : 'en';
             bubble.textContent = state.message;
             bubble.classList.add('is-visible');
         } else {
@@ -407,7 +450,8 @@
             const isMessage = value => typeof value === 'string' && value.trim().length > 0;
             messages = data.messages.filter(isMessage);
             transitionMessages = data.transitionMessages.filter(isMessage);
-            for (const message of [...messages, ...transitionMessages]) crowMessages.add(message);
+            eventMessages = Object.fromEntries(Object.entries(data.events || {}).filter(([, value]) => isMessage(value)));
+            for (const message of [...messages, ...transitionMessages, ...Object.values(eventMessages)]) crowMessages.add(message);
             if (state && messages.length && !crowMessages.has(state.message)) {
                 setMessage(messages[0]);
             }
@@ -416,18 +460,25 @@
         }
     }
 
-    function setMessage(message) {
+    function setMessage(message, clickedAt) {
         state = readState() || createState();
-        state.message = message;
-        state.messageUntil = Date.now() + 1800;
+        showMessage(message);
+        if (clickedAt) {
+            state.lastClickAt = clickedAt;
+            if (state.motion === 'perched') state.perchUntil = Math.max(state.perchUntil, state.messageUntil);
+        }
         state.ownerId = isOwnerStale(state) ? instanceId : state.ownerId;
         writeState(state);
     }
 
-    function setTransitionMessage() {
-        if (!transitionMessages.length) return;
-        state.message = transitionMessages[Math.floor(Math.random() * transitionMessages.length)];
-        state.messageUntil = Date.now() + 1200;
+    function tryEvent(key) {
+        if (eventMessages[key] && Date.now() >= state.messageUntil) showMessage(eventMessages[key]);
+    }
+
+    function showMessage(message) {
+        state.message = message;
+        state.messageUntil = Date.now() + Math.max(3000, message.length * 85);
+        state.nextMessageAt = state.messageUntil + randomBetween(18000, 32000);
     }
 
     function randomBetween(min, max) {
@@ -566,10 +617,47 @@
         }
     });
 
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            hiddenAt = Date.now();
+            returnEvent = '';
+        } else if (hiddenAt && Date.now() - hiddenAt >= 60000) {
+            returnEvent = 'tabReturn';
+            returnLineAt = Date.now() + 2300;
+        }
+    });
+
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) {
+            returnEvent = 'backNavigation';
+            returnLineAt = Date.now() + 2300;
+        }
+    });
+
+    window.addEventListener('scroll', () => {
+        if (state?.ownerId !== instanceId || state.perch?.windowId !== instanceId || !['landing', 'approach'].includes(state.motion)) return;
+        const point = getPerchPoint(state.perch);
+        if (point && distance(point.x, point.y, state.targetX, state.targetY) < 12) return;
+        tryEvent('landingInterrupted');
+        takeOff();
+        writeState(state);
+    }, { passive: true });
+
     window.addEventListener('resize', () => {
+        const narrowed = window.innerWidth < viewportWidth;
+        viewportWidth = window.innerWidth;
         crowSize = bot.offsetWidth || BOT_SIZE;
         invalidateTextPerches();
         updateWindowRegistry();
+        if (!state || state.ownerId !== instanceId) return;
+        if (narrowed && state.motion === 'perched' && state.perch?.windowId === instanceId) {
+            const point = getPerchPoint(state.perch);
+            if (!point || distance(point.x, point.y, state.x, state.y) > crowSize / 2) {
+                tryEvent('perchLost');
+                takeOff();
+                writeState(state);
+            }
+        }
         clampTarget();
     });
 
@@ -594,21 +682,23 @@
     bot.addEventListener('click', event => {
         event.preventDefault();
         event.stopPropagation();
-        const message = getRandomMessage();
-        if (message) setMessage(message);
+        state = readState() || state;
+        const now = Date.now();
+        const repeat = now - state?.lastClickAt;
+        let message;
+        if (state?.motion === 'perched' && eventMessages.restClick) {
+            message = state.lastClickAt >= state.motionAt
+                ? eventMessages.restAgain
+                : getRandomMessage([eventMessages.restClick, eventMessages.restDecision]);
+        } else {
+            message = repeat >= 15000 && repeat <= 300000 ? eventMessages.repeatClick : getRandomMessage();
+        }
+        if (message) setMessage(message, now);
     });
 
-    function getRandomMessage() {
-        if (!messages.length) return null;
-        let nextIndex = Math.floor(Math.random() * messages.length);
-
-        if (messages.length > 1) {
-            while (nextIndex === lastMessageIndex) {
-                nextIndex = Math.floor(Math.random() * messages.length);
-            }
-        }
-
-        lastMessageIndex = nextIndex;
-        return messages[nextIndex];
+    function getRandomMessage(pool = messages) {
+        if (!pool.length) return null;
+        const choices = pool.length > 1 ? pool.filter(message => message !== state?.message) : pool;
+        return choices[Math.floor(Math.random() * choices.length)];
     }
 })();
