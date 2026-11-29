@@ -23,8 +23,41 @@
     const WRITE_INTERVAL = 90;
     const instanceId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const bubble = bot.querySelector('.wander-bot__bubble');
-    const canvas = bot.querySelector('.wander-bot__crow');
-    const context = canvas.getContext('2d');
+    let canvas = bot.querySelector('.wander-bot__crow');
+    let context = null;
+    let raven = null;
+    let rendererAttempts = 0;
+    let lastRavenDraw = 0;
+    let lastReducedPose = '';
+
+    function useSprite() {
+        const replacement = canvas.cloneNode(false);
+        replacement.width = replacement.height = BOT_SIZE * 2;
+        canvas.replaceWith(replacement);
+        canvas = replacement;
+        context = canvas.getContext('2d');
+        raven = null;
+        lastReducedPose = '';
+        lastDrawnFrame = '';
+        bot.dataset.renderer = 'sprite';
+    }
+    function startRenderer() {
+        if (!window.RavenRenderer) { useSprite(); return; }
+        rendererAttempts++;
+        raven = new window.RavenRenderer(canvas, { onFailure(error) {
+            const lost = error.message.includes('context lost');
+            useSprite();
+            // A recovered GPU gets one fresh context; ordinary load failures stay on sprites.
+            if (lost && rendererAttempts < 2) setTimeout(() => {
+                const replacement = canvas.cloneNode(false);
+                canvas.replaceWith(replacement);
+                canvas = replacement;
+                context = null;
+                startRenderer();
+            }, 3000);
+        } });
+        raven.ready.then(ready => { if (ready) bot.dataset.renderer = 'webgl'; });
+    }
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const flightImage = new Image();
     const perchImage = new Image();
@@ -70,6 +103,7 @@
     if (returnEvent) returnLineAt = Date.now() + 2300;
 
     loadMessages();
+    startRenderer();
 
     document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(bot);
@@ -106,6 +140,8 @@
 
         if (state.ownerId === instanceId) {
             updateOwnerState(now);
+            maybeSpeakWhileIdle(Date.now());
+            updateFacing(Date.now());
             if (now - lastWriteAt > WRITE_INTERVAL) {
                 writeState(state);
                 lastWriteAt = now;
@@ -161,13 +197,14 @@
             setRandomTarget();
         }
 
+        const frames = Math.max(0, Math.min(100, time - state.updatedAt)) * 0.06;
         if (mouseDistance < 120) {
-            state.targetX += (state.x - mouseX) * 0.025;
-            state.targetY += (state.y - mouseY) * 0.025;
+            state.targetX += (state.x - mouseX) * 0.025 * frames;
+            state.targetY += (state.y - mouseY) * 0.025 * frames;
             clampTarget();
         }
 
-        const speed = state.motion === 'approach' ? 0.018 : 0.007;
+        const speed = 1 - Math.pow(state.motion === 'approach' ? 0.982 : 0.993, frames);
         state.x += (state.targetX - state.x) * speed;
         state.y += (state.targetY - state.y) * speed;
         state.updatedAt = time;
@@ -191,22 +228,32 @@
             state.windowEnteredAt = time;
             state.crossedGap = false;
             if (line && state.messageUntil <= time) showMessage(line);
-        } else if (state.motion === 'flight' && messages.length && time >= (state.nextMessageAt || state.messageUntil || 0)) {
-            const hour = new Date().getHours();
-            const flightLines = [eventMessages.flight];
-            if (hour >= 22 || hour < 6) flightLines.push(eventMessages.nightFlight);
-            const win = getCurrentWindowShape();
-            const portrait = document.getElementById('weather-portrait')?.getBoundingClientRect();
-            const x = state.x - win.x + crowSize / 2;
-            const y = state.y - win.y + crowSize / 2;
-            const overPortrait = portrait && x >= portrait.left && x <= portrait.right && y >= portrait.top && y <= portrait.bottom;
-            if (overPortrait && eventMessages.cityTower && Math.random() < 0.4) {
-                showMessage(Math.random() < 0.2 ? eventMessages.cityLyric : eventMessages.cityTower);
-            } else {
-                showMessage(getRandomMessage([...messages, ...flightLines.filter(Boolean)]));
-            }
         }
         if (nextWindowId) state.crossedGap = false;
+    }
+
+    function maybeSpeakWhileIdle(time) {
+        if (!messages.length || document.hidden || state.crossedGap || returnEvent ||
+            time < state.messageUntil || time < (state.nextMessageAt || 0)) return;
+
+        if (state.motion === 'perched' || state.motion === 'landing') {
+            showMessage(getRandomMessage());
+            return;
+        }
+
+        const hour = new Date().getHours();
+        const flightLines = [eventMessages.flight];
+        if (hour >= 22 || hour < 6) flightLines.push(eventMessages.nightFlight);
+        const win = getCurrentWindowShape();
+        const portrait = document.getElementById('weather-portrait')?.getBoundingClientRect();
+        const x = state.x - win.x + crowSize / 2;
+        const y = state.y - win.y + crowSize / 2;
+        const overPortrait = state.windowId === instanceId && portrait && x >= portrait.left && x <= portrait.right && y >= portrait.top && y <= portrait.bottom;
+        if (overPortrait && eventMessages.cityTower && Math.random() < 0.4) {
+            showMessage(Math.random() < 0.2 ? eventMessages.cityLyric : eventMessages.cityTower);
+        } else {
+            showMessage(getRandomMessage([...messages, ...flightLines.filter(Boolean)]));
+        }
     }
 
     function choosePerch() {
@@ -370,6 +417,17 @@
 
     function drawCrow() {
         const time = Date.now();
+        bot.dataset.motion = state.motion || 'flight';
+        if (raven) {
+            const pose = `${state.motion}-${bot.dataset.direction}-${canvas.clientWidth}`;
+            if (reducedMotion.matches && pose === lastReducedPose) return;
+            if (time - lastRavenDraw < 1000 / 30) return;
+            if (raven.draw({ motion: state.motion, time, motionAt: state.motionAt, direction: bot.dataset.direction, turn: state.turn, reducedMotion: reducedMotion.matches })) {
+                lastRavenDraw = time;
+                lastReducedPose = reducedMotion.matches ? pose : '';
+            }
+            return;
+        }
         const perching = ['landing', 'perched', 'takeoff'].includes(state.motion);
         const image = perching ? perchImage : flightImage;
         if (!context || !image.complete || !image.naturalWidth) return;
@@ -381,7 +439,7 @@
         else frame = Math.floor(time / 28) % flightFrames.length;
         bot.dataset.motion = state.motion || 'flight';
         bot.dataset.frame = String(frame);
-        const key = `${perching}-${frame}`;
+        const key = `${perching}-${frame}-${bot.dataset.direction}`;
         if (key === lastDrawnFrame) return;
         lastDrawnFrame = key;
         const [left, top, right, bottom] = (perching ? perchFrames : flightFrames)[frame];
@@ -395,44 +453,61 @@
         const y = feet ? PERCH_FOOT_Y - (feet[1] - sourceY) * scale : perching ? 68 - (bottom - sourceY) * scale : 42 - ([188, 377, 561, 761][Math.floor(frame / 8)] - sourceY) * scale;
         context.setTransform(2, 0, 0, 2, 0, 0);
         context.clearRect(0, 0, 72, 72);
+        if (bot.dataset.direction === 'left') { context.translate(72, 0); context.scale(-1, 1); }
         context.drawImage(image, sourceX, sourceY, width, height, x, y, width * scale, height * scale);
     }
 
     function setRandomTarget() {
         const win = getRandomWindowShape();
         const margin = 32;
-        state.targetX = randomBetween(win.x + margin, win.x + win.w - BOT_SIZE - margin);
-        state.targetY = randomBetween(win.y + margin, win.y + win.h - BOT_SIZE - margin);
+        state.targetX = randomBetween(win.x + margin, win.x + win.w - crowSize - margin);
+        state.targetY = randomBetween(win.y + margin, win.y + win.h - crowSize - margin);
         state.lastTargetAt = performance.now();
     }
 
     function clampTarget() {
         const margin = 16;
         const bounds = getWorldBounds();
-        state.targetX = Math.max(bounds.minX + margin, Math.min(bounds.maxX - BOT_SIZE - margin, state.targetX));
-        state.targetY = Math.max(bounds.minY + margin, Math.min(bounds.maxY - BOT_SIZE - margin, state.targetY));
+        state.targetX = Math.max(bounds.minX + margin, Math.min(bounds.maxX - crowSize - margin, state.targetX));
+        state.targetY = Math.max(bounds.minY + margin, Math.min(bounds.maxY - crowSize - margin, state.targetY));
+    }
+
+    function updateFacing(time) {
+        const dx = state.targetX - state.x;
+        state.direction ||= state.perch?.direction || (dx < 0 ? 'left' : 'right');
+        // Keep the bearing during small lateral corrections near a target.
+        const desired = state.perch?.direction || (Math.abs(dx) > 14 ? (dx < 0 ? 'left' : 'right') : state.direction);
+        if (desired === state.direction) {
+            state.turnRequestedAt = 0;
+        } else {
+            state.turnRequestedAt ||= time;
+            if (state.perch || time - state.turnRequestedAt >= 100) {
+                state.direction = desired;
+                state.turnRequestedAt = 0;
+            }
+        }
+        if (window.RavenRenderer) state.turn = RavenRenderer.turnToward(state.turn, state.direction, time);
     }
 
     function renderBot() {
         const win = getCurrentWindowShape();
         const localX = state.x - win.x;
         const localY = state.y - win.y;
-        const isVisible = localX > -BOT_SIZE && localY > -BOT_SIZE && localX < window.innerWidth && localY < window.innerHeight;
-        const tilt = ['landing', 'perched'].includes(state.motion) ? 0 : Math.max(-7, Math.min(7, (state.targetX - state.x) * 0.018));
-
-        if (state.perch) {
-            bot.dataset.direction = state.perch.direction;
-        } else if (Math.abs(state.targetX - state.x) > 5) {
-            bot.dataset.direction = state.targetX < state.x ? 'left' : 'right';
-        }
+        const isVisible = localX > -crowSize && localY > -crowSize && localX < window.innerWidth && localY < window.innerHeight;
+        bot.dataset.direction = state.direction || state.perch?.direction || bot.dataset.direction;
+        const facing = state.turn && window.RavenRenderer && !reducedMotion.matches
+            ? RavenRenderer.sampleTurn(state.turn, Date.now()).facing
+            : Number(bot.dataset.direction === 'left');
+        const tilt = ['landing', 'perched'].includes(state.motion) ? 0
+            : Math.min(7, Math.abs(state.targetX - state.x) * 0.018) * (1 - 2 * facing);
 
         bot.classList.toggle('is-away', !isVisible);
         bot.style.transform = `translate3d(${localX}px, ${localY}px, 0) rotate(${tilt}deg)`;
-        drawCrow();
+        if (isVisible && !document.hidden) drawCrow();
 
         if (crowMessages.has(state.message) && state.messageUntil > Date.now() && isVisible) {
             bubble.lang = state.message === eventMessages.cityLyric ? 'tr' : 'en';
-            bubble.textContent = state.message;
+            if (bubble.textContent !== state.message) bubble.textContent = state.message;
             bubble.classList.add('is-visible');
         } else {
             bubble.classList.remove('is-visible');
@@ -478,7 +553,7 @@
     function showMessage(message) {
         state.message = message;
         state.messageUntil = Date.now() + Math.max(3000, message.length * 85);
-        state.nextMessageAt = state.messageUntil + randomBetween(18000, 32000);
+        state.nextMessageAt = state.messageUntil + randomBetween(9000, 15000);
     }
 
     function randomBetween(min, max) {
