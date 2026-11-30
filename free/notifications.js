@@ -8,7 +8,7 @@
   const optedIn = () => { try { return localStorage.getItem(storageKey) === '1'; } catch { return false; } };
   const save = value => { try { localStorage.setItem(storageKey, value ? '1' : '0'); } catch {} };
   function update() {
-    button.textContent = subscription ? '🔔' : '🔔 Bildirimleri aç';
+    button.classList.toggle('enabled', Boolean(subscription));
     button.setAttribute('aria-pressed', String(Boolean(subscription)));
     button.setAttribute('aria-label', subscription ? 'Bildirimler açık. Kapat' : 'Bildirimleri aç');
     button.title = subscription ? 'Bildirimler açık · Kapat' : 'Bildirimleri aç';
@@ -72,7 +72,7 @@
     finally { busy = false; update(); button.disabled = false; }
   });
   (async () => {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { button.textContent = '🔔 Bildirimler desteklenmiyor'; return; }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { button.setAttribute('aria-label', 'Bildirimler desteklenmiyor'); button.title = 'Bildirimler desteklenmiyor'; tell('Bildirimler desteklenmiyor.'); return; }
     try {
       const [reg, result] = await Promise.all([navigator.serviceWorker.register('/free/service-worker.js', { scope: '/free/', updateViaCache: 'none' }), request('key')]);
       if (typeof result.public_key !== 'string' || !result.public_key) throw Error('Anahtar alınamadı.');
@@ -94,6 +94,6 @@
         };
       }).catch(() => {});
       window.addEventListener('focus', resume);
-    } catch (error) { button.textContent = '🔔 Bildirimler kullanılamıyor'; tell(`Bildirimler başlatılamadı${error?.message ? `: ${error.message}` : '.'}`); }
+    } catch (error) { button.setAttribute('aria-label', 'Bildirimler kullanılamıyor'); button.title = 'Bildirimler kullanılamıyor'; tell(`Bildirimler başlatılamadı${error?.message ? `: ${error.message}` : '.'}`); }
   })();
 })();
