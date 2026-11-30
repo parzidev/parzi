@@ -72,7 +72,21 @@
     finally { busy = false; update(); button.disabled = false; }
   });
   (async () => {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { button.setAttribute('aria-label', 'Bildirimler desteklenmiyor'); button.title = 'Bildirimler desteklenmiyor'; tell('Bildirimler desteklenmiyor.'); return; }
+    const appleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    if (appleMobile && !standalone) {
+      const help = 'Bildirim için Paylaş → Ana Ekrana Ekle. Ardından ana ekrandaki simgeden aç.';
+      button.disabled = false;
+      button.setAttribute('aria-label', 'Bildirim kurulumu');
+      button.title = 'Ana ekrana ekle';
+      tell(help);
+      button.addEventListener('click', event => { event.stopImmediatePropagation(); tell(help); }, { capture: true });
+      return;
+    }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      const help = appleMobile ? 'Bildirim için iOS veya iPadOS 16.4 ve üzeri gerekir.' : 'Bu tarayıcı bildirimleri desteklemiyor.';
+      button.setAttribute('aria-label', help); button.title = help; tell(help); return;
+    }
     try {
       const [reg, result] = await Promise.all([navigator.serviceWorker.register('/free/service-worker.js', { scope: '/free/', updateViaCache: 'none' }), request('key')]);
       if (typeof result.public_key !== 'string' || !result.public_key) throw Error('Anahtar alınamadı.');
