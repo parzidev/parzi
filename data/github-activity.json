@@ -2,34 +2,34 @@
   "schema_version": 1,
   "username": "parzidev",
   "source": "github-graphql",
-  "generated_at": "2026-11-23T18:18:01.902Z",
+  "generated_at": "2026-11-30T19:22:06.832Z",
   "range": {
     "from": "2025-12-01",
-    "to": "2026-11-23"
+    "to": "2026-11-30"
   },
   "contributions": {
-    "total": 263,
+    "total": 498,
     "restricted": 0,
     "months": [
       {
         "key": "2025-12",
         "name": "Dec",
         "year": 2025,
-        "count": 14,
+        "count": 22,
         "level": 1
       },
       {
         "key": "2026-01",
         "name": "Jan",
         "year": 2026,
-        "count": 6,
+        "count": 12,
         "level": 1
       },
       {
         "key": "2026-02",
         "name": "Feb",
         "year": 2026,
-        "count": 7,
+        "count": 10,
         "level": 1
       },
       {
@@ -50,57 +50,57 @@
         "key": "2026-05",
         "name": "May",
         "year": 2026,
-        "count": 7,
+        "count": 14,
         "level": 1
       },
       {
         "key": "2026-06",
         "name": "Jun",
         "year": 2026,
-        "count": 17,
-        "level": 2
+        "count": 22,
+        "level": 1
       },
       {
         "key": "2026-07",
         "name": "Jul",
         "year": 2026,
-        "count": 24,
+        "count": 45,
         "level": 2
       },
       {
         "key": "2026-08",
         "name": "Aug",
         "year": 2026,
-        "count": 64,
-        "level": 4
+        "count": 103,
+        "level": 3
       },
       {
         "key": "2026-09",
         "name": "Sep",
         "year": 2026,
-        "count": 23,
-        "level": 2
+        "count": 34,
+        "level": 1
       },
       {
         "key": "2026-10",
         "name": "Oct",
         "year": 2026,
-        "count": 31,
+        "count": 57,
         "level": 2
       },
       {
         "key": "2026-11",
         "name": "Nov",
         "year": 2026,
-        "count": 52,
+        "count": 161,
         "level": 4
       }
     ],
     "best_day": {
       "date": "2026-11-06",
-      "count": 18
+      "count": 36
     },
-    "last_contribution_date": "2026-11-23"
+    "last_contribution_date": "2026-11-30"
   },
   "stats": {
     "stars": 2,
@@ -108,7 +108,7 @@
     "top_language": "Python",
     "latest_repository": {
       "name": "parzi",
-      "pushed_at": "2026-11-23T12:32:47Z"
+      "pushed_at": "2026-11-30T17:27:51Z"
     }
   }
 }
