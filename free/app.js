@@ -44,7 +44,7 @@
       const status = giveaway ? (giveawayFresh(q) ? `Kalan: ${escape(q.remaining)}` : 'Kalan sayı güncel değil') : catalogFresh ? (q.completed ? 'Tüm seviyeler tamamlandı' : `Seviye ${escape(q.currentLevel)}${q.scansLeft == null ? '' : ` · Sonraki seviyeye ${escape(q.scansLeft)} tarama`}`) : 'İlerleme güncel değil';
       const url = giveaway ? '' : claimUrl(q.claimUrl);
       return `<article class="card card-${key}" data-game="${escape(game)}" data-end="${escape(q.endsAt)}" ${filter !== 'all' && filter !== game ? 'hidden' : ''}>
-        <div class="art">${image(art, 'banner')}<span class="event">${giveaway ? 'Çekiliş' : 'Ödül'}</span>${image(prize, 'prize')}</div>
+        <div class="art${giveaway ? ' giveaway-art' : ''}">${image(art, 'banner')}<span class="event">${giveaway ? 'Çekiliş' : 'Ödül'}</span>${giveaway ? '' : image(prize, 'prize')}</div>
         <div class="card-body"><div class="game">${escape(game)}</div><h2>${escape(title)}${amount}</h2>
         <div class="timing"><div><span class="timing-label">BİTİŞ</span><time datetime="${escape(q.endsAt)}">${escape(formatter.format(new Date(q.endsAt)))}</time></div><div class="remaining"><span class="timing-label">KALAN SÜRE</span><span class="countdown"></span></div></div>
         <div class="progress-status">${status}</div>${url ? `<a class="claim" href="${escape(url)}" target="_blank" rel="noopener noreferrer">Ödülü al</a>` : ''}${giveaway ? '' : renderLevels(q, catalogFresh)}</div></article>`;

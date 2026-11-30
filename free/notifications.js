@@ -9,10 +9,14 @@
   const save = value => { try { localStorage.setItem(storageKey, value ? '1' : '0'); } catch {} };
   function update() { button.textContent = subscription ? 'Bildirimleri kapat' : 'Bildirimleri aç'; button.setAttribute('aria-pressed', String(Boolean(subscription))); }
   async function request(path, data) {
-    const response = await fetch(base + path, { method: data === undefined ? 'GET' : 'POST', credentials: 'omit', headers: data === undefined ? {} : { 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data) });
-    const result = await response.json();
-    if (!response.ok || (data !== undefined && result.ok !== true)) throw Error('Bildirim ayarı kaydedilemedi.');
-    return result;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(base + path, { method: data === undefined ? 'GET' : 'POST', credentials: 'omit', headers: data === undefined ? {} : { 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data), signal: controller.signal });
+      const result = await response.json();
+      if (!response.ok || (data !== undefined && result.ok !== true)) throw Error('Bildirim ayarı kaydedilemedi.');
+      return result;
+    } finally { clearTimeout(timer); }
   }
   async function activeWorker(reg) {
     if (reg.active) return;
