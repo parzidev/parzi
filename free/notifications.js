@@ -3,12 +3,12 @@
   const status = document.querySelector('#notifications-status');
   const base = 'https://clashcompass.com/api/free-notifications/';
   const storageKey = 'parzi-free-notifications';
-  let registration, subscription, key;
+  let registration, subscription, pendingSubscription, key, applicationKey, busy = false;
   const tell = text => { status.textContent = text; };
   const optedIn = () => { try { return localStorage.getItem(storageKey) === '1'; } catch { return false; } };
   const save = value => { try { localStorage.setItem(storageKey, value ? '1' : '0'); } catch {} };
   function update() {
-    button.textContent = subscription ? '🔔' : 'Bildirimleri aç';
+    button.textContent = subscription ? '🔔' : '🔔 Bildirimleri aç';
     button.setAttribute('aria-pressed', String(Boolean(subscription)));
     button.setAttribute('aria-label', subscription ? 'Bildirimler açık. Kapat' : 'Bildirimleri aç');
     button.title = subscription ? 'Bildirimler açık · Kapat' : 'Bildirimleri aç';
@@ -33,36 +33,67 @@
       worker.addEventListener('statechange', changed); changed();
     });
   }
+  async function enable() {
+    let current;
+    try {
+      current = pendingSubscription || await registration.pushManager.getSubscription();
+      if (!current) current = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: applicationKey });
+      pendingSubscription = current;
+    } catch (error) {
+      tell(`Tarayıcı aboneliği oluşturulamadı${error?.message ? `: ${error.message}` : '.'}`);
+      return;
+    }
+    try { await request('subscribe', current.toJSON()); }
+    catch { tell('İzin verildi; abonelik kaydedilemedi. Tekrar deneyin.'); return; }
+    subscription = current; save(true); tell('Bildirimler açıldı.');
+  }
+  async function resume() {
+    if (busy || !registration || !optedIn() || Notification.permission !== 'granted' || subscription) return;
+    busy = true; button.disabled = true;
+    try { await enable(); } finally { busy = false; update(); button.disabled = false; }
+  }
   button.addEventListener('click', async () => {
-    button.disabled = true;
+    if (busy) return;
+    busy = true; button.disabled = true;
     try {
       if (subscription) {
         await request('unsubscribe', { endpoint: subscription.endpoint });
-        await subscription.unsubscribe(); subscription = null; save(false); tell('Bildirimler kapatıldı.');
+        await subscription.unsubscribe(); subscription = null; pendingSubscription = null; save(false); tell('Bildirimler kapatıldı.');
       } else {
-        const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-        if (permission !== 'granted') { tell(permission === 'denied' ? 'Bildirimler tarayıcıda engelli.' : 'Bildirim izni verilmedi.'); return; }
-        const raw = atob(key.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - key.length % 4) % 4));
-        let current = await registration.pushManager.getSubscription();
-        const created = !current;
-        if (!current) current = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, char => char.charCodeAt(0)) });
-        try { await request('subscribe', current.toJSON()); } catch (error) { if (created) await current.unsubscribe().catch(() => {}); throw error; }
-        subscription = current; save(true); tell('Bildirimler açıldı.');
+        save(true);
+        if (Notification.permission === 'denied') { tell('Bildirimler tarayıcıda engelli.'); return; }
+        if (Notification.permission === 'default' && !pendingSubscription) {
+          try { pendingSubscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: applicationKey }); }
+          catch (error) { tell(Notification.permission === 'denied' ? 'Bildirimler tarayıcıda engelli.' : `Bildirim izni veya aboneliği alınamadı${error?.message ? `: ${error.message}` : '.'}`); return; }
+        }
+        await enable();
       }
-    } catch { tell('Bildirim ayarı değiştirilemedi.'); }
-    finally { update(); button.disabled = false; }
+    } catch (error) { tell(`Bildirim ayarı değiştirilemedi${error?.message ? `: ${error.message}` : '.'}`); }
+    finally { busy = false; update(); button.disabled = false; }
   });
   (async () => {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { button.textContent = 'Bildirimler desteklenmiyor'; tell(''); return; }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { button.textContent = '🔔 Bildirimler desteklenmiyor'; return; }
     try {
       const [reg, result] = await Promise.all([navigator.serviceWorker.register('/free/service-worker.js', { scope: '/free/', updateViaCache: 'none' }), request('key')]);
-      if (typeof result.public_key !== 'string' || !result.public_key) throw Error('key');
-      registration = reg; key = result.public_key; await activeWorker(reg);
-      const current = await reg.pushManager.getSubscription();
-      if (current && optedIn() && Notification.permission === 'granted') { await request('subscribe', current.toJSON()); subscription = current; }
-      else if (current && !optedIn()) { await request('unsubscribe', {endpoint: current.endpoint}); await current.unsubscribe(); }
+      if (typeof result.public_key !== 'string' || !result.public_key) throw Error('Anahtar alınamadı.');
+      registration = reg; key = result.public_key;
+      const raw = atob(key.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - key.length % 4) % 4));
+      applicationKey = Uint8Array.from(raw, char => char.charCodeAt(0));
+      await activeWorker(reg);
+      const current = await reg.pushManager.getSubscription(); pendingSubscription = current;
+      if (current && Notification.permission === 'granted') {
+        try { await request('subscribe', current.toJSON()); subscription = current; save(true); }
+        catch { tell('İzin verildi; abonelik kaydedilemedi. Tekrar deneyin.'); }
+      }
       update(); button.disabled = false;
       if (Notification.permission === 'denied') tell('Bildirimler tarayıcıda engelli.');
-    } catch { button.textContent = 'Bildirimler kullanılamıyor'; tell('Bildirimler başlatılamadı.'); }
+      if (navigator.permissions) navigator.permissions.query({ name: 'notifications' }).then(permission => {
+        permission.onchange = () => {
+          if (permission.state === 'granted') resume();
+          else if (permission.state === 'denied') { subscription = null; update(); tell('Bildirimler tarayıcıda engelli.'); }
+        };
+      }).catch(() => {});
+      window.addEventListener('focus', resume);
+    } catch (error) { button.textContent = '🔔 Bildirimler kullanılamıyor'; tell(`Bildirimler başlatılamadı${error?.message ? `: ${error.message}` : '.'}`); }
   })();
 })();
