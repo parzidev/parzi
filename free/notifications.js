@@ -7,7 +7,12 @@
   const tell = text => { status.textContent = text; };
   const optedIn = () => { try { return localStorage.getItem(storageKey) === '1'; } catch { return false; } };
   const save = value => { try { localStorage.setItem(storageKey, value ? '1' : '0'); } catch {} };
-  function update() { button.textContent = subscription ? 'Bildirimleri kapat' : 'Bildirimleri aç'; button.setAttribute('aria-pressed', String(Boolean(subscription))); }
+  function update() {
+    button.textContent = subscription ? '🔔' : 'Bildirimleri aç';
+    button.setAttribute('aria-pressed', String(Boolean(subscription)));
+    button.setAttribute('aria-label', subscription ? 'Bildirimler açık. Kapat' : 'Bildirimleri aç');
+    button.title = subscription ? 'Bildirimler açık · Kapat' : 'Bildirimleri aç';
+  }
   async function request(path, data) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
