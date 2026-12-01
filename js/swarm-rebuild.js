@@ -239,13 +239,10 @@
         }
 
         parkingLine() {
-            const section = document.querySelector('.profile-section') || this.root;
-            const rect = section.getBoundingClientRect();
-            const style = getComputedStyle(section);
-            const leftPadding = parseFloat(style.paddingLeft) || 0;
-            const rightPadding = parseFloat(style.paddingRight) || 0;
-            const bottomPadding = parseFloat(style.paddingBottom) || 0;
-            const width = Math.max(16, rect.width - leftPadding - rightPadding);
+            const header = document.querySelector('.site-header');
+            const rect = header.getBoundingClientRect();
+            const gap = parseFloat(getComputedStyle(header).marginBottom);
+            const width = rect.width;
             let fontSize = 10;
             let slotWidth;
             do {
@@ -258,8 +255,8 @@
             const step = Math.min(76, Math.max(0, (width - slotWidth) / Math.max(1, this.agents.length - 1)));
             const rowWidth = step * (this.agents.length - 1) + slotWidth;
             return {
-                x: rect.left + window.scrollX + leftPadding + (width - rowWidth) / 2,
-                y: rect.bottom + window.scrollY - Math.max(20, bottomPadding / 2 + 8),
+                x: rect.left + window.scrollX + (width - rowWidth) / 2,
+                y: rect.bottom + window.scrollY + (gap - 16) / 2,
                 step,
                 fontSize,
                 labelWidth: Math.max(1, slotWidth - 22)
