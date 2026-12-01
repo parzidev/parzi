@@ -106,6 +106,21 @@ img { display: block; max-width: 100%; }
 .personal-list dd { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .profile-details { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; border-top: 1px solid var(--panel-border); padding-top: 14px; }
 .profile-details > div:last-child { grid-column: 1 / -1; }
+#sleep-status { font-weight: 600; }
+.sleep-meta, .sleep-comparison { color: var(--muted-text); font-weight: 400; }
+#sleep-status .sleep-meta { margin-inline-start: .8em; }
+.sleep-summary, .sleep-legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.sleep-summary { margin-top: 4px; }
+.sleep-summary strong { font: 650 1.15em var(--sans); }
+.sleep-bar { display: flex; width: min(100%, 320px); height: 5px; margin: 9px 0 5px; }
+.stage-rem { --stage-color: #98749a; }
+.stage-deep { --stage-color: #656389; }
+.stage-light { --stage-color: #bdb1c5; }
+.sleep-bar span, .sleep-legend span::before { background: var(--stage-color); }
+.sleep-legend, .sleep-comparison { font-size: .92em; }
+.sleep-legend span { white-space: nowrap; }
+.sleep-legend span::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-inline-end: 4px; vertical-align: 1px; }
+.sleep-comparison { margin-top: 4px; }
 .visitor-section { min-width: 0; padding: 0 0 24px 46px; border-left: 1px solid var(--panel-border); }
 .visitor-heading { margin: -4px 0 30px -5px; }
 .visitor-details { font-size: 14px; gap: 9px; }

@@ -1,115 +1,113 @@
-// Format sleep duration (from seconds to hours and minutes)
-function formatSleepDuration(seconds) {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
+(() => {
+    const api = 'https://fitbit.parzi.dev/api';
+    const status = document.getElementById('sleep-status');
+    const details = document.getElementById('sleep-details');
+    const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
+    const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short' });
+    const stageNames = { rem: 'REM', deep: 'Deep', light: 'Light' };
+    let history = [];
+    let historyDate;
+    let updating = false;
 
-    if (hours > 0 && minutes > 0) {
-        const hourText = hours === 1 ? 'hour' : 'hours';
-        const minuteText = minutes === 1 ? 'minute' : 'minutes';
-        return `${hours} ${hourText} ${minutes} ${minuteText}`;
-    } else if (hours > 0) {
-        const hourText = hours === 1 ? 'hour' : 'hours';
-        return `${hours} ${hourText}`;
-    } else if (minutes > 0) {
-        const minuteText = minutes === 1 ? 'minute' : 'minutes';
-        return `${minutes} ${minuteText}`;
-    } else {
-        return 'just now';
+    function duration(minutes) {
+        const total = Math.round(minutes);
+        const hours = Math.floor(total / 60);
+        if (!hours) return `${total}m`;
+        return total % 60 ? `${hours}h ${total % 60}m` : `${hours}h`;
     }
-}
 
-// Format time elapsed since last sleep
-function formatTimeSince(seconds) {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-
-    if (hours === 0 && minutes === 0) {
-        return 'just woke up';
-    } else if (hours === 0) {
-        return `${minutes}m ago`;
-    } else if (minutes === 0) {
-        return `${hours}h ago`;
-    } else {
-        return `${hours}h ${minutes}m ago`;
+    function instant(value) {
+        if (!value) return null;
+        const date = new Date(/(Z|[+-]\d\d:\d\d)$/i.test(value) ? value : value + '+03:00');
+        return Number.isFinite(date.getTime()) ? date : null;
     }
-}
 
-// Check sleep status function
-async function updateSleepStatus() {
-    try {
-        console.log('😴 Checking sleep status...');
+    function part(tag, className, text) {
+        const el = document.createElement(tag);
+        el.className = className;
+        el.textContent = text;
+        return el;
+    }
 
-        const response = await fetch('https://fitbit.parzi.dev/api/sleep/suan');
+    async function read(path) {
+        const response = await fetch(api + path, { cache: 'no-store', signal: AbortSignal.timeout(12000) });
+        if (!response.ok) throw new Error('Sleep data unavailable');
+        return response.json();
+    }
 
-        if (!response.ok) {
-            console.warn(`⚠️ Fitbit API error: ${response.status}`);
-            throw new Error(`API error: ${response.status}`);
+    function renderStages(stages) {
+        const entries = Object.entries(stageNames).map(([key, label]) => ({
+            key, label, minutes: stages?.[key]?.minutes
+        }));
+        if (!entries.every(s => Number.isFinite(s.minutes) && s.minutes >= 0) || !entries.some(s => s.minutes > 0)) return;
+
+        const bar = part('div', 'sleep-bar', '');
+        bar.setAttribute('aria-hidden', 'true');
+        const legend = part('div', 'sleep-legend', '');
+        for (const { key, label, minutes } of entries) {
+            const segment = part('span', 'stage-' + key, '');
+            segment.style.flexGrow = minutes;
+            bar.append(segment);
+            legend.append(part('span', 'stage-' + key, label + ' ' + duration(minutes)));
         }
+        details.append(bar, legend);
+    }
 
-        const data = await response.json();
-        const sleepData = data.data; // API returns data inside a data object
-        const sleepStatusElement = document.getElementById('sleep-status');
-
-        if (sleepStatusElement) {
-            // Check if user is currently sleeping
-            if (sleepData.is_sleeping && sleepData.current_session) {
-                const startTime = new Date(sleepData.current_session.start_time);
-                const now = new Date();
-                let durationSeconds = Math.floor((now - startTime) / 1000);
-
-                // If we exceeded the expected duration (stale API status), use the expected duration
-                if (sleepData.current_session.expected_duration_ms) {
-                    const expectedSeconds = Math.floor(sleepData.current_session.expected_duration_ms / 1000);
-                    if (durationSeconds > expectedSeconds) {
-                        durationSeconds = expectedSeconds;
-                    }
-                }
-
-                const duration = formatSleepDuration(durationSeconds);
-                console.log(`💤 Sleeping: for ${duration}`);
-                sleepStatusElement.innerHTML = `sleeping <span style="color: var(--muted-text);">(${duration})</span>`;
-                sleepStatusElement.style.color = 'var(--text-color)';
-            } else if (sleepData.is_sleeping) {
-                console.log('💤 Sleeping (no duration info)');
-                sleepStatusElement.textContent = 'sleeping';
-                sleepStatusElement.style.color = 'var(--text-color)';
-            } else {
-                // When awake, show last sleep info
-                console.log('👀 Awake');
-                if (sleepData.last_sleep && sleepData.last_sleep.end_time) {
-                    const lastSleepEnd = new Date(sleepData.last_sleep.end_time);
-                    const now = new Date();
-                    const elapsedSeconds = Math.floor((now - lastSleepEnd) / 1000);
-                    const timeSince = formatTimeSince(elapsedSeconds);
-
-                    // Add sleep duration info
-                    const sleepDuration = sleepData.last_sleep.duration_hours
-                        ? `${sleepData.last_sleep.duration_hours.toFixed(1)}h`
-                        : sleepData.last_sleep.minutes_asleep
-                            ? `${Math.floor(sleepData.last_sleep.minutes_asleep / 60)}h ${sleepData.last_sleep.minutes_asleep % 60}m`
-                            : '';
-
-                    const durationText = sleepDuration ? ` for ${sleepDuration}` : '';
-                    sleepStatusElement.innerHTML = `awake <span style="color: var(--muted-text);">(slept ${timeSince}${durationText})</span>`;
-                } else {
-                    sleepStatusElement.textContent = 'awake';
-                }
-                sleepStatusElement.style.color = 'var(--text-color)';
+    function renderComparison(last) {
+        const nights = new Map();
+        for (const s of history) {
+            if (s.is_main_sleep && s.date && s.date < last.date && Number.isFinite(s.minutes_asleep) && s.minutes_asleep > 0) {
+                nights.set(s.date, Math.max(nights.get(s.date) || 0, s.minutes_asleep));
             }
         }
-    } catch (error) {
-        console.error('❌ Sleep status could not be retrieved:', error.message);
-        const sleepStatusElement = document.getElementById('sleep-status');
-        if (sleepStatusElement) {
-            sleepStatusElement.textContent = 'unknown';
-            sleepStatusElement.style.color = 'var(--muted-text)';
+        const dates = [...nights.keys()].sort().reverse().slice(0, 7);
+        if (dates.length < 3) return;
+        const mean = dates.reduce((sum, date) => sum + nights.get(date), 0) / dates.length;
+        const delta = Math.round(last.minutes_asleep - mean);
+        const change = delta ? duration(Math.abs(delta)) + (delta < 0 ? ' below' : ' above') : 'At';
+        details.append(part('p', 'sleep-comparison', `${change} ${dates.length}-night average`));
+    }
+
+    async function update() {
+        if (updating) return;
+        updating = true;
+        try {
+            const { data } = await read('/sleep/suan');
+            if (typeof data?.is_sleeping !== 'boolean') throw new Error('Missing sleep status');
+            details.replaceChildren();
+            status.textContent = data.is_sleeping ? 'Sleeping' : 'Awake';
+            if (data.is_sleeping) {
+                const start = instant(data.current_session?.start_time);
+                if (start) status.append(part('span', 'sleep-meta', 'since ' + time.format(start)));
+                return;
+            }
+            const last = data.last_sleep;
+            if (!last) return;
+            const start = instant(last.start_time);
+            const end = instant(last.end_time);
+            const asleep = Number.isFinite(last.minutes_asleep) && last.minutes_asleep >= 0;
+            const summary = part('p', 'sleep-summary', last.is_main_sleep === false ? 'Last nap' : 'Last sleep');
+            if (asleep) summary.append(part('strong', '', duration(last.minutes_asleep)));
+            if (end) summary.append(part('span', 'sleep-meta', day.format(end) + ' · ' + (start ? time.format(start) + '–' : '') + time.format(end)));
+            details.append(summary);
+            renderStages(last.stages);
+            if (last.is_main_sleep && last.date && asleep) {
+                if (historyDate !== last.date) {
+                    const result = await read('/v2/uyku-kocu?days=8').catch(() => null);
+                    if (!Array.isArray(result?.sessions)) return;
+                    history = result.sessions;
+                    historyDate = last.date;
+                }
+                renderComparison(last);
+            }
+        } catch {
+            details.replaceChildren();
+            status.textContent = 'Unavailable';
+        } finally {
+            updating = false;
         }
     }
-}
 
-// Run on page load
-document.addEventListener('DOMContentLoaded', updateSleepStatus);
-
-// Update every 5 minutes
-setInterval(updateSleepStatus, 5 * 60 * 1000);
-
+    update();
+    setInterval(update, 5 * 60 * 1000);
+})();
