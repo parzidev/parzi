@@ -5,28 +5,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f3ead6">
 <title>Game Test · Yama Notları</title>
-<meta name="description" content="Game Test yama notları: 123 eşya, 15 karakter, 10 boss ve 15 silah; sürü dalgaları ve yeni pasifler.">
+<meta name="description" content="Game Test yama notları: Eşya geliştirme oranları, iki rün yolu ve 123 eşyanın +1, +2 ve +3 etkileri.">
 <link rel="canonical" href="https://parzi.dev/roguelike/">
-<link rel="stylesheet" href="style.css?v=20261127-history">
-<script defer src="catalog.js"></script>
+<link rel="stylesheet" href="style.css?v=forge1">
+<script defer src="catalog.js?v=forge1"></script>
 <script defer src="systems.js"></script>
-<script defer src="app.js"></script>
+<script defer src="app.js?v=forge1"></script>
 <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=roguelike"></script>
 </head>
 <body>
 <header class="top"><a class="wordmark" href="#baslangic"><span class="mark">✳</span> GAME TEST <small>YAMA NOTLARI</small></a><nav aria-label="Bölümler"><a href="#guncel">Güncel</a><a href="#taretler">Taretler</a><a href="#esyalar">Eşyalar</a><a href="#karakterler">Karakterler</a><a href="#bosslar">Bosslar</a><a href="#silahlar">Silahlar</a><a href="#sistemler">Sistemler</a></nav></header>
 <main id="baslangic">
-<section class="intro"><div class="intro-copy"><div class="eyebrow">OYUN GÜNCELLEMESİ <span>·</span> 27 KASIM 2026</div><h1>Yama<br><em>Notları</em><span class="period">.</span></h1><a class="intro-link" href="#guncel">Güncel notları incele</a></div><div class="intro-art"><div class="art-circle"></div><img src="media/hero-1.webp" alt="Şanslı karakteri"></div></section>
+<section class="intro"><div class="intro-copy"><div class="eyebrow">OYUN GÜNCELLEMESİ <span>·</span> 1 ARALIK 2026</div><h1>Yama<br><em>Notları</em><span class="period">.</span></h1><a class="intro-link" href="#guncel">Güncel notları incele</a></div><div class="intro-art"><div class="art-circle"></div><img src="media/hero-1.webp" alt="Şanslı karakteri"></div></section>
 <section id="guncel" class="section">
-  <div class="section-head"><div><div class="eyebrow">27 KASIM 2026</div><h2>Güncel değişiklikler<span class="dot">.</span></h2><p>123 eşya · 15 karakter · 15 silah · 10 boss</p></div></div>
+  <div class="section-head"><div><div class="eyebrow">1 ARALIK 2026</div><h2>Eşya geliştirme<span class="dot">.</span></h2><p>Dükkânda elindeki bir kopyayı seçip +3’e kadar geliştirebilirsin. Hangi özelliğin değişeceğini, başarı şansını ve malzeme bedelini işlemden önce görürsün.</p></div></div>
   <div class="boss-grid">
-    <article class="boss"><h3>Sürü dalgaları</h3><p>5, 9, 13 ve 17. dalgalar boss içermez. Sürü, dönen bir geçit bırakarak 7 saniye baskı kurar; ardından 3 saniye toparlanma süresi verir.</p></article>
-    <article class="boss"><img src="media/item-122.webp" alt="" loading="lazy"><h3>Çürük Kök</h3><p>Can yenilenmesi seni yaralar; kaybettiğin canın beş katı hasarla çevrene diken saçar.</p></article>
-    <article class="boss"><h3>Üç pasif eşya</h3><p>Patlak Mısır patlama zinciri oluşturur. Kurtlu Çekirdek kalan delişleri aynı hedefe yöneltir. Yabani Ot iki silah ailesinin setlerini eşleştirir.</p></article>
-    <article class="boss"><h3>Dunpy ve Poro</h3><p>Dunpy Mandalina Dilimi kullanır. Dalga sonunda yerde kalan her 20 malzeme Poro’yu geliştirir; Poro ilk seviyeden itibaren her dalga bir darbeyi engeller.</p></article>
-    <article class="boss"><h3>Üç karakter</h3><p>Sarmaşık Salatalık yürüyerek kapattığı halkadaki düşmanları kökler. Çeşnici Sarımsak silah aileleriyle tarifler kurar. Kilerci Bal Kabağı ilk sandığını dükkânda değiştirebilir.</p></article>
-    <article class="boss"><h3>Savaş okunabilirliği</h3><p>Kalabalıkta birbirine yakın hasar sayıları kısa süreli bir toplamda birleşir. Çürük Kök’ün dikenleri ayrı bir görselle gösterilir.</p></article>
+    <article class="boss"><h3>Bir, iki veya üç basamak</h3><p>Tek basamak %50, iki basamak %25, üç basamak %10 şansla tutar. Başarısız olursan seçtiğin kopyayı ve ödediğin malzemeyi kaybedersin. Aynı eşyadan aldığın diğer kopyalar kendi seviyelerini korur.</p></article>
+    <article class="boss"><h3>Usta Eli</h3><p>Hasat ve Bahçe yolunda her dükkânda seçtiğin bir kopyayı normal ücretle bir basamak garantili yükseltebilirsin. Dükkânı yenilemek yeni hak vermez.</p></article>
+    <article class="boss"><h3>Çifte Maya</h3><p>Hasat ve Yankı yolunda eşya geliştirme şansların %65, %40 ve %25 olur. Bu yolu veya Usta Eli’ni seçebilirsin.</p></article>
   </div>
+  <a class="intro-link" href="#esyalar">Eşyaların +1, +2 ve +3 etkileri</a>
 </section>
 <section id="taretler" class="section turret-release">
   <div class="section-head"><div><div class="eyebrow">1.0 · 23 KASIM 2026</div><h2>Taretler<span class="dot">.</span></h2><p>Dükkândan her tipten en fazla iki taret alabilirsin. Satın aldıkların silah yuvası kullanmadan her dalga başında kurulur. Fiyatlar ve menziller taban değerlerdir.</p></div></div>
@@ -88,6 +86,25 @@
 <section id="gecmis" class="history">
   <div class="eyebrow">GÜNCELLEME GEÇMİŞİ</div>
   <h2>Yama notları<span class="dot">.</span></h2>
+  <article class="history-row"><time datetime="2026-12-01">1 ARALIK 2026</time><div><h3>Dükkânda eşya basma ve Hasat kesişimleri</h3>
+    <h4>Tek bir kopyaya yatırım</h4><ul>
+      <li>Bir eşyayı satın aldığında, sandıktan aldığında veya ödül olarak kazandığında +0 seviyesinde başlar. Nadirliği aynı kalır. Doğrudan +0’dan +3’e geçmek mümkün. Ödemeyi İblis dâhil her kahraman malzeme ile yapar.</li>
+      <li>Emanet Etiketi ile ödünç aldığın eşyayı geliştirmek için önce satın alman gerekir. Başarısız denemede seçtiğin kopya, o kopyanın sürekli etkileri ve işlem bedeli kaybolur.</li>
+      <li>Ücret eşyanın taban fiyatı, mevcut artı seviyesi ve dalgayla büyür. Bir basamak için değerinin %25’ini, iki basamak için %40’ını, üç basamak için %60’ını ödersin.</li>
+    </ul><h4>Rün ağacı</h4><ul>
+      <li>Hasat dalında rün seviyesi 3’te Aşı Tezgâhı açılır ve geliştirme bedelini %10 düşürür. Eşya basmaya ilk dükkândan itibaren başlayabilirsin.</li>
+      <li>Rün seviyesi 7’de Aşı Tezgâhı ve Derin Kök ile Usta Eli’ne, Aşı Tezgâhı ve Geç Vuruş ile Çifte Maya’ya ulaşılır. Bu iki yol birbirini kapatır. Usta Eli her dükkânda tek bir garantili +1 verir. Çifte Maya her eşya denemesine 15 yüzde puan ekler.</li>
+    </ul><h4>Eşya seviyeleri</h4><ul>
+      <li>Patlak Mısır’ın zincir patlama yarıçapı 70’ten sırasıyla 80, 90 ve 100’e çıkar. Gruplar arasındaki mesafe zincirin sürüp sürmeyeceğini belirler.</li>
+      <li>Kurtlu Çekirdek’in aynı hedefe ek isabet aralığı 0,18 saniyeden 0,15, 0,12 ve 0,09 saniyeye iner.</li>
+      <li>Çürük Kök kaybettiğin can başına 5, 6, 7 ve 8 taban diken hasarı verir. Örneğin 2 canlık bir yenilenme darbesi +3’te çevreye 16 taban hasar verir.</li>
+      <li>Yabani Ot +3, eşleşen her silahı karşı ailede dört kez sayar. Üç İlkel ve üç Hassas silah, her iki aile için de 15’lik set bonusu verir.</li>
+      <li>Ek Mide +3, canın doluyken tohum başına 4 azami can verir. Dalga başına +8 azami can kazanabilirsin.</li>
+      <li>Satın alınan taret ve Taret Fidanı için her geliştirme seviyesi +%20 saldırı hasarı, +%15 atış hızı ve +15 menzil sağlar. Her taret kopyası kendi gelişimini taşır.</li>
+      <li>Yaban Pazarı +3 ücretsiz dükkân yenilemelerinden gelen hızlı düşmanları sıfıra indirir. Hasat Rehni +3, rehni kullandıktan sonra IV. kademe silahların hasarını %60 artırır. İki dükkânlık alışveriş kilidi geçerlidir.</li>
+      <li>Barışçı’nın başlangıç eşyası Oduncu Gömleği her artı seviyesi için kırılan ağaç başına bir ek malzeme düşürür.</li>
+    </ul>
+  </div></article>
   <p class="history-caption">Tahmini üç aylık geliştirme takvimi</p>
   <article class="history-row"><time datetime="2026-11-27">27 KASIM 2026</time><div><h3>Çürük Kök ve sürü dalgaları</h3>
 

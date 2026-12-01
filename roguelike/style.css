@@ -599,3 +599,17 @@ footer a {
   line-height:1.55;
   margin:18px 0 0;
 }
+
+.item-ranks {
+  margin-top: .55rem;
+}
+
+.item-ranks summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.item-ranks[open] p {
+  margin: .4rem 0;
+}

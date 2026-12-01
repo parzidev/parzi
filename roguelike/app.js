@@ -43,6 +43,16 @@
       if (item.tier) attributes.push('KADEME ' + ['','I','II','III','IV'][item.tier]);
       if (item.price) attributes.push(item.price + ' MALZEME');
       content.append(el('p', 'meta', attributes.join(' · ')));
+      if (item.enhancements?.length) {
+        const details = el('details', 'item-ranks');
+        details.append(el('summary', '', 'Geliştirme seviyeleri'));
+        for (const [i, effect] of item.enhancements.entries()) {
+          const row = el('p');
+          row.append(el('strong', '', '+' + i + ' → +' + (i + 1) + ' · '), document.createTextNode(effect));
+          details.append(row);
+        }
+        content.append(details);
+      }
       itemGrid.append(card);
     }
     document.querySelector('#item-count').textContent = selected.length + ' EŞYA';
