@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Site geçmişi — parzi.dev</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+  <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=parzi-history"></script>
+</head>
+<body>
+  <header class="masthead"><a href="https://parzi.dev/">parzi.dev</a></header>
+  <main>
+    <div class="heading"><h1>Site geçmişi</h1></div>
+    <nav id="timeline" class="timeline" aria-label="Dönemler"></nav>
+    <section class="comparison" aria-label="Sürümleri karşılaştır">
+      <div class="version-controls">
+        <label>Sol<select id="before-select" aria-label="Soldaki sürüm"></select></label>
+        <label>Sağ<select id="after-select" aria-label="Sağdaki sürüm"></select></label>
+      </div>
+      <div id="stage" class="stage" style="--split: 50%" hidden>
+        <img id="after-image" class="scene-image" alt="">
+        <div class="before-layer"><img id="before-image" class="scene-image" alt=""></div>
+        <div class="divider" aria-hidden="true"><span>↔</span></div>
+        <input id="comparison-range" class="comparison-range" type="range" min="0" max="100" value="50" aria-label="Soldaki sürümün görünür yüzdesi" aria-valuetext="Sol yüzde 50, sağ yüzde 50">
+      </div>
+      <div class="captions" id="captions" hidden>
+        <div><p id="before-title"></p><a id="before-commit" target="_blank" rel="noopener noreferrer"></a></div>
+        <div><p id="after-title"></p><a id="after-commit" target="_blank" rel="noopener noreferrer"></a></div>
+      </div>
+      <p id="status" class="status" role="status">Yükleniyor…</p>
+    </section>
+  </main>
+</body>
+</html>
