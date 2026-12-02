@@ -405,7 +405,8 @@
                         const y = parking.y;
                         agent.x += (x - agent.x) * Math.min(1, delta * 6 * SPEED);
                         agent.y += (y - agent.y) * Math.min(1, delta * 6 * SPEED);
-                        agent.parked = Math.hypot(x - agent.x, y - agent.y) < 0.5;
+                        agent.parkingDistance = Math.hypot(x - agent.x, y - agent.y);
+                        agent.parked = agent.parkingDistance < 0.5;
                         if (agent.parked) {
                             agent.x = x;
                             agent.y = y;
@@ -478,7 +479,6 @@
                 }
             }
             for (const agent of this.agents) {
-                if (this.width <= 680 && !agent.job) continue;
                 const x = agent.x - window.scrollX;
                 const y = agent.y - window.scrollY;
                 if (x < -80 || x > this.width + 80 || y < -80 || y > this.height + 80) continue;
@@ -516,7 +516,7 @@
                     context.fill();
                     context.stroke();
                 }
-                if (agent.parked) {
+                if (!agent.job && agent.parkingDistance < 72) {
                     context.font = '600 ' + this.parking.fontSize + 'px Arial,sans-serif';
                     context.fillStyle = agent.color;
                     context.fillText(agent.name, 18, 11, this.parking.labelWidth);

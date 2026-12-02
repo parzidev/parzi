@@ -6,7 +6,6 @@
     const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short' });
     const stageNames = { rem: 'REM', deep: 'Deep', light: 'Light' };
     let history = [];
-    let historyDate;
     let updating = false;
 
     function duration(minutes) {
@@ -37,7 +36,7 @@
 
     function renderStages(stages) {
         const entries = Object.entries(stageNames).map(([key, label]) => ({
-            key, label, minutes: stages?.[key]?.minutes
+            key, label, minutes: typeof stages?.[key] === 'number' ? stages[key] : stages?.[key]?.minutes
         }));
         if (!entries.every(s => Number.isFinite(s.minutes) && s.minutes >= 0) || !entries.some(s => s.minutes > 0)) return;
 
@@ -61,6 +60,11 @@
             }
         }
         const dates = [...nights.keys()].sort().reverse().slice(0, 7);
+        if (dates.length) {
+            const previous = dates[0];
+            const date = instant(previous + 'T12:00:00');
+            details.append(part('p', 'sleep-comparison', `Previous sleep · ${day.format(date)} · ${duration(nights.get(previous))}`));
+        }
         if (dates.length < 3) return;
         const mean = dates.reduce((sum, date) => sum + nights.get(date), 0) / dates.length;
         const delta = Math.round(last.minutes_asleep - mean);
@@ -81,8 +85,20 @@
                 if (start) status.append(part('span', 'sleep-meta', 'since ' + time.format(start)));
                 return;
             }
-            const last = data.last_sleep;
-            if (!last) return;
+            // Refresh history even when today's endpoint has no completed sleep yet.
+            const result = await read('/v2/uyku-kocu?days=8').catch(() => null);
+            const hasHistory = Array.isArray(result?.sessions);
+            history = hasHistory ? result.sessions.filter(s =>
+                s && /^\d{4}-\d{2}-\d{2}$/.test(s.date) &&
+                Number.isFinite(s.minutes_asleep) && s.minutes_asleep > 0 &&
+                instant(s.end_time) && instant(s.end_time).getTime() <= Date.now()
+            ) : [];
+            const last = data.last_sleep || history.reduce((latest, session) =>
+                !latest || instant(session.end_time) > instant(latest.end_time) ? session : latest, null);
+            if (!last) {
+                details.append(part('p', 'sleep-meta', hasHistory ? 'No sleep records' : 'Sleep history unavailable'));
+                return;
+            }
             const start = instant(last.start_time);
             const end = instant(last.end_time);
             const asleep = Number.isFinite(last.minutes_asleep) && last.minutes_asleep >= 0;
@@ -92,12 +108,6 @@
             details.append(summary);
             renderStages(last.stages);
             if (last.is_main_sleep && last.date && asleep) {
-                if (historyDate !== last.date) {
-                    const result = await read('/v2/uyku-kocu?days=8').catch(() => null);
-                    if (!Array.isArray(result?.sessions)) return;
-                    history = result.sessions;
-                    historyDate = last.date;
-                }
                 renderComparison(last);
             }
         } catch {
