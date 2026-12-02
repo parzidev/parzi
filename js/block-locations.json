@@ -1,22 +1,22 @@
 {
   "countries": {},
   "isps": {
-    "KIBRIS MOBILE TELEKOMUNIKASYON LTD": "https://parz.dev/ada",
-    "AS47883 KIBRIS MOBILE TELEKOMUNIKASYON LTD.": "https://parz.dev/ada",
-    "AS47883 KIBRIS MOBILE TELEKOMUNIKASYON LTD": "https://parz.dev/ada"
+    "KIBRIS MOBILE TELEKOMUNIKASYON LTD": "https://parzi.dev/ada/",
+    "AS47883 KIBRIS MOBILE TELEKOMUNIKASYON LTD.": "https://parzi.dev/ada/",
+    "AS47883 KIBRIS MOBILE TELEKOMUNIKASYON LTD": "https://parzi.dev/ada/"
   },
   "regions": {
-    "Gazimağusa District": "https://parz.dev/ada",
-    "Gazimağusa": "https://parz.dev/ada",
-    "Famagusta": "https://parz.dev/ada",
-    "Ammochostos": "https://parz.dev/ada"
+    "Gazimağusa District": "https://parzi.dev/ada/",
+    "Gazimağusa": "https://parzi.dev/ada/",
+    "Famagusta": "https://parzi.dev/ada/",
+    "Ammochostos": "https://parzi.dev/ada/"
   },
   "cities": {
     "Foça": "foca.html",
-    "Erdemli": "https://parz.dev/ada",
-    "Gazimağusa": "https://parz.dev/ada",
-    "Mağusa": "https://parz.dev/ada",
-    "Famagusta": "https://parz.dev/ada",
-    "Ammochostos": "https://parz.dev/ada"
+    "Erdemli": "https://parzi.dev/ada/",
+    "Gazimağusa": "https://parzi.dev/ada/",
+    "Mağusa": "https://parzi.dev/ada/",
+    "Famagusta": "https://parzi.dev/ada/",
+    "Ammochostos": "https://parzi.dev/ada/"
   }
 }
