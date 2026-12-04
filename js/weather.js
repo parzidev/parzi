@@ -477,7 +477,14 @@ const weatherModule = (function () {
 
     // Public API
     return {
-        init: init
+        init: init,
+        async visitorCondition(location) {
+            const lat = location?.latitude, lon = location?.longitude;
+            if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
+            const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat.toFixed(1)}&lon=${lon.toFixed(1)}&appid=${apiKey}`;
+            const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+            if (response.ok) return (await response.json()).weather?.[0]?.main;
+        }
     };
 
 })();

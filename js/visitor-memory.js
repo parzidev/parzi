@@ -30,12 +30,26 @@ document.addEventListener('DOMContentLoaded', () => {
     let previousOpenIp = '';
     let currentIp = '';
     let sawDesktop = false;
+    let vpn = false;
+    let serverIpChanged = false;
+    const lines = {
+        vpn: ["a vpn? fine, i’ll pretend i don’t know you.", "new ip? hang on, let me look surprised.", "who’s this again… did you buy it?", "oh, first time here? welcome, then.", "you again? sorry, we’re strangers."],
+        Rain: ["raining over there. i can wait.", "you brought the rain with you. leave it by the door.", "rain on your end. i'll put the kettle back on."],
+        Drizzle: ["barely raining where you are. just enough to stay in.", "drizzle again. you can have the dry branch."],
+        Snow: ["snow where you are. your tracks end at this tab.", "snowing over there. i left your place by the window.", "snow on the sill. still room for one crow."],
+        Thunderstorm: ["thunder over there. thought it was you knocking.", "a storm on your end. i'll leave the light on."]
+    };
+    function pick(pool) { return pool[Math.floor(Math.random() * pool.length)]; }
     function rememberSharedNetwork() {
         if (sawDesktop && currentIp) {
             try { storage?.setItem(prefix + 'shared-phone-ip', currentIp); } catch (_) {}
         }
     }
     function reportIpChange(previousIp) {
+        if (vpn) {
+            say('ip-change', pick(lines.vpn), 5);
+            return;
+        }
         const knownPhone = device === 'mobile' && sharedPhoneIp && sharedPhoneIp === previousIp;
         say('ip-change', knownPhone ? 'different network. same phone. i kept your place.' : 'Your IP changed. I still remember you.', 4);
     }
@@ -183,7 +197,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (event !== 'open') return;
             if (storage) {
                 if (data.previous_instagram === true) say('previous-instagram', 'You opened the Instagram link on an earlier visit.', 3);
-                if (data.ip_changed === true) reportIpChange(previousOpenIp);
+                if (data.ip_changed === true) {
+                    serverIpChanged = true;
+                    if (currentIp) reportIpChange(previousOpenIp);
+                    else window.setTimeout(() => reportIpChange(previousOpenIp), 6000);
+                }
             }
             const other = data.same_network_other_device;
             if (device === 'mobile' && (other === true || other === 'desktop')) {
@@ -233,12 +251,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const ip = event.detail?.ip;
         if (typeof ip !== 'string' || !ip.trim()) return;
         identityReady.then(() => {
-            if (lastIp && lastIp !== ip) reportIpChange(lastIp);
+            vpn = event.detail.vpn === true;
+            if (serverIpChanged || (lastIp && lastIp !== ip)) reportIpChange(lastIp);
             currentIp = ip;
             rememberSharedNetwork();
             lastIp = ip;
             try { storage?.setItem(`${prefix}ip`, ip); } catch (_) { /* Optional memory. */ }
         });
+    });
+    window.addEventListener('parzi:visitor-weather', event => {
+        const pool = lines[event.detail];
+        if (Array.isArray(pool)) say('weather', pick(pool), 2);
     });
     window.addEventListener('parzi:visitor-charging', () => say('charging', 'You plugged in your device.', 4));
     document.addEventListener('visibilitychange', () => {

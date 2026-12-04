@@ -152,3 +152,22 @@ test('a returning phone notices leaving the network it shared with a desktop', a
     assert.equal(away.messages[0].text, 'different network. same phone. i kept your place.');
     assert.ok(away.messages.every(m => !m.text.includes('Your IP changed')));
 });
+
+test('VPN on a changed address gets a single recognition line', async () => {
+    const store = storage();
+    store.setItem('parzi:visitor-memory:ip', '192.0.2.1');
+    const result = await page({ store, response: { ip_changed: true } });
+    await result.win('parzi:visitor-ip', { detail: { ip: '192.0.2.2', vpn: true } });
+    await result.advance(25000);
+    assert.equal(result.messages.filter(m => m.priority === 5).length, 1);
+    assert.ok(!result.messages.some(m => m.text.includes('Your IP changed')));
+});
+
+test('only wet or snowy visitor conditions produce a weather line', async () => {
+    for (const condition of ['Rain', 'Drizzle', 'Snow', 'Thunderstorm', 'Clear']) {
+        const result = await page({ store: null });
+        await result.win('parzi:visitor-weather', { detail: condition });
+        await result.advance(2000);
+        assert.equal(result.messages.length, condition === 'Clear' ? 0 : 1);
+    }
+});

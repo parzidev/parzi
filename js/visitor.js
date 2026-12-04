@@ -122,7 +122,12 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .then(data => {
             if (isValidIP(data.ip)) {
-                window.dispatchEvent(new CustomEvent('parzi:visitor-ip', { detail: { ip: data.ip } }));
+                window.dispatchEvent(new CustomEvent('parzi:visitor-ip', { detail: { ip: data.ip, vpn: data.is_vpn === true } }));
+            }
+            if (!data.is_vpn && !data.is_proxy && typeof weatherModule !== 'undefined') {
+                weatherModule.visitorCondition(data.location).then(condition => {
+                    if (condition) window.dispatchEvent(new CustomEvent('parzi:visitor-weather', { detail: condition }));
+                }).catch(() => {});
             }
             if (ipElement) {
                 ipElement.textContent = data.ip || 'Unknown';
