@@ -122,9 +122,10 @@ img { display: block; max-width: 100%; }
 .sleep-legend span { white-space: nowrap; }
 .sleep-legend span::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-inline-end: 4px; vertical-align: 1px; }
 .sleep-comparison { margin-top: 4px; }
-.visitor-section { min-width: 0; padding: 0 0 24px 46px; border-left: 1px solid var(--panel-border); }
+.visitor-section { position: relative; min-width: 0; padding: 0 0 24px 46px; border-left: 1px solid var(--panel-border); }
 .visitor-heading { margin: -4px 0 30px -5px; }
 .visitor-details { font-size: 14px; gap: 9px; }
+.agent-parking { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; }
 .visitor-details > div { grid-template-columns: 82px minmax(0, 1fr); gap: 17px; }
 .ip-value { position: relative; }
 .copyable { display: inline; border: 0; padding: 0; background: transparent; text-align: left; overflow-wrap: anywhere; font: inherit; }

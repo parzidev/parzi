@@ -77,6 +77,12 @@
                 if (event.key === 'Escape') this.skip();
             }, true);
             this.listen(window, 'scroll', () => this.schedule(), { passive: true });
+            const visitorDetails = document.querySelector('.visitor-details');
+            if (visitorDetails && typeof ResizeObserver !== 'undefined') {
+                const observer = new ResizeObserver(() => this.schedule());
+                observer.observe(visitorDetails);
+                this.unbind.push(() => observer.disconnect());
+            }
             this.listen(window, 'resize', () => {
                 this.sizeCanvas();
                 this.measureWaiting();
@@ -239,9 +245,10 @@
         }
 
         parkingLine() {
+            const anchor = document.querySelector('.agent-parking');
             const header = document.querySelector('.site-header');
-            const rect = header.getBoundingClientRect();
-            const gap = parseFloat(getComputedStyle(header).marginBottom);
+            const rect = (anchor || header).getBoundingClientRect();
+            const gap = anchor ? rect.height : parseFloat(getComputedStyle(header).marginBottom);
             const width = rect.width;
             let fontSize = 10;
             let slotWidth;
@@ -256,7 +263,7 @@
             const rowWidth = step * (this.agents.length - 1) + slotWidth;
             return {
                 x: rect.left + window.scrollX + (width - rowWidth) / 2,
-                y: rect.bottom + window.scrollY + (gap - 16) / 2,
+                y: (anchor ? rect.top : rect.bottom) + window.scrollY + (gap - 16) / 2,
                 step,
                 fontSize,
                 labelWidth: Math.max(1, slotWidth - 22)
