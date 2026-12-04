@@ -40,9 +40,25 @@ document.addEventListener('DOMContentLoaded', () => {
             "you can stay till it stops. i wasn’t using the branch.",
             "you missed a drop. back of your neck."
         ],
-        Drizzle: ["barely raining where you are. just enough to stay in.", "drizzle again. you can have the dry branch."],
-        Snow: ["snow where you are. your tracks end at this tab.", "snowing over there. i left your place by the window.", "snow on the sill. still room for one crow."],
-        Thunderstorm: ["thunder over there. thought it was you knocking.", "a storm on your end. i'll leave the light on."]
+        Drizzle: [
+            "barely raining where you are. just enough to stay in.",
+            "drizzle again. you can have the dry branch.",
+            "one drop on your glasses. right in the middle, of course.",
+            "give it a minute. even the rain seems undecided."
+        ],
+        Snow: [
+            "snow where you are. your tracks end at this tab.",
+            "snowing over there. i left your place by the window.",
+            "snow on the sill. still room for one crow.",
+            "funny how quiet your street gets. i can hear the fridge now.",
+            "fresh snow. somebody’s already ruined it with shoes."
+        ],
+        Thunderstorm: [
+            "thunder over there. thought it was you knocking.",
+            "a storm on your end. i'll leave the light on.",
+            "saw the flash. go on, count. everyone does.",
+            "if the power goes, i’ll assume you meant goodbye."
+        ]
     };
     function pick(pool) { return pool[Math.floor(Math.random() * pool.length)]; }
     function rememberSharedNetwork() {
