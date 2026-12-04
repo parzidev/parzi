@@ -128,6 +128,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (previousInstagram) say('previous-instagram', 'You opened the Instagram link on an earlier visit.', 3);
         }
         void send('open');
+        if (storage) {
+            void fetch('https://log.parzi.dev/api/visitor-links', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+                body: JSON.stringify({ ref: 'parzi', browser_id: browserId, device })
+            }).catch(() => {});
+        }
     }
     function updateClock(data, start, wallStart) {
         if (!Number.isFinite(data.server_time_ms)) return;

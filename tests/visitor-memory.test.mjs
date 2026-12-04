@@ -12,17 +12,17 @@ function storage() {
 async function page({ store = storage(), fail = false, response = {}, delayOpen = null, locks = true } = {}) {
     const documentEvents = new Map(), windowEvents = new Map(), timers = new Map();
     const elements = Object.fromEntries(['clock', 'clicks', 'first-visit', 'visits'].map(id => [`visitor-${id}`, { classList: { remove() {} } }]));
-    const calls = [], messages = [];
+    const calls = [], links = [], messages = [];
     let now = 0, timerId = 0;
     const document = { hidden: false, getElementById: id => elements[id], addEventListener: (name, cb) => documentEvents.set(name, cb) };
     const window = { localStorage: store, addEventListener: (name, cb) => windowEvents.set(name, cb), dispatchEvent: event => messages.push(event.detail), setTimeout: (cb, ms) => { const id = ++timerId; timers.set(id, { cb, at: now + ms }); return id; }, clearTimeout: id => timers.delete(id) };
     const navigator = { userAgent: 'Macintosh', ...(locks ? { locks: { request: async (_, cb) => cb() } } : {}) };
-    const context = { window, document, navigator, crypto: { ...webcrypto, randomUUID, getRandomValues: data => webcrypto.getRandomValues(data) }, Date, Uint8Array, URL, AbortController, performance: { now: () => now }, CustomEvent: class { constructor(name, options) { this.type = name; this.detail = options.detail; } }, fetch: async (url, options) => { calls.push({ url, ...options }); if (delayOpen && options.body && JSON.parse(options.body).event === 'open') await delayOpen; if (fail) throw Error('offline'); return { ok: true, json: async () => ({ server_time_ms: Date.now(), ...response }) }; } };
+    const context = { window, document, navigator, crypto: { ...webcrypto, randomUUID, getRandomValues: data => webcrypto.getRandomValues(data) }, Date, Uint8Array, URL, AbortController, performance: { now: () => now }, CustomEvent: class { constructor(name, options) { this.type = name; this.detail = options.detail; } }, fetch: async (url, options) => { if (url.endsWith("/visitor-links")) { links.push(JSON.parse(options.body)); return { ok: true }; } calls.push({ url, ...options }); if (delayOpen && options.body && JSON.parse(options.body).event === 'open') await delayOpen; if (fail) throw Error('offline'); return { ok: true, json: async () => ({ server_time_ms: Date.now(), ...response }) }; } };
     vm.runInNewContext(source, context);
     documentEvents.get('DOMContentLoaded')();
     const settle = async () => { for (let i = 0; i < 15; i++) await Promise.resolve(); };
     await settle();
-    return { elements, calls, messages, document, async doc(name, event = {}) { documentEvents.get(name)?.(event); await settle(); }, async win(name, event = {}) { windowEvents.get(name)?.(event); await settle(); }, async advance(ms) { const end = now + ms; for (;;) { const entry = [...timers].filter(([, timer]) => timer.at <= end).sort((a, b) => a[1].at - b[1].at)[0]; if (!entry) break; timers.delete(entry[0]); now = entry[1].at; entry[1].cb(); await settle(); } now = end; } };
+    return { elements, calls, links, messages, document, async doc(name, event = {}) { documentEvents.get(name)?.(event); await settle(); }, async win(name, event = {}) { windowEvents.get(name)?.(event); await settle(); }, async advance(ms) { const end = now + ms; for (;;) { const entry = [...timers].filter(([, timer]) => timer.at <= end).sort((a, b) => a[1].at - b[1].at)[0]; if (!entry) break; timers.delete(entry[0]); now = entry[1].at; entry[1].cb(); await settle(); } now = end; } };
 }
 
 test('counts real opens and trusted clicks, remembers link activation without claiming a follow', async () => {
@@ -31,6 +31,7 @@ test('counts real opens and trusted clicks, remembers link activation without cl
     await first.doc('click', { isTrusted: false });
     await first.doc('click', { isTrusted: true, target: { closest: () => ({ href: 'https://www.instagram.com/parzi.dev' }) } });
     assert.equal(JSON.parse(first.calls[1].body).event, 'instagram');
+    assert.deepEqual(first.links, [{ ref: 'parzi', browser_id: JSON.parse(first.calls[0].body).browser_id, device: 'desktop' }]);
     const repeat = await page({ store });
     assert.equal(JSON.parse(first.calls[0].body).browser_id, JSON.parse(repeat.calls[0].body).browser_id);
     assert.notEqual(JSON.parse(first.calls[0].body).visit_id, JSON.parse(repeat.calls[0].body).visit_id);
