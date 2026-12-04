@@ -80,9 +80,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const identityReady = new Promise(resolve => { resolveIdentity = resolve; });
     let instagramActivated = false;
     let hiddenAt = null;
-    let messageTimer = null;
-    let lastMessageAt = -Infinity;
-    const messages = [];
     const seenMessages = new Set();
     const set = (id, value, title = '') => {
         const element = document.getElementById(id);
@@ -92,27 +89,10 @@ document.addEventListener('DOMContentLoaded', () => {
             element.classList.remove('loading-value');
         }
     };
-    function flushMessage() {
-        messageTimer = null;
-        if (document.hidden || !messages.length) return;
-        const remaining = 12000 - (performance.now() - lastMessageAt);
-        if (remaining > 0) {
-            messageTimer = window.setTimeout(flushMessage, remaining);
-            return;
-        }
-        messages.sort((a, b) => b.priority - a.priority);
-        const message = messages.shift();
-        window.dispatchEvent(new CustomEvent('parzi:visitor-message', { detail: message }));
-        lastMessageAt = performance.now();
-        if (messages.length) messageTimer = window.setTimeout(flushMessage, 12000);
-    }
-    function say(key, text, priority = 1) {
+    function say(key, text, priority = 1, rain = false) {
         if (seenMessages.has(key)) return;
         seenMessages.add(key);
-        messages.push({ text, priority });
-        messages.sort((a, b) => b.priority - a.priority);
-        if (messages.length > 5) messages.length = 5;
-        if (messageTimer === null) messageTimer = window.setTimeout(flushMessage, 1500);
+        window.dispatchEvent(new CustomEvent('parzi:visitor-message', { detail: { text, priority, rain } }));
     }
     function records() {
         const result = [];
@@ -175,7 +155,7 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (visits === 2) say('return', 'oh. you came back. still on the same branch.', 2);
             else if (openedAt - firstSeen >= 7 * 86400000) say('return', "been a while since we met. same old perch.", 2);
             else say('return', "i should leave a chair here for you.", 2);
-            if (previousInstagram) say('previous-instagram', 'You opened the Instagram link on an earlier visit.', 3);
+
         }
         void send('open');
         if (storage) {
@@ -217,7 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await request({ ref: 'parzi', browser_id: browserId, visit_id: visitId, event, device });
             if (event !== 'open') return;
             if (storage) {
-                if (data.previous_instagram === true) say('previous-instagram', 'You opened the Instagram link on an earlier visit.', 3);
+
                 if (data.ip_changed === true) {
                     serverIpChanged = true;
                     if (currentIp) reportIpChange(previousOpenIp);
@@ -282,7 +262,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     window.addEventListener('parzi:visitor-weather', event => {
         const pool = lines[event.detail];
-        if (Array.isArray(pool)) say('weather', pick(pool), 2);
+        if (Array.isArray(pool)) say('weather', pick(pool), 2, ['Rain', 'Drizzle'].includes(event.detail));
     });
     window.addEventListener('parzi:visitor-charging', () => say('charging', 'You plugged in your device.', 4));
     document.addEventListener('visibilitychange', () => {
@@ -290,7 +270,6 @@ document.addEventListener('DOMContentLoaded', () => {
         else {
             if (hiddenAt !== null && performance.now() - hiddenAt > 15000) say('tab-return', 'You came back to this tab.', 2);
             hiddenAt = null;
-            flushMessage();
             set('visitor-clock', '—');
             void request().catch(() => {});
         }

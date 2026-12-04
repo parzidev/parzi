@@ -424,6 +424,9 @@
                 const pending = this.tasks.some(task => task.state !== 'done');
                 const busy = this.agents.some(agent => agent.job);
                 if (this.prepared && !pending && !busy) {
+                    if (!this.complete && !this.skipped) {
+                        window.dispatchEvent(new CustomEvent('parzi:intro-finished'));
+                    }
                     this.complete = true;
                     this.host.shadowRoot.querySelector('button').hidden = true;
                     if (this.agents.every(agent => agent.parked)) return;
@@ -533,7 +536,8 @@
         }
 
         skip() {
-            if (this.stopped) return;
+            if (this.stopped || this.skipped || this.complete) return;
+            window.dispatchEvent(new CustomEvent('parzi:intro-skipped'));
             this.skipped = true;
             this.prepared = true;
             window.clearTimeout(this.limit);

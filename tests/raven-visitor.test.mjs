@@ -32,7 +32,7 @@ function setup({ blocked = false, mobile = false, reduced = false, loaded = fals
     if (remote) storage.set('wanderBotState', JSON.stringify({ x: 3000, y: 3000, targetX: 3000, targetY: 3000, updatedAt: now, ownerId: 'other', windowId: 'other', message: '', messageUntil: 0 }));
     const data = { messages: ['old greeting'], transitionMessages: [], events: {} };
     class Clock extends Date { static now() { return now; } }
-    const context = { document, window, Date: Clock, Image: class {}, console,
+    const context = { document, window, CustomEvent: class { constructor(type, { detail }) { this.type = type; this.detail = detail; } }, Date: Clock, Image: class {}, console,
         performance: { now: () => now, getEntriesByType: () => [] },
         localStorage: { getItem(key) { if (blocked) throw Error('denied'); return storage.get(key) ?? null; }, setItem(key, value) { if (blocked) throw Error('denied'); storage.set(key, value); } },
         setTimeout() {}, setInterval() {}, requestAnimationFrame(callback) { frame = callback; },
@@ -84,7 +84,127 @@ test('priority, deduplication, hidden state and expiration', async () => {
 test('normal entry retains existing greeting without observations', async () => {
     const app = setup();
     await app.ready();
-    app.step();
+    app.step(2400);
     assert.equal(app.bubble.textContent, 'old greeting');
     assert.ok(app.bubble.classList.contains('is-visible'));
+});
+
+
+test('social aside appears synchronously near an anchor and expires locally', async () => {
+    const app = setup({ remote: true, mobile: true });
+    const detail = { text: 'same code.', hold: true, anchor: { getBoundingClientRect: () => ({ left: 100, right: 140, width: 40, top: 220, bottom: 240 }) } };
+    app.window.dispatchEvent({ type: 'parzi:social-aside', detail });
+    assert.equal(detail.shown, undefined);
+    await app.ready();
+    app.window.dispatchEvent({ type: 'parzi:social-aside', detail });
+    assert.equal(detail.shown, true);
+    assert.equal(app.bubble.textContent, detail.text);
+    assert.ok(app.bubble.classList.contains('is-visible'));
+    assert.ok(!app.bot.classList.contains('is-away'));
+    assert.match(app.bot.style.transform, /translate3d\(84px, 252px/);
+    assert.ok(![...app.storage.values()].some(value => value.includes('same code.')));
+    app.step(4000);
+    assert.ok(!app.bubble.classList.contains('is-visible') || app.bubble.textContent !== detail.text);
+});
+
+test('social aside cannot claim visibility for a hidden or offscreen anchor', async () => {
+    const app = setup();
+    await app.ready();
+    const detail = { text: 'hello', anchor: { getBoundingClientRect: () => ({ left: 1, right: 5, width: 4, top: -200, bottom: -100 }) } };
+    app.window.dispatchEvent({ type: 'parzi:social-aside', detail });
+    assert.equal(detail.shown, undefined);
+    app.document.hidden = true;
+    detail.anchor.getBoundingClientRect = () => ({ left: 1, right: 5, width: 4, top: 200, bottom: 210 });
+    app.window.dispatchEvent({ type: 'parzi:social-aside', detail });
+    assert.equal(detail.shown, undefined);
+});
+
+const socialAnchor = { getBoundingClientRect: () => ({ left: 100, right: 150, width: 50, top: 200, bottom: 220 }) };
+function social(app, text, hold = false) {
+    const detail = { text, anchor: socialAnchor, hold };
+    app.window.dispatchEvent({ type: 'parzi:social-aside', detail });
+    return detail;
+}
+
+test('social and visitor observations wait for reading and pauses, with FIFO ties', async () => {
+    const app = setup();
+    app.send('first visitor', 2);
+    await app.ready();
+    app.step(2400);
+    assert.equal(social(app, 'social one').shown, false);
+    social(app, 'social two');
+    app.send('urgent visitor', 5);
+    app.step(4999);
+    assert.equal(app.bubble.textContent, 'first visitor');
+    app.step(1);
+    assert.ok(!app.bubble.classList.contains('is-visible'));
+    app.step(1200);
+    assert.equal(app.bubble.textContent, 'social one');
+    app.step(4700);
+    assert.equal(app.bubble.textContent, 'social two');
+    app.step(4700);
+    assert.equal(app.bubble.textContent, 'urgent visitor');
+});
+
+test('only mandatory navigation hold interrupts, and it remains protected', async () => {
+    const app = setup();
+    app.send('weather observation', 2);
+    await app.ready(); app.step(2400);
+    assert.equal(social(app, 'read before going', true).shown, true);
+    app.send('important but later', 5);
+    assert.equal(social(app, 'another mandatory hold', true).shown, false);
+    social(app, 'ordinary aside');
+    app.step(2000);
+    assert.equal(app.bubble.textContent, 'read before going');
+    app.step(2700);
+    assert.equal(app.bubble.textContent, 'another mandatory hold');
+});
+
+test('ambient lines finish before context and never resume after interruption', async () => {
+    const app = setup();
+    await app.ready(); app.step(2400);
+    assert.equal(app.bubble.textContent, 'old greeting');
+    app.send('visitor after ambient', 4);
+    app.step(3000);
+    assert.equal(app.bubble.textContent, 'old greeting');
+    app.step(1700);
+    assert.equal(app.bubble.textContent, 'visitor after ambient');
+    social(app, 'mandatory interruption', true);
+    app.step(4700);
+    assert.notEqual(app.bubble.textContent, 'visitor after ambient');
+    assert.ok(!app.bubble.classList.contains('is-visible') || app.bubble.textContent !== 'old greeting');
+});
+
+test('briefly shown social line can replay on return, while fully read text is deduplicated', async () => {
+    const app = setup();
+    await app.ready();
+    social(app, 'back to the photos', true);
+    app.step(500);
+    app.document.hidden = true;
+    app.document.dispatchEvent({ type: 'visibilitychange' });
+    app.document.hidden = false;
+    app.document.dispatchEvent({ type: 'visibilitychange' });
+    social(app, 'back to the photos');
+    app.step(1200);
+    assert.equal(app.bubble.textContent, 'back to the photos');
+    app.step(3500);
+    app.step(1200);
+    assert.equal(social(app, 'back to the photos').shown, undefined);
+});
+
+test('a busy visitor queue leaves room for the crow without delaying an urgent observation', async () => {
+    const app = setup();
+    for (const line of ['one', 'two', 'three', 'four']) app.send(line, 2);
+    await app.ready();
+    app.step(2400);
+    app.step(6200);
+    app.step(6200);
+    assert.equal(app.bubble.textContent, 'three');
+    app.send('urgent', 5);
+    app.step(6200);
+    assert.equal(app.bubble.textContent, 'urgent');
+    app.step(6200);
+    assert.equal(app.bubble.textContent, 'old greeting');
+    app.step(4700);
+    assert.equal(app.bubble.textContent, 'four');
 });

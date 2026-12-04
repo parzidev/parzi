@@ -139,6 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     copyText(ipText).then(() => {
                         showCopyFeedback(ipElement);
+                        window.dispatchEvent(new CustomEvent('parzi:ip-copied', { detail: { ip: ipText } }));
                     }).catch(error => {
                         console.warn('IP could not be copied:', error.message);
                     });

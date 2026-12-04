@@ -4,10 +4,79 @@
     let transitionMessages = [];
     let eventMessages = {};
     const crowMessages = new Set();
-    // Observations belong to this page, never to the shared cross-window bird.
-    const visitorQueue = [];
-    let visitorMessage = null;
-    let visitorReadyAt = Infinity;
+    // One local speaker owns the bubble, including the shared bird's idle lines.
+    const speechQueue = [];
+    const recentSpeech = new Map();
+    let activeSpeech = null;
+    let speechReadyAt = 0;
+    let ambientVersion = '';
+    let speechSequence = 0;
+    let observationsRead = 0;
+    const interludes = new Set();
+
+    function validAnchor(anchor) {
+        if (typeof anchor?.getBoundingClientRect !== 'function') return false;
+        const rect = anchor.getBoundingClientRect();
+        return rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
+    }
+
+    function enqueueSpeech(message) {
+        const now = Date.now();
+        if (typeof message.text !== 'string' || !message.text.trim() || message.text.length > 500) return null;
+        for (const [text, at] of recentSpeech) if (now - at > 45000) recentSpeech.delete(text);
+        if (activeSpeech?.text === message.text || speechQueue.some(item => item.text === message.text)
+            || recentSpeech.has(message.text)) return null;
+        const item = { ...message, receivedAt: now, sequence: speechSequence++ };
+        speechQueue.push(item);
+        speechQueue.sort((a, b) => b.priority - a.priority || a.sequence - b.sequence);
+        speechQueue.splice(8);
+        return speechQueue.includes(item) ? item : null;
+    }
+
+    function startSpeech(item, now) {
+        const index = speechQueue.indexOf(item);
+        if (index >= 0) speechQueue.splice(index, 1);
+        activeSpeech = { ...item, startedAt: now, until: now + Math.max(item.kind === 'visitor' ? 5000 : 3500, item.text.length * 85) };
+        recentSpeech.set(item.text, now);
+        if (item.kind === 'ambient' || item.kind === 'interlude') observationsRead = 0;
+        // Once a contextual line starts, old idle chatter loses its occasion.
+        if (item.kind !== 'ambient') {
+            for (let i = speechQueue.length - 1; i >= 0; i--) {
+                if (speechQueue[i].kind === 'ambient') speechQueue.splice(i, 1);
+            }
+        }
+        window.dispatchEvent(new CustomEvent('parzi:crow-spoke', {
+            detail: { text: item.text, rain: item.rain === true, kind: item.kind }
+        }));
+    }
+
+    function updateSpeech(now) {
+        if (activeSpeech && now >= activeSpeech.until) {
+            if (activeSpeech.kind === 'visitor' || activeSpeech.kind === 'social') observationsRead++;
+            speechReadyAt = activeSpeech.until + 1200;
+            activeSpeech = null;
+        }
+        for (let i = speechQueue.length - 1; i >= 0; i--) {
+            const item = speechQueue[i];
+            const lifetime = item.kind === 'social' ? 15000 : item.kind === 'ambient' ? 8000 : 45000;
+            if (now - item.receivedAt > lifetime || (item.anchor && !validAnchor(item.anchor))) speechQueue.splice(i, 1);
+        }
+        if (!activeSpeech && !document.hidden && now >= speechReadyAt && speechQueue.length) {
+            const next = speechQueue[0];
+            if (observationsRead >= 3 && interludes.size < 2 && next.kind === 'visitor' && next.priority <= 3) {
+                const choices = messages.filter(text => !interludes.has(text)
+                    && now - (recentSpeech.get(text) ?? -Infinity) > 45000);
+                if (choices.length) {
+                    const text = choices[Math.floor(Math.random() * choices.length)];
+                    interludes.add(text);
+                    startSpeech({ kind: 'interlude', text }, now);
+                    return;
+                }
+            }
+            startSpeech(next, now);
+        }
+    }
+    let initialized = false;
     const memoryStorage = new Map();
     let storageAvailable = true;
 
@@ -31,13 +100,9 @@
     }
 
     window.addEventListener('parzi:visitor-message', event => {
-        const text = event.detail?.text;
-        if (typeof text !== 'string' || !text.trim() || text.length > 500) return;
-        if (visitorMessage?.text === text || visitorQueue.some(item => item.text === text)) return;
-        const priority = Number.isFinite(event.detail.priority) ? event.detail.priority : 0;
-        visitorQueue.push({ text, priority, receivedAt: Date.now() });
-        visitorQueue.sort((a, b) => b.priority - a.priority || a.receivedAt - b.receivedAt);
-        visitorQueue.splice(4);
+        const detail = event.detail || {};
+        enqueueSpeech({ text: detail.text, kind: 'visitor', rain: detail.rain,
+            priority: Number.isFinite(detail.priority) ? Math.max(1, Math.min(5, detail.priority)) : 1 });
     });
 
     const bot = document.createElement('button');
@@ -58,6 +123,18 @@
     const WRITE_INTERVAL = 90;
     const instanceId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const bubble = bot.querySelector('.wander-bot__bubble');
+    bubble.setAttribute('aria-live', 'polite');
+    window.addEventListener('parzi:social-aside', event => {
+        const detail = event.detail;
+        if (!initialized || document.hidden || !state || !validAnchor(detail?.anchor)) return;
+        const item = enqueueSpeech({ text: detail.text, anchor: detail.anchor, kind: 'social',
+            priority: 6, hold: detail.hold === true });
+        if (!item) return;
+        if (item.hold && !activeSpeech?.hold) startSpeech(item, Date.now());
+        else if (!activeSpeech && Date.now() >= speechReadyAt) startSpeech(item, Date.now());
+        renderBot();
+        detail.shown = activeSpeech?.text === detail.text && bubble.classList.contains('is-visible');
+    });
     let canvas = bot.querySelector('.wander-bot__crow');
     let context = null;
     let raven = null;
@@ -144,8 +221,9 @@
 
     function initialize() {
         document.body.appendChild(bot);
+        initialized = true;
         crowSize = bot.offsetWidth || BOT_SIZE;
-        visitorReadyAt = Date.now() + 2300;
+        speechReadyAt = Date.now() + 2300;
         startWandering();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });
@@ -532,18 +610,21 @@
     function renderBot() {
         const win = getCurrentWindowShape();
         const time = Date.now();
-        for (let index = visitorQueue.length - 1; index >= 0; index--) {
-            if (time - visitorQueue[index].receivedAt > 45000) visitorQueue.splice(index, 1);
+        const version = `${state.message}:${state.messageUntil}`;
+        if (version !== ambientVersion) {
+            ambientVersion = version;
+            if (crowMessages.has(state.message) && state.messageUntil > time && !activeSpeech
+                && !speechQueue.some(item => item.kind !== 'ambient')) {
+                enqueueSpeech({ text: state.message, kind: 'ambient', priority: 0,
+                    lang: state.message === eventMessages.cityLyric ? 'tr' : 'en' });
+            }
         }
-        if (visitorMessage && time >= visitorMessage.until) visitorMessage = null;
-        if (!visitorMessage && !document.hidden && time >= visitorReadyAt && visitorQueue.length) {
-            visitorMessage = visitorQueue.shift();
-            visitorMessage.until = time + Math.max(5000, visitorMessage.text.length * 85);
-            visitorReadyAt = visitorMessage.until + 1200;
-        }
-        // Keep a local observation readable even when the shared raven is in another window.
-        const localX = visitorMessage ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, state.x - win.x)) : state.x - win.x;
-        const localY = visitorMessage ? Math.max(Math.min(160, window.innerHeight / 2), Math.min(window.innerHeight - crowSize - 16, state.y - win.y)) : state.y - win.y;
+        updateSpeech(time);
+        // A local observation stays readable when the shared bird visits another window.
+        const anchor = activeSpeech?.anchor?.getBoundingClientRect();
+        const local = activeSpeech && activeSpeech.kind !== 'ambient';
+        const localX = anchor ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, anchor.left + anchor.width / 2 - crowSize / 2)) : local ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, state.x - win.x)) : state.x - win.x;
+        const localY = anchor ? Math.max(Math.min(150, window.innerHeight - crowSize - 16), Math.min(window.innerHeight - crowSize - 16, anchor.bottom + 12)) : local ? Math.max(Math.min(160, window.innerHeight / 2), Math.min(window.innerHeight - crowSize - 16, state.y - win.y)) : state.y - win.y;
         const isVisible = localX > -crowSize && localY > -crowSize && localX < window.innerWidth && localY < window.innerHeight;
         bot.dataset.direction = state.direction || state.perch?.direction || bot.dataset.direction;
         const facing = state.turn && window.RavenRenderer && !reducedMotion.matches
@@ -559,9 +640,9 @@
             catch { useSprite(); }
         }
 
-        const line = visitorMessage?.text || (crowMessages.has(state.message) && state.messageUntil > time ? state.message : '');
+        const line = activeSpeech?.text;
         if (line && isVisible && !document.hidden) {
-            bubble.lang = !visitorMessage && state.message === eventMessages.cityLyric ? 'tr' : 'en';
+            bubble.lang = activeSpeech.lang || 'en';
             if (bubble.textContent !== line) bubble.textContent = line;
             bubble.classList.add('is-visible');
             bubble.style.marginLeft = '0px';
@@ -753,8 +834,12 @@
 
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
-            visitorMessage = null;
-            visitorQueue.length = 0;
+            if (activeSpeech?.kind === 'social' && Date.now() - activeSpeech.startedAt < 2000) {
+                recentSpeech.delete(activeSpeech.text);
+            }
+            activeSpeech = null;
+            speechQueue.length = 0;
+            speechReadyAt = Date.now() + 1200;
             hiddenAt = Date.now();
             returnEvent = '';
         } else if (hiddenAt && Date.now() - hiddenAt >= 60000) {

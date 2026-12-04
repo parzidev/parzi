@@ -36,7 +36,6 @@ test('counts real opens and trusted clicks, remembers link activation without cl
     assert.equal(JSON.parse(first.calls[0].body).browser_id, JSON.parse(repeat.calls[0].body).browser_id);
     assert.notEqual(JSON.parse(first.calls[0].body).visit_id, JSON.parse(repeat.calls[0].body).visit_id);
     await repeat.advance(15000);
-    assert.ok(repeat.messages.some(message => message.text.includes('earlier visit')));
     assert.ok(repeat.messages.every(message => !message.text.includes('follow')));
     for (const call of first.calls) {
         assert.equal(call.credentials, 'omit');
@@ -84,7 +83,7 @@ test('clock direction and server facts retain their limited meaning', async () =
     const result = await page({ response: { server_time_ms: Date.now() + 5000, same_network_other_device: 'mobile' } });
     assert.match(result.elements['visitor-clock'].textContent, /behind/);
     await result.advance(1500);
-    assert.equal(result.messages[0].text, 'same wi-fi, bigger screen. funny.');
+    assert.ok(result.messages.some(message => message.text === 'same wi-fi, bigger screen. funny.'));
     const ahead = await page({ response: { server_time_ms: Date.now() - 5000 } });
     assert.match(ahead.elements['visitor-clock'].textContent, /ahead/);
 });
@@ -112,7 +111,6 @@ test('middle-click records Instagram before a delayed open request resolves', as
     resolveOpen();
     const repeat = await page({ store });
     await repeat.advance(1500);
-    assert.ok(repeat.messages.some(message => message.text.includes('earlier visit')));
     assert.ok(store.length < 5, 'Web Locks path keeps compact history');
 });
 
@@ -139,7 +137,7 @@ test('four trusted clicks trigger a single crow aside', async () => {
 test('crow notices a phone arriving after a desktop on the same network', async () => {
     const phone = await page({ userAgent: 'iPhone', response: { same_network_other_device: true } });
     await phone.advance(1500);
-    assert.equal(phone.messages[0].text, 'same wi-fi, smaller screen. funny.');
+    assert.ok(phone.messages.some(message => message.text === 'same wi-fi, smaller screen. funny.'));
 });
 
 test('a returning phone notices leaving the network it shared with a desktop', async () => {
@@ -149,7 +147,7 @@ test('a returning phone notices leaving the network it shared with a desktop', a
     const away = await page({ store, userAgent: 'iPhone', response: { ip_changed: true } });
     await away.win('parzi:visitor-ip', { detail: { ip: '192.0.2.2' } });
     await away.advance(15000);
-    assert.equal(away.messages[0].text, 'different network. same phone. i kept your place.');
+    assert.ok(away.messages.some(message => message.text === 'different network. same phone. i kept your place.'));
     assert.ok(away.messages.every(m => !m.text.includes('Your IP changed')));
 });
 
