@@ -32,7 +32,7 @@
     <script src="js/theme.js?v=48094b9aa7"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="css/style.css?v=profile-layout-20261204">
+    <link rel="stylesheet" href="css/style.css?v=profile-sleep-20261204">
 
 </head>
 
@@ -75,14 +75,7 @@
                         <div><dt>Age</dt><dd id="live-age"></dd></div>
                         <div><dt>Languages</dt><dd>Turkish, English</dd></div>
                         <div><dt>Tech</dt><dd>Python, JavaScript, Swift</dd></div>
-                        <div class="profile-focus"><dt>Focus</dt><dd>Backend · APIs · Web scraping · Data analysis · ML</dd></div>
-                        <div>
-                            <dt>Status</dt>
-                            <dd>
-                                <span id="sleep-status" class="loading-value loading-value--long">Loading...</span>
-                                <div id="sleep-details"></div>
-                            </dd>
-                        </div>
+                        <div><dt>Focus</dt><dd>Backend · APIs · Web scraping · Data analysis · ML</dd></div>
                     </dl>
                 </article>
 
@@ -151,6 +144,14 @@
                     </div>
                 </section>
             </div>
+
+            <section class="sleep-section" aria-labelledby="sleep-heading">
+                <h2 id="sleep-heading" class="section-label">Sleep</h2>
+                <div class="sleep-content">
+                    <span id="sleep-status" class="loading-value loading-value--long">Loading...</span>
+                    <div id="sleep-details"></div>
+                </div>
+            </section>
 
             <section class="github-card" aria-labelledby="github-heading">
                 <div class="github-calendar-head">
