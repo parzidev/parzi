@@ -28,15 +28,10 @@ async function page({ store = storage(), fail = false, response = {}, delayOpen 
 test('counts real opens and trusted clicks, remembers link activation without claiming a follow', async () => {
     const store = storage();
     const first = await page({ store });
-    assert.equal(first.elements['visitor-visits'].textContent, '1');
-    assert.match(first.elements['visitor-first-visit'].textContent, /\d/);
     await first.doc('click', { isTrusted: false });
-    assert.equal(first.elements['visitor-clicks'].textContent, '0');
     await first.doc('click', { isTrusted: true, target: { closest: () => ({ href: 'https://www.instagram.com/parzi.dev' }) } });
-    assert.equal(first.elements['visitor-clicks'].textContent, '1');
     assert.equal(JSON.parse(first.calls[1].body).event, 'instagram');
     const repeat = await page({ store });
-    assert.equal(repeat.elements['visitor-visits'].textContent, '2');
     assert.equal(JSON.parse(first.calls[0].body).browser_id, JSON.parse(repeat.calls[0].body).browser_id);
     assert.notEqual(JSON.parse(first.calls[0].body).visit_id, JSON.parse(repeat.calls[0].body).visit_id);
     await repeat.advance(15000);
@@ -53,12 +48,10 @@ test('counts real opens and trusted clicks, remembers link activation without cl
 test('offline and unavailable storage do not imply returning familiarity', async () => {
     const blocked = { setItem() { throw Error('blocked'); } };
     const result = await page({ store: blocked, fail: true });
-    assert.equal(result.elements['visitor-visits'].textContent, '—');
     assert.equal(result.elements['visitor-clock'].textContent, '—');
     await result.advance(20000);
     assert.equal(result.messages.length, 0);
     await result.doc('click', { isTrusted: true });
-    assert.equal(result.elements['visitor-clicks'].textContent, '1');
 });
 
 test('IP change, charging and tab return use actual events; BFCache does not add visits', async () => {
@@ -67,11 +60,11 @@ test('IP change, charging and tab return use actual events; BFCache does not add
     const result = await page({ store });
     await result.win('parzi:visitor-ip', { detail: { ip: '192.0.2.1' } });
     await result.advance(1500);
-    assert.equal(result.messages.length, 0);
+    assert.equal(result.messages[0].text, "don't think we've met. mind the cables.");
     await result.win('parzi:visitor-ip', { detail: { ip: '192.0.2.2' } });
     await result.win('parzi:visitor-charging');
-    await result.advance(15000);
-    assert.equal(result.messages.length, 2);
+    await result.advance(25000);
+    assert.equal(result.messages.length, 3);
     assert.ok(result.messages.some(message => message.text === 'Your IP changed. I still remember you.'));
     assert.ok(result.messages.some(message => message.text.includes('plugged in')));
     result.document.hidden = true;
@@ -82,7 +75,6 @@ test('IP change, charging and tab return use actual events; BFCache does not add
     await result.advance(15000);
     assert.ok(result.messages.some(message => message.text.includes('came back')));
     await result.win('pageshow', { persisted: true });
-    assert.equal(result.elements['visitor-visits'].textContent, '1');
     assert.equal(result.calls.filter(call => call.method === 'POST').length, 1);
     assert.equal(result.calls.filter(call => call.method === 'GET').length, 2);
 });
@@ -101,7 +93,8 @@ test('separate concurrent opens keep one browser identity and unique visit recor
     const [one, two] = await Promise.all([page({ store }), page({ store })]);
     assert.equal(JSON.parse(one.calls[0].body).browser_id, JSON.parse(two.calls[0].body).browser_id);
     const third = await page({ store });
-    assert.equal(third.elements['visitor-visits'].textContent, '3');
+    await third.advance(1500);
+    assert.equal(third.messages[0].text, 'i should leave a chair here for you.');
 });
 
 
@@ -127,5 +120,17 @@ test('without Web Locks, unique records keep page opens and clicks offline', asy
     await page({ store, locks: false, fail: true });
     await page({ store, locks: false, fail: true });
     const third = await page({ store, locks: false, fail: true });
-    assert.equal(third.elements['visitor-visits'].textContent, '3');
+    await third.advance(1500);
+    assert.equal(third.messages[0].text, 'i should leave a chair here for you.');
+});
+
+test('four trusted clicks trigger a single crow aside', async () => {
+    const result = await page();
+    await result.doc('click', { isTrusted: false });
+    for (let i = 0; i < 3; i++) await result.doc('click', { isTrusted: true });
+    await result.advance(15000);
+    assert.equal(result.messages.length, 1);
+    await result.doc('click', { isTrusted: true });
+    await result.advance(15000);
+    assert.equal(result.messages[1].text, 'heard that one from the other branch.');
 });

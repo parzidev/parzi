@@ -66,11 +66,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (messages.length > 5) messages.length = 5;
         if (messageTimer === null) messageTimer = window.setTimeout(flushMessage, 1500);
     }
-    function renderMemory() {
-        set('visitor-clicks', String(clicks), 'Clicks on this page');
-        set('visitor-visits', storage ? String(visits) : '—', storage ? 'Page opens in this browser' : 'Browser storage unavailable');
-        set('visitor-first-visit', storage ? new Date(firstSeen).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—');
-    }
     function records() {
         const result = [];
         for (let i = 0; i < storage.length; i++) {
@@ -125,9 +120,11 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (_) { compactHistory = false; load(); }
         ready = true;
         resolveIdentity();
-        renderMemory();
-        if (storage && visits > 1) {
-            say('return', `You have opened this page ${visits} times in this browser.`, 2);
+        if (storage) {
+            if (visits === 1) say('arrival', "don't think we've met. mind the cables.");
+            else if (visits === 2) say('return', 'oh. you came back. still on the same branch.', 2);
+            else if (openedAt - firstSeen >= 7 * 86400000) say('return', "been a while since we met. same old perch.", 2);
+            else say('return', "i should leave a chair here for you.", 2);
             if (previousInstagram) say('previous-instagram', 'You opened the Instagram link on an earlier visit.', 3);
         }
         void send('open');
@@ -163,9 +160,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await request({ ref: 'parzi', browser_id: browserId, visit_id: visitId, event, device });
             if (event !== 'open') return;
             if (storage) {
-                if (Number.isFinite(data.first_seen_ms) && data.first_seen_ms > 0) firstSeen = Math.min(firstSeen, data.first_seen_ms);
-                if (Number.isInteger(data.visits) && data.visits > visits) visits = data.visits;
-                renderMemory();
                 if (data.previous_instagram === true) say('previous-instagram', 'You opened the Instagram link on an earlier visit.', 3);
                 if (data.ip_changed === true) say('ip-change', 'Your IP changed. I still remember you.', 4);
             }
@@ -178,14 +172,12 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (_) { /* Local history and live events remain usable offline. */ }
     }
     set('visitor-clock', '—');
-    renderMemory();
     void initialize();
     function activate(event) {
         if (!event.isTrusted || (event.type === 'auxclick' && event.button !== 1)) return;
         if (event.type !== 'auxclick') {
             clicks++;
-            set('visitor-clicks', String(clicks), 'Clicks on this page');
-            if (clicks === 20) say('clicks', 'Twenty clicks on this page.', 1);
+            if (clicks === 4) say('clicks', 'heard that one from the other branch.');
         }
         const link = event.target?.closest?.('a');
         if (!link || instagramActivated) return;
@@ -238,13 +230,5 @@ document.addEventListener('DOMContentLoaded', () => {
             set('visitor-clock', '—');
             void request().catch(() => {}); // BFCache restoration is not another page open.
         }
-    });
-    window.addEventListener('storage', event => {
-        if (!ready || !storage || !(event.key?.startsWith(`${prefix}visit:`) || event.key === `${prefix}summary`)) return;
-        try {
-            const summary = JSON.parse(storage.getItem(`${prefix}summary`) || '{}');
-            visits = Math.max(visits, (summary.browser_id === browserId ? summary.visits || 0 : 0) + records().length);
-            renderMemory();
-        } catch (_) { /* Storage may be revoked. */ }
     });
 });
