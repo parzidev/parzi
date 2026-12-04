@@ -34,7 +34,12 @@ document.addEventListener('DOMContentLoaded', () => {
     let serverIpChanged = false;
     const lines = {
         vpn: ["a vpn? fine, i’ll pretend i don’t know you.", "new ip? hang on, let me look surprised.", "who’s this again… did you buy it?", "oh, first time here? welcome, then.", "you again? sorry, we’re strangers."],
-        Rain: ["raining over there. i can wait.", "you brought the rain with you. leave it by the door.", "rain on your end. i'll put the kettle back on."],
+        Rain: [
+            "rain on your end. i'll put the kettle back on.",
+            "oh. that tapping’s on your end.",
+            "you can stay till it stops. i wasn’t using the branch.",
+            "you missed a drop. back of your neck."
+        ],
         Drizzle: ["barely raining where you are. just enough to stay in.", "drizzle again. you can have the dry branch."],
         Snow: ["snow where you are. your tracks end at this tab.", "snowing over there. i left your place by the window.", "snow on the sill. still room for one crow."],
         Thunderstorm: ["thunder over there. thought it was you knocking.", "a storm on your end. i'll leave the light on."]
