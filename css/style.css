@@ -106,9 +106,7 @@ img { display: block; max-width: 100%; }
 .personal-list dd { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .profile-details { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; border-top: 1px solid var(--panel-border); padding-top: 14px; }
 .profile-details > div:last-child { grid-column: 1 / -1; }
-.profile-details > .profile-tech { grid-column: 1 / -1; margin-block: 5px; }
-.tech-expertise { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; font: 500 16px/1.4 var(--sans); letter-spacing: -.02em; }
-.tech-tools { margin-top: 9px; color: var(--muted-text); font-size: 12px; }
+.profile-details > .profile-focus { grid-column: 1 / -1; }
 #sleep-status { font-weight: 600; }
 .sleep-meta, .sleep-comparison { color: var(--muted-text); font-weight: 400; }
 #sleep-status .sleep-meta { margin-inline-start: .8em; }
