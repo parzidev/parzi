@@ -135,6 +135,8 @@ img { display: block; max-width: 100%; }
 .copy-tooltip.show { display: block; }
 .personal-list > .phone-hold-row { display: none; }
 .personal-list > .phone-hold-row.is-visible { display: grid; }
+.sensor-permission { border: 0; padding: 0; background: none; color: var(--text-color); font: inherit; text-decoration: underline; cursor: pointer; }
+.sensor-permission[hidden] { display: none; }
 
 /* Live time and weather keep their own small animated area. */
 .time-card { position: relative; padding: 27px 0 30px; }

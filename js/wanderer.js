@@ -4,6 +4,41 @@
     let transitionMessages = [];
     let eventMessages = {};
     const crowMessages = new Set();
+    // Observations belong to this page, never to the shared cross-window bird.
+    const visitorQueue = [];
+    let visitorMessage = null;
+    let visitorReadyAt = Infinity;
+    const memoryStorage = new Map();
+    let storageAvailable = true;
+
+    function readStorage(key) {
+        if (storageAvailable) {
+            try {
+                const value = localStorage.getItem(key);
+                memoryStorage.set(key, value);
+                return value;
+            } catch { storageAvailable = false; }
+        }
+        return memoryStorage.get(key) ?? null;
+    }
+
+    function writeStorage(key, value) {
+        memoryStorage.set(key, value);
+        if (storageAvailable) {
+            try { localStorage.setItem(key, value); }
+            catch { storageAvailable = false; }
+        }
+    }
+
+    window.addEventListener('parzi:visitor-message', event => {
+        const text = event.detail?.text;
+        if (typeof text !== 'string' || !text.trim() || text.length > 500) return;
+        if (visitorMessage?.text === text || visitorQueue.some(item => item.text === text)) return;
+        const priority = Number.isFinite(event.detail.priority) ? event.detail.priority : 0;
+        visitorQueue.push({ text, priority, receivedAt: Date.now() });
+        visitorQueue.sort((a, b) => b.priority - a.priority || a.receivedAt - b.receivedAt);
+        visitorQueue.splice(4);
+    });
 
     const bot = document.createElement('button');
     bot.type = 'button';
@@ -44,19 +79,21 @@
     function startRenderer() {
         if (!window.RavenRenderer) { useSprite(); return; }
         rendererAttempts++;
-        raven = new window.RavenRenderer(canvas, { onFailure(error) {
-            const lost = error.message.includes('context lost');
-            useSprite();
-            // A recovered GPU gets one fresh context; ordinary load failures stay on sprites.
-            if (lost && rendererAttempts < 2) setTimeout(() => {
-                const replacement = canvas.cloneNode(false);
-                canvas.replaceWith(replacement);
-                canvas = replacement;
-                context = null;
-                startRenderer();
-            }, 3000);
-        } });
-        raven.ready.then(ready => { if (ready) bot.dataset.renderer = 'webgl'; });
+        try {
+            raven = new window.RavenRenderer(canvas, { onFailure(error) {
+                const lost = error.message.includes('context lost');
+                useSprite();
+                // A recovered GPU gets one fresh context; ordinary load failures stay on sprites.
+                if (lost && rendererAttempts < 2) setTimeout(() => {
+                    const replacement = canvas.cloneNode(false);
+                    canvas.replaceWith(replacement);
+                    canvas = replacement;
+                    context = null;
+                    startRenderer();
+                }, 3000);
+            } });
+            raven?.ready.then(ready => { if (ready) bot.dataset.renderer = 'webgl'; }).catch(() => useSprite());
+        } catch { useSprite(); }
     }
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const flightImage = new Image();
@@ -105,11 +142,14 @@
     loadMessages();
     startRenderer();
 
-    document.addEventListener('DOMContentLoaded', () => {
+    function initialize() {
         document.body.appendChild(bot);
         crowSize = bot.offsetWidth || BOT_SIZE;
+        visitorReadyAt = Date.now() + 2300;
         startWandering();
-    });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });
+    else initialize();
 
     function startWandering() {
         updateWindowRegistry();
@@ -128,7 +168,7 @@
     }
 
     function tick(now) {
-        const sharedState = localStorage.getItem(STORAGE_KEY);
+        const sharedState = readStorage(STORAGE_KEY);
         if (sharedState !== lastSharedState) {
             state = readState() || createState();
             lastSharedState = sharedState;
@@ -491,8 +531,19 @@
 
     function renderBot() {
         const win = getCurrentWindowShape();
-        const localX = state.x - win.x;
-        const localY = state.y - win.y;
+        const time = Date.now();
+        for (let index = visitorQueue.length - 1; index >= 0; index--) {
+            if (time - visitorQueue[index].receivedAt > 45000) visitorQueue.splice(index, 1);
+        }
+        if (visitorMessage && time >= visitorMessage.until) visitorMessage = null;
+        if (!visitorMessage && !document.hidden && time >= visitorReadyAt && visitorQueue.length) {
+            visitorMessage = visitorQueue.shift();
+            visitorMessage.until = time + Math.max(5000, visitorMessage.text.length * 85);
+            visitorReadyAt = visitorMessage.until + 1200;
+        }
+        // Keep a local observation readable even when the shared raven is in another window.
+        const localX = visitorMessage ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, state.x - win.x)) : state.x - win.x;
+        const localY = visitorMessage ? Math.max(Math.min(160, window.innerHeight / 2), Math.min(window.innerHeight - crowSize - 16, state.y - win.y)) : state.y - win.y;
         const isVisible = localX > -crowSize && localY > -crowSize && localX < window.innerWidth && localY < window.innerHeight;
         bot.dataset.direction = state.direction || state.perch?.direction || bot.dataset.direction;
         const facing = state.turn && window.RavenRenderer && !reducedMotion.matches
@@ -503,12 +554,20 @@
 
         bot.classList.toggle('is-away', !isVisible);
         bot.style.transform = `translate3d(${localX}px, ${localY}px, 0) rotate(${tilt}deg)`;
-        if (isVisible && !document.hidden) drawCrow();
+        if (isVisible && !document.hidden) {
+            try { drawCrow(); }
+            catch { useSprite(); }
+        }
 
-        if (crowMessages.has(state.message) && state.messageUntil > Date.now() && isVisible) {
-            bubble.lang = state.message === eventMessages.cityLyric ? 'tr' : 'en';
-            if (bubble.textContent !== state.message) bubble.textContent = state.message;
+        const line = visitorMessage?.text || (crowMessages.has(state.message) && state.messageUntil > time ? state.message : '');
+        if (line && isVisible && !document.hidden) {
+            bubble.lang = !visitorMessage && state.message === eventMessages.cityLyric ? 'tr' : 'en';
+            if (bubble.textContent !== line) bubble.textContent = line;
             bubble.classList.add('is-visible');
+            bubble.style.marginLeft = '0px';
+            const bounds = bubble.getBoundingClientRect();
+            const offset = bounds.left < 16 ? 16 - bounds.left : bounds.right > window.innerWidth - 16 ? window.innerWidth - 16 - bounds.right : 0;
+            bubble.style.marginLeft = `${offset}px`;
         } else {
             bubble.classList.remove('is-visible');
         }
@@ -584,7 +643,7 @@
 
     function readState() {
         try {
-            return JSON.parse(localStorage.getItem(STORAGE_KEY));
+            return JSON.parse(readStorage(STORAGE_KEY));
         } catch (error) {
             return null;
         }
@@ -592,7 +651,7 @@
 
     function writeState(nextState) {
         lastSharedState = JSON.stringify(nextState);
-        localStorage.setItem(STORAGE_KEY, lastSharedState);
+        writeStorage(STORAGE_KEY, lastSharedState);
     }
 
     function isOwnerStale(nextState) {
@@ -613,12 +672,12 @@
             }
         });
 
-        localStorage.setItem(WINDOWS_KEY, JSON.stringify(windows));
+        writeStorage(WINDOWS_KEY, JSON.stringify(windows));
     }
 
     function readWindows() {
         try {
-            return JSON.parse(localStorage.getItem(WINDOWS_KEY)) || {};
+            return JSON.parse(readStorage(WINDOWS_KEY)) || {};
         } catch (error) {
             return {};
         }
@@ -694,6 +753,8 @@
 
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
+            visitorMessage = null;
+            visitorQueue.length = 0;
             hiddenAt = Date.now();
             returnEvent = '';
         } else if (hiddenAt && Date.now() - hiddenAt >= 60000) {
@@ -744,7 +805,7 @@
     window.addEventListener('beforeunload', () => {
         const windows = readWindows();
         delete windows[instanceId];
-        localStorage.setItem(WINDOWS_KEY, JSON.stringify(windows));
+        writeStorage(WINDOWS_KEY, JSON.stringify(windows));
 
         const latestState = readState();
         if (latestState?.ownerId === instanceId) {

@@ -37,84 +37,12 @@ document.addEventListener('DOMContentLoaded', () => {
         'read --battery --network',
         'watch --session-clock'
     ];
-    const GRAVITY_SMOOTHING = 0.18;
-    const GRAVITY_STRONG = 7.0;
-    const GRAVITY_MINIMUM = 5.5;
-    const INVERT_SHOULDER_SIDE = false;
-    const gravity = {
-        x: null,
-        y: null,
-        z: null
-    };
-    let motionListenerStarted = false;
-    let orientationListenerStarted = false;
-    let receivedMotionData = false;
     let receivedOrientationData = false;
-    const phonePositionMessages = {
-        display_up: 'Phone is flat, display up',
-        upright: 'You are holding the phone upright',
-        lying_right_shoulder: 'Looks like you are lying on your right shoulder',
-        lying_left_shoulder: 'Looks like you are lying on your left shoulder',
-        lying_on_back: 'Looks like you are lying on your back',
-        face_down: 'The display is facing down',
-        unknown_tilted: 'You are holding the phone at an angle'
-    };
-    const phonePositionStates = [
-        {
-            key: 'display_up',
-            axis: 'z',
-            facing: 'display up',
-            label: phonePositionMessages.display_up,
-            detail: 'The phone appears to be flat on a surface with the display facing up.',
-            matches: ({ ax, ay, az, z }) => az > GRAVITY_STRONG && az > ax && az > ay && z >= 0
-        },
-        {
-            key: 'face_down',
-            axis: 'z',
-            facing: 'display down',
-            label: phonePositionMessages.face_down,
-            detail: 'The phone appears to be flat with the display facing down.',
-            matches: ({ ax, ay, az, z }) => az > GRAVITY_STRONG && az > ax && az > ay && z < 0
-        },
-        {
-            key: 'lying_on_back',
-            axis: null,
-            facing: 'screen toward face',
-            label: phonePositionMessages.lying_on_back,
-            detail: 'The phone looks parallel to your face, so this is a body-position guess.'
-        },
-        {
-            key: 'upright',
-            axis: 'y',
-            facing: 'upright portrait',
-            label: phonePositionMessages.upright,
-            detail: 'The phone is close to a normal upright portrait hold.',
-            matches: ({ ax, ay, az }) => ay > GRAVITY_STRONG && ay > ax && ay > az
-        },
-        {
-            key: 'lying_right_shoulder',
-            axis: 'x',
-            facing: 'right shoulder guess',
-            label: phonePositionMessages.lying_right_shoulder,
-            detail: 'If the phone is parallel to your face, the side tilt suggests a right-shoulder position.',
-            matches: ({ ax, ay, az, x }) => ax > GRAVITY_STRONG && ax > ay && ax > az && getShoulderSide(x) === 'right'
-        },
-        {
-            key: 'lying_left_shoulder',
-            axis: 'x',
-            facing: 'left shoulder guess',
-            label: phonePositionMessages.lying_left_shoulder,
-            detail: 'If the phone is parallel to your face, the side tilt suggests a left-shoulder position.',
-            matches: ({ ax, ay, az, x }) => ax > GRAVITY_STRONG && ax > ay && ax > az && getShoulderSide(x) === 'left'
-        },
-        {
-            key: 'unknown_tilted',
-            axis: null,
-            facing: 'angled',
-            label: phonePositionMessages.unknown_tilted,
-            detail: 'No single axis is dominant enough, so the phone is in an angled or unclear position.'
-        }
-    ];
+    let orientationListenerStarted = false;
+    let motionListenerStarted = false;
+    let receivedMotionData = false;
+    const gravity = { x: null, y: null, z: null };
+    const sensorButton = document.getElementById('visitor-sensor-permission');
 
     // --- OS Detection ---
     if (osElement) {
@@ -131,19 +59,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const showPhoneHoldInfo = isMobileVisitor();
-    if (phoneHoldRow) {
-        if (showPhoneHoldInfo) {
-            phoneHoldRow.classList.add('is-visible');
-        } else {
-            phoneHoldRow.remove();
-        }
-    }
-
+    document.querySelectorAll('.phone-hold-row').forEach(row => {
+        if (showPhoneHoldInfo) row.classList.add('is-visible');
+        else row.remove();
+    });
     updateDisplayInfo();
-    updateFacingFallback();
-    if (showPhoneHoldInfo) {
-        setupMotionScan();
-    }
+    if (showPhoneHoldInfo) setupMotionScan();
     updateLocaleInfo();
     updateNetworkInfo();
     updateSessionInfo();
@@ -151,21 +72,8 @@ document.addEventListener('DOMContentLoaded', () => {
     updateCommandLine();
 
     window.addEventListener('resize', updateDisplayInfo);
-    window.addEventListener('resize', updateFacingFallback);
-    window.addEventListener('resize', updatePhoneHoldFallback);
-    window.addEventListener('orientationchange', () => {
-        updateFacingFallback();
-        updatePhoneHoldFallback();
-    });
     window.addEventListener('online', updateNetworkInfo);
     window.addEventListener('offline', updateNetworkInfo);
-
-    if (screen.orientation && typeof screen.orientation.addEventListener === 'function') {
-        screen.orientation.addEventListener('change', () => {
-            updateFacingFallback();
-            updatePhoneHoldFallback();
-        });
-    }
 
     const connection = getConnection();
     if (connection && typeof connection.addEventListener === 'function') {
@@ -187,11 +95,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     batteryElement.textContent = `${level}%${charging}`;
                 }
 
+                let wasCharging = battery.charging;
                 updateBattery();
+                battery.addEventListener('chargingchange', () => {
+                    if (!wasCharging && battery.charging) {
+                        window.dispatchEvent(new CustomEvent('parzi:visitor-charging'));
+                    }
+                    wasCharging = battery.charging;
+                });
 
                 battery.addEventListener('levelchange', updateBattery);
                 battery.addEventListener('chargingchange', updateBattery);
-            });
+            }).catch(() => { batteryElement.textContent = 'Unavailable'; });
         } else {
             batteryElement.textContent = "Not Supported";
         }
@@ -206,6 +121,9 @@ document.addEventListener('DOMContentLoaded', () => {
             return response.json();
         })
         .then(data => {
+            if (isValidIP(data.ip)) {
+                window.dispatchEvent(new CustomEvent('parzi:visitor-ip', { detail: { ip: data.ip } }));
+            }
             if (ipElement) {
                 ipElement.textContent = data.ip || 'Unknown';
 
@@ -257,6 +175,16 @@ document.addEventListener('DOMContentLoaded', () => {
             if (locationElement) locationElement.textContent = 'Error';
             if (ispElement) ispElement.textContent = 'Error';
         });
+
+    function isValidIP(value) {
+        if (typeof value !== 'string') return false;
+        if (value.includes(':')) {
+            try { return new URL(`http://[${value}]/`).hostname.startsWith('['); }
+            catch { return false; }
+        }
+        const parts = value.split('.');
+        return parts.length === 4 && parts.every(part => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255);
+    }
 
     function detectOS() {
         const userAgent = navigator.userAgent;
@@ -317,229 +245,114 @@ document.addEventListener('DOMContentLoaded', () => {
         screenElement.title = `Screen ${display}, viewport ${viewport}`;
     }
 
-    function updateFacingFallback() {
-        if (!facingElement) return;
-
-        const orientation = screen.orientation;
-        const type = orientation?.type || (window.innerWidth >= window.innerHeight ? 'landscape' : 'portrait');
-        const angle = Number.isFinite(orientation?.angle) ? ` / ${orientation.angle}deg` : '';
-        const readableType = type.replace('-', ' ');
-        facingElement.textContent = `${readableType}${angle}`;
-        facingElement.title = 'Screen orientation fallback; physical tilt needs motion access';
-    }
-
     function setupMotionScan() {
-        if (!postureElement && !tiltElement && !facingElement) return;
-
-        if (!hasDeviceMotion() && !hasDeviceOrientation()) {
-            updatePhoneHoldFallback();
+        const orientation = window.DeviceOrientationEvent;
+        const motion = window.DeviceMotionEvent;
+        if (!orientation && !motion) {
+            updatePhoneFallback();
             return;
         }
-
-        if (needsMotionPermission() || needsOrientationPermission()) {
-            updatePhoneHoldFallback();
+        if ((orientation && typeof orientation.requestPermission === 'function') ||
+            (motion && typeof motion.requestPermission === 'function')) {
+            updatePhoneFallback();
+            sensorButton.hidden = false;
+            sensorButton.addEventListener('click', requestSensors);
             return;
         }
-
-        startMotionListener();
+        startSensorListeners(Boolean(orientation), Boolean(motion));
     }
 
-    function updatePhoneHoldFallback() {
+    function requestSensors() {
+        const orientation = window.DeviceOrientationEvent;
+        const motion = window.DeviceMotionEvent;
+        // Both requests are initiated synchronously within the user gesture.
+        const request = sensor => {
+            if (!sensor) return Promise.resolve(false);
+            try {
+                return typeof sensor.requestPermission === 'function'
+                    ? Promise.resolve(sensor.requestPermission(true)).then(result => result === 'granted', () => false)
+                    : Promise.resolve(true);
+            } catch { return Promise.resolve(false); }
+        };
+        const orientationRequest = request(orientation);
+        const motionRequest = request(motion);
+        Promise.all([orientationRequest, motionRequest]).then(([allowOrientation, allowMotion]) => {
+            sensorButton.hidden = true;
+            if (allowOrientation || allowMotion) startSensorListeners(allowOrientation, allowMotion);
+            else if (postureElement) postureElement.textContent = 'Denied';
+        });
+    }
+
+    function updatePhoneFallback() {
         if (!postureElement || receivedMotionData || receivedOrientationData) return;
-
-        const orientationType = screen.orientation?.type
-            || (window.innerWidth >= window.innerHeight ? 'landscape-primary' : 'portrait-primary');
-        const isLandscape = orientationType.startsWith('landscape');
-        postureElement.textContent = isLandscape ? 'Phone held sideways' : 'Phone held upright';
-        postureElement.dataset.position = isLandscape ? 'landscape' : 'portrait';
-        postureElement.title = 'Estimated automatically from screen orientation';
+        const type = screen.orientation?.type || (window.innerWidth >= window.innerHeight ? 'landscape' : 'portrait');
+        postureElement.textContent = type.startsWith('landscape') ? 'Screen landscape' : 'Screen portrait';
     }
 
-    function startMotionListener() {
-        if (!motionListenerStarted && hasDeviceMotion()) {
-            window.addEventListener('devicemotion', handleDeviceMotion, true);
-            motionListenerStarted = true;
-        }
-
-        if (!orientationListenerStarted && hasDeviceOrientation()) {
-            window.addEventListener('deviceorientation', handleDeviceOrientationFallback, true);
+    function startSensorListeners(orientation, motion) {
+        if (orientation && !orientationListenerStarted) {
             orientationListenerStarted = true;
+            window.addEventListener('deviceorientation', handleOrientation, true);
+            window.addEventListener('deviceorientationabsolute', handleOrientation, true);
         }
-
-        setMotionCopy('Reading phone position...', 'arming');
-
-        window.setTimeout(() => {
-            const isStillArming = (tiltElement && tiltElement.textContent === 'arming')
-                || (!tiltElement && postureElement && postureElement.textContent === 'Reading phone position...');
-
-            if (isStillArming && !receivedMotionData && !receivedOrientationData) {
-                setMotionCopy('No sensor data', 'no data');
-            }
-        }, 1800);
+        if (motion && !motionListenerStarted) {
+            motionListenerStarted = true;
+            window.addEventListener('devicemotion', handleMotion, true);
+        }
+        window.setTimeout(updatePhoneFallback, 2500);
     }
 
-    function handleDeviceMotion(event) {
-        const acceleration = event.accelerationIncludingGravity;
-        if (!hasValidGravity(acceleration)) return;
-
-        gravity.x = smoothGravity(gravity.x, acceleration.x);
-        gravity.y = smoothGravity(gravity.y, acceleration.y);
-        gravity.z = smoothGravity(gravity.z, acceleration.z);
+    function handleMotion(event) {
+        const sample = event.accelerationIncludingGravity;
+        if (!sample || ![sample.x, sample.y, sample.z].every(Number.isFinite)) return;
+        for (const axis of ['x', 'y', 'z']) {
+            gravity[axis] = gravity[axis] === null ? sample[axis] : gravity[axis] + 0.18 * (sample[axis] - gravity[axis]);
+        }
         receivedMotionData = true;
-
-        const position = classifyBodyPositionGuess();
-        const axisTitle = `x ${formatAcceleration(gravity.x)}, y ${formatAcceleration(gravity.y)}, z ${formatAcceleration(gravity.z)}`;
-        renderPhonePosition(position, axisTitle);
-    }
-
-    function handleDeviceOrientationFallback(event) {
-        if (!Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
-
-        receivedOrientationData = true;
-        const position = classifyOrientationFallback(event.beta, event.gamma);
-        const axisTitle = `beta ${formatAngle(event.beta)}, gamma ${formatAngle(event.gamma)}`;
-        renderPhonePosition(position, axisTitle);
-    }
-
-    function renderPhonePosition(position, axisTitle) {
-        if (facingElement) {
-            facingElement.textContent = position.facing;
-            facingElement.title = `${position.key} / ${axisTitle}`;
-        }
-
-        if (postureElement) {
-            postureElement.textContent = position.label;
-            postureElement.dataset.position = position.key;
-            postureElement.title = `${position.detail} ${axisTitle}`;
-        }
-
-        if (tiltElement) {
-            tiltElement.textContent = axisTitle;
-            tiltElement.title = `${position.key} / ${position.detail}`;
-        }
-    }
-
-    function classifyOrientationFallback(beta, gamma) {
-        const absBeta = Math.abs(beta);
-        const absGamma = Math.abs(gamma);
-
-        if (absBeta < 24 && absGamma < 24) {
-            return getPositionState('display_up', 'orientation fallback: beta 0 / gamma 0, flat display up');
-        }
-
-        if (absBeta > 156 && absGamma < 24) {
-            return getPositionState('lying_on_back', 'orientation fallback: screen toward face');
-        }
-
-        if (absBeta > 58 && absBeta < 124 && absGamma < 34) {
-            return getPositionState('upright', 'orientation fallback: upright portrait');
-        }
-
-        if (Math.abs(gamma) > 42) {
-            const side = getShoulderSide(gamma);
-            return getPositionState(`lying_${side}_shoulder`, `orientation fallback: ${side} edge down`);
-        }
-
-        return getPositionState('unknown_tilted', 'orientation fallback: tilted/unclear');
-    }
-
-    function classifyBodyPositionGuess() {
         const { x, y, z } = gravity;
-
-        if (![x, y, z].every(Number.isFinite)) {
-            return getPositionState('unknown_tilted', 'The gravity vector is not fully readable yet.');
+        const ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z);
+        let label = 'Phone tilted';
+        if (Math.max(ax, ay, az) >= 5.5) {
+            if (az > 7 && az > ax && az > ay) label = z >= 0 ? 'Flat, screen up' : 'Flat, screen down';
+            else if (ay > 7 && ay > ax && ay > az) label = 'Phone upright';
+            else if (ax > 7 && ax > ay && ax > az) label = `Looks like lying on ${x > 0 ? 'right' : 'left'} shoulder`;
         }
+        if (postureElement) postureElement.textContent = label;
+    }
 
-        const sample = {
-            x,
-            y,
-            z,
-            ax: Math.abs(x),
-            ay: Math.abs(y),
-            az: Math.abs(z)
-        };
-        const maxAxis = Math.max(sample.ax, sample.ay, sample.az);
-
-        if (maxAxis < GRAVITY_MINIMUM) {
-            return getPositionState('unknown_tilted', 'The gravity vector is not clear enough.');
+    function handleOrientation(event) {
+        if (Number.isFinite(event.beta) && Number.isFinite(event.gamma)) {
+            receivedOrientationData = true;
+            const beta = event.beta;
+            const gamma = event.gamma;
+            if (tiltElement) {
+                tiltElement.textContent = `${Math.round(beta)}° / ${Math.round(gamma)}°`;
+                tiltElement.title = 'Front/back / side tilt';
+            }
+            if (!receivedMotionData && postureElement && Math.abs(beta) < 24 && Math.abs(gamma) < 24) postureElement.textContent = 'Flat, screen up';
+            else if (!receivedMotionData && postureElement && Math.abs(beta) > 156 && Math.abs(gamma) < 24) postureElement.textContent = 'Flat, screen down';
+            else if (!receivedMotionData && postureElement && Math.abs(gamma) > 42) postureElement.textContent = `Looks like lying on ${gamma > 0 ? 'right' : 'left'} shoulder`;
+            else if (!receivedMotionData && postureElement && Math.abs(beta) > 58 && Math.abs(beta) < 124) postureElement.textContent = 'Upright';
+            else if (!receivedMotionData && postureElement) postureElement.textContent = 'Phone tilted';
         }
-
-        return phonePositionStates.find(({ matches }) => matches && matches(sample))
-            || getPositionState('unknown_tilted');
-    }
-
-    function getPositionState(key, detail) {
-        const state = phonePositionStates.find(position => position.key === key);
-
-        if (!state) {
-            return {
-                key,
-                axis: null,
-                facing: key,
-                label: phonePositionMessages[key] || key,
-                detail
-            };
+        let heading = null;
+        if (Number.isFinite(event.webkitCompassHeading) && event.webkitCompassHeading >= 0) heading = event.webkitCompassHeading;
+        else if ((event.absolute === true || event.type === 'deviceorientationabsolute')
+            && [event.alpha, event.beta, event.gamma].every(Number.isFinite)) {
+            const alpha = event.alpha * Math.PI / 180;
+            const beta = event.beta * Math.PI / 180;
+            const x = -Math.sin(alpha) * Math.cos(beta);
+            const y = Math.cos(alpha) * Math.cos(beta);
+            // Heading is undefined when the phone's top edge points vertically.
+            if (Math.hypot(x, y) > 0.01) heading = Math.atan2(x, y) * 180 / Math.PI;
+            else if (facingElement) facingElement.textContent = '—';
         }
-
-        return {
-            ...state,
-            detail: detail || state.detail
-        };
-    }
-
-    function getShoulderSide(x) {
-        const detectedSide = x > 0 ? 'right' : 'left';
-
-        if (!INVERT_SHOULDER_SIDE) return detectedSide;
-
-        return detectedSide === 'right' ? 'left' : 'right';
-    }
-
-    function smoothGravity(oldValue, newValue) {
-        if (!Number.isFinite(newValue)) return oldValue;
-        if (oldValue == null) return newValue;
-
-        return oldValue + GRAVITY_SMOOTHING * (newValue - oldValue);
-    }
-
-    function setMotionCopy(posture, tilt, facing) {
-        if (postureElement) {
-            postureElement.textContent = posture;
-            delete postureElement.dataset.position;
+        if (heading !== null) {
+            receivedOrientationData = true;
+            heading = ((heading % 360) + 360) % 360;
+            const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+            if (facingElement) facingElement.textContent = `${directions[Math.round(heading / 45) % 8]} ${Math.round(heading) % 360}°`;
         }
-        if (tiltElement) tiltElement.textContent = tilt;
-        if (facingElement && facing) facingElement.textContent = facing;
-    }
-
-    function formatAcceleration(value) {
-        return Number.isFinite(value) ? value.toFixed(2) : '-';
-    }
-
-    function formatAngle(value) {
-        return Number.isFinite(value) ? `${Math.round(value)}deg` : '-';
-    }
-
-    function hasValidGravity(acceleration) {
-        return acceleration
-            && Number.isFinite(acceleration.x)
-            && Number.isFinite(acceleration.y)
-            && Number.isFinite(acceleration.z);
-    }
-
-    function hasDeviceMotion() {
-        return 'DeviceMotionEvent' in window;
-    }
-
-    function hasDeviceOrientation() {
-        return 'DeviceOrientationEvent' in window;
-    }
-
-    function needsMotionPermission() {
-        return hasDeviceMotion() && typeof DeviceMotionEvent.requestPermission === 'function';
-    }
-
-    function needsOrientationPermission() {
-        return hasDeviceOrientation() && typeof DeviceOrientationEvent.requestPermission === 'function';
     }
 
     function updateLocaleInfo() {

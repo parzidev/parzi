@@ -32,7 +32,7 @@
     <script src="js/theme.js?v=48094b9aa7"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="css/style.css?v=agent-line-20261204">
+    <link rel="stylesheet" href="css/style.css?v=visitor-sensors-20261204">
 
 </head>
 
@@ -93,8 +93,14 @@
                         <div><dt>ISP</dt><dd><span id="visitor-isp" class="loading-value loading-value--long">Loading...</span></dd></div>
                         <div><dt>OS</dt><dd><span id="visitor-os" class="loading-value loading-value--short">Loading...</span></dd></div>
                         <div><dt>Battery</dt><dd><span id="visitor-battery" class="loading-value loading-value--short">Loading...</span></dd></div>
-                        <div id="visitor-phone-hold-row" class="motion-info-row phone-hold-row"><dt>Phone</dt><dd><span id="visitor-posture" class="loading-value loading-value--medium">Loading...</span></dd></div>
+                        <div id="visitor-phone-hold-row" class="phone-hold-row"><dt>Phone</dt><dd><span id="visitor-posture">—</span> <button id="visitor-sensor-permission" class="sensor-permission" type="button" hidden>Enable sensors</button></dd></div>
+                        <div class="phone-hold-row"><dt>Tilt</dt><dd><span id="visitor-tilt">—</span></dd></div>
+                        <div class="phone-hold-row"><dt>Compass</dt><dd><span id="visitor-facing">—</span></dd></div>
                         <div><dt>Browser</dt><dd><span id="visitor-browser" class="loading-value loading-value--short">Loading...</span></dd></div>
+                        <div><dt>Clock</dt><dd id="visitor-clock">—</dd></div>
+                        <div><dt>Clicks</dt><dd id="visitor-clicks">—</dd></div>
+                        <div><dt>First visit</dt><dd id="visitor-first-visit">—</dd></div>
+                        <div><dt>Visits</dt><dd id="visitor-visits">—</dd></div>
                     </dl>
                     <div class="agent-parking" aria-hidden="true"></div>
                 </aside>
@@ -266,13 +272,14 @@
     <script src="js/fitbit.js?v=20261025-ui"></script>
     <script src="js/server.js?v=20261025-ui"></script>
     <script src="js/github.js?v=20261025-ui"></script>
-    <script src="js/visitor.js?v=20261025-ui"></script>
+    <script src="js/visitor.js?v=20261204-sensors"></script>
     <script src="js/blocksehir.js"></script>
     <script src="js/ip.js"></script>
     <script src="js/main.js"></script>
     <script src="js/zzz.js?v=4babe7c6f7"></script>
     <script src="js/raven-renderer.js?v=da5c2003a5"></script>
-    <script src="js/wanderer.js?v=e31c7faf66"></script>
+    <script src="js/wanderer.js?v=20261204-memory"></script>
+    <script src="js/visitor-memory.js?v=20261204"></script>
     <script src="js/visitor-cursor.js?v=5db51c6398"></script>
     <script src="js/swarm-rebuild.js?v=agent-parking-20261204" defer></script>
     <!-- <script src="js/ai.js"></script> -->
