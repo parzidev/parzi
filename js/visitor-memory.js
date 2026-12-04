@@ -171,10 +171,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data.ip_changed === true) say('ip-change', 'Your IP changed. I still remember you.', 4);
             }
             const other = data.same_network_other_device;
-            if (other === 'mobile' || other === 'desktop' || other === 'other') {
-                say('network-device', `A${other === 'other' ? 'nother' : ` ${other}`} device also visited from this public IP.`, 2);
-            } else if (other === true) {
-                say('network-device', 'Another device class also visited from this public IP.', 2);
+            if (device === 'mobile' && (other === true || other === 'desktop')) {
+                say('network-device', 'same wi-fi, smaller screen. funny.', 2);
+            } else if (device === 'desktop' && (other === true || other === 'mobile')) {
+                say('network-device', 'same wi-fi, bigger screen. funny.', 2);
             }
         } catch (_) { /* Local history and live events remain usable offline. */ }
     }

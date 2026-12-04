@@ -9,14 +9,14 @@ function storage() {
     const values = new Map();
     return { get length() { return values.size; }, key: i => [...values.keys()][i], getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
 }
-async function page({ store = storage(), fail = false, response = {}, delayOpen = null, locks = true } = {}) {
+async function page({ store = storage(), fail = false, response = {}, delayOpen = null, locks = true, userAgent = 'Macintosh' } = {}) {
     const documentEvents = new Map(), windowEvents = new Map(), timers = new Map();
     const elements = Object.fromEntries(['clock', 'clicks', 'first-visit', 'visits'].map(id => [`visitor-${id}`, { classList: { remove() {} } }]));
     const calls = [], links = [], messages = [];
     let now = 0, timerId = 0;
     const document = { hidden: false, getElementById: id => elements[id], addEventListener: (name, cb) => documentEvents.set(name, cb) };
     const window = { localStorage: store, addEventListener: (name, cb) => windowEvents.set(name, cb), dispatchEvent: event => messages.push(event.detail), setTimeout: (cb, ms) => { const id = ++timerId; timers.set(id, { cb, at: now + ms }); return id; }, clearTimeout: id => timers.delete(id) };
-    const navigator = { userAgent: 'Macintosh', ...(locks ? { locks: { request: async (_, cb) => cb() } } : {}) };
+    const navigator = { userAgent, ...(locks ? { locks: { request: async (_, cb) => cb() } } : {}) };
     const context = { window, document, navigator, crypto: { ...webcrypto, randomUUID, getRandomValues: data => webcrypto.getRandomValues(data) }, Date, Uint8Array, URL, AbortController, performance: { now: () => now }, CustomEvent: class { constructor(name, options) { this.type = name; this.detail = options.detail; } }, fetch: async (url, options) => { if (url.endsWith("/visitor-links")) { links.push(JSON.parse(options.body)); return { ok: true }; } calls.push({ url, ...options }); if (delayOpen && options.body && JSON.parse(options.body).event === 'open') await delayOpen; if (fail) throw Error('offline'); return { ok: true, json: async () => ({ server_time_ms: Date.now(), ...response }) }; } };
     vm.runInNewContext(source, context);
     documentEvents.get('DOMContentLoaded')();
@@ -84,7 +84,7 @@ test('clock direction and server facts retain their limited meaning', async () =
     const result = await page({ response: { server_time_ms: Date.now() + 5000, same_network_other_device: 'mobile' } });
     assert.match(result.elements['visitor-clock'].textContent, /behind/);
     await result.advance(1500);
-    assert.equal(result.messages[0].text, 'A mobile device also visited from this public IP.');
+    assert.equal(result.messages[0].text, 'same wi-fi, bigger screen. funny.');
     const ahead = await page({ response: { server_time_ms: Date.now() - 5000 } });
     assert.match(ahead.elements['visitor-clock'].textContent, /ahead/);
 });
@@ -134,4 +134,10 @@ test('four trusted clicks trigger a single crow aside', async () => {
     await result.doc('click', { isTrusted: true });
     await result.advance(15000);
     assert.equal(result.messages[1].text, 'heard that one from the other branch.');
+});
+
+test('crow notices a phone arriving after a desktop on the same network', async () => {
+    const phone = await page({ userAgent: 'iPhone', response: { same_network_other_device: true } });
+    await phone.advance(1500);
+    assert.equal(phone.messages[0].text, 'same wi-fi, smaller screen. funny.');
 });
