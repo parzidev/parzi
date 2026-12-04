@@ -106,6 +106,9 @@ img { display: block; max-width: 100%; }
 .personal-list dd { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .profile-details { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; border-top: 1px solid var(--panel-border); padding-top: 14px; }
 .profile-details > div:last-child { grid-column: 1 / -1; }
+.profile-details > .profile-focus { grid-column: 1 / -1; }
+.profile-focus dd { display: flex; flex-wrap: wrap; gap: 3px 16px; }
+.profile-focus dd span { white-space: nowrap; }
 #sleep-status { font-weight: 600; }
 .sleep-meta, .sleep-comparison { color: var(--muted-text); font-weight: 400; }
 #sleep-status .sleep-meta { margin-inline-start: .8em; }
