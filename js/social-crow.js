@@ -17,6 +17,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!state || typeof state !== 'object' || Array.isArray(state)) state = {};
     state.githubClicks = Number.isSafeInteger(state.githubClicks) ? state.githubClicks : 0;
     state.instagramOccasions = Number.isSafeInteger(state.instagramOccasions) ? state.instagramOccasions : 0;
+    const visitStarted = Date.now();
+    let firstSocial = true;
+    let predictionHeard = false;
+    const prediction = 'github’s where you left it.';
+    if (state.githubFirstStreak >= 3 && visitStarted - state.lastSocialAt >= occasionGap) {
+        window.addEventListener('parzi:crow-spoke', event => {
+            if (event.detail.text === prediction) predictionHeard = true;
+        });
+        window.dispatchEvent(new CustomEvent('parzi:visitor-message', {
+            detail: { text: prediction, priority: 3, stillRelevant: () => firstSocial }
+        }));
+    }
     let lastAsideAt = -Infinity;
     let hold = false;
     let returnAside = null;
@@ -59,6 +71,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const latest = JSON.parse(localStorage.getItem(key));
             if (latest && typeof latest === 'object' && !Array.isArray(latest)) state = latest;
         } catch (_) {}
+        const correctPrediction = firstSocial && predictionHeard && platform === 'instagram';
+        if (firstSocial && (!Number.isFinite(state.lastSocialAt) || visitStarted - state.lastSocialAt >= occasionGap)) {
+            state.githubFirstStreak = platform === 'github' ? (state.githubFirstStreak || 0) + 1 : 0;
+        }
+        firstSocial = false;
         if (!platform) {
             state.lastPlatform = '';
             state.firstInstagramStreak = 0;
@@ -93,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (state[clicks] >= threshold && !state[held] && normal && window.top === window.self) {
                 const text = pick(lines[platform + 'Hold']);
                 // Only delay if the existing raven actually displays the aside.
-                if (aside(text, anchor, true)) {
+                if (aside(correctPrediction ? 'oh. photos today. my mistake.' : text, anchor, true)) {
                     event.preventDefault();
                     state[held] = true;
                     returnAside = null;
@@ -111,8 +128,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         save();
-        if (!pool || (!lines[`${previous}-${platform}`] && Date.now() - lastAsideAt < 12000)) return;
-        const text = pick(pool);
+        if (!pool || (!correctPrediction && !lines[`${previous}-${platform}`] && Date.now() - lastAsideAt < 12000)) return;
+        const text = correctPrediction ? 'oh. photos today. my mistake.' : pick(pool);
         aside(text, anchor);
         lastAsideAt = Date.now();
         // Normal navigation can replace this document before the line is read.

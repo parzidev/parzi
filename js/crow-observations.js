@@ -26,6 +26,16 @@
             write('copied-ip', '');
         }
     });
+    let firstBatterySample = true;
+    window.addEventListener('parzi:battery-sample', event => {
+        const { level, charging } = event.detail;
+        if (!Number.isFinite(level) || level < 0 || level > 100 || typeof charging !== 'boolean') return;
+        if (firstBatterySample && charging && read('low-battery', false)) {
+            say('cable', ['found the cable, then.']);
+        }
+        firstBatterySample = false;
+        write('low-battery', level <= 3 && !charging);
+    });
     let skippedThisVisit = false;
     window.addEventListener('parzi:intro-skipped', () => {
         if (skippedThisVisit) return;
@@ -49,11 +59,30 @@
             say('daylight', ["so that’s you in daylight.", "oh. you exist before midnight too."]);
             write('seen-daylight', true);
         }
+        let lastVisibleTick = document.hidden ? null : now;
+        document.addEventListener('selectionchange', () => {
+            const selection = window.getSelection();
+            const nameNode = document.querySelector('#profile-heading')?.firstChild;
+            if (nameNode && selection?.rangeCount === 1 && selection.anchorNode === nameNode
+                && selection.focusNode === nameNode && selection.toString().trim() === 'parzi') {
+                say('name', ['yes?'], 4);
+            }
+        });
         let lightAt = null;
         let pokes = 0;
         let pokeTimer;
         document.addEventListener('click', event => {
             if (!event.isTrusted) return;
+            if (event.target?.closest?.('#current-time')) {
+                const localHour = new Date().getHours();
+                const istanbulHour = Number(new Intl.DateTimeFormat('en-GB', {
+                    timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23'
+                }).format(new Date()));
+                if (localHour < 5) say('clock', [istanbulHour < 5 ? 'no, it’s late here too.' : 'still up? the clocks here have moved on.']);
+                else if (istanbulHour < 5) say('clock', ['it’s late here. you can keep your hours.']);
+                else if (istanbulHour === localHour) say('clock', ['same hour on both clocks. i checked too.']);
+                else say('clock', [`your clock says ${String(localHour).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}. i’ll leave this one on istanbul.`]);
+            }
             const option = event.target?.closest?.('[data-theme-option]');
             if (option?.dataset.themeOption === 'light') lightAt = Date.now();
             if (option?.dataset.themeOption === 'dark' && lightAt !== null) {
@@ -75,6 +104,7 @@
             rainLine = event.detail?.rain ? event.detail.text : null;
         });
         document.addEventListener('visibilitychange', () => {
+            lastVisibleTick = document.hidden ? null : Date.now();
             if (document.hidden) {
                 hiddenAt = Date.now();
                 const line = document.querySelector('.wander-bot__bubble.is-visible')?.textContent || '';
@@ -93,6 +123,11 @@
         function heartbeat() {
             const live = tabs();
             const time = Date.now();
+            if (!document.hidden && lastVisibleTick !== null && time >= lastVisibleTick && time - lastVisibleTick <= 20000
+                && new Date(lastVisibleTick).getHours() === 23 && new Date(time).getHours() === 0) {
+                say('midnight', ['yesterday you were here too. a few seconds ago.']);
+            }
+            lastVisibleTick = document.hidden ? null : time;
             for (const id of Object.keys(live)) if (!Number.isFinite(live[id]) || time - live[id] > 20000) delete live[id];
             live[tabId] = time;
             write('tabs', live);

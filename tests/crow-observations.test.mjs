@@ -6,13 +6,13 @@ const source = await readFile(new URL('../js/crow-observations.js', import.meta.
 function setup(values = new Map(), initialTime = Date.UTC(2026, 11, 4, 12)) {
     let now = initialTime;
     const doc = new Map(), win = new Map(), timers = new Map(), lines = [];
-    let next = 0;
+    let next = 0, heartbeat;
     const document = { hidden: false, readyState: 'complete', addEventListener: (name, cb) => doc.set(name, cb), querySelector: () => ({ textContent: 'rain on your end. kettle.' }) };
     const localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
-    const window = { addEventListener: (name, cb) => win.set(name, cb), dispatchEvent: event => lines.push(event.detail.text), setTimeout: (cb, delay) => { timers.set(++next, { cb, at: now + delay }); return next; }, clearTimeout: key => timers.delete(key), setInterval: () => ++next, clearInterval() {} };
+    const window = { addEventListener: (name, cb) => win.set(name, cb), dispatchEvent: event => lines.push(event.detail.text), setTimeout: (cb, delay) => { timers.set(++next, { cb, at: now + delay }); return next; }, clearTimeout: key => timers.delete(key), setInterval: cb => { heartbeat = cb; return ++next; }, clearInterval() {} };
     class Clock extends Date { constructor(value = now) { super(value); } static now() { return now; } }
     vm.runInNewContext(source, { window, document, localStorage, Date: Clock, crypto: { randomUUID: () => 'tab-' + Math.random() }, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } } });
-    return { lines, document, values, win: (name, detail) => win.get(name)?.({ detail }), click: target => doc.get('click')({ isTrusted: true, target: { closest: selector => target[selector] } }), visibility: hidden => { document.hidden = hidden; doc.get('visibilitychange')(); }, advance(ms) { now += ms; for (const [key, timer] of timers) if (timer.at <= now) { timers.delete(key); timer.cb(); } } };
+    return { lines, document, values, window, heartbeat: () => heartbeat(), select: () => doc.get('selectionchange')(), win: (name, detail) => win.get(name)?.({ detail }), click: target => doc.get('click')({ isTrusted: true, target: { closest: selector => target[selector] } }), visibility: hidden => { document.hidden = hidden; doc.get('visibilitychange')(); }, advance(ms) { now += ms; for (const [key, timer] of timers) if (timer.at <= now) { timers.delete(key); timer.cb(); } } };
 }
 
 test('copied IP is recalled only after the address changes', () => {
@@ -82,4 +82,48 @@ test('only fresh live tab heartbeats trigger the multiple-tab aside', () => {
     assert.match(setup(fresh, now).lines[0], /tab/);
     const stale = new Map([['parzi:crow-observations:tabs', JSON.stringify({ old: now - 30000 })]]);
     assert.equal(setup(stale, now).lines.length, 0);
+});
+
+test('crossing midnight requires continuous visible time', () => {
+    const start = new Date(2026, 11, 4, 23, 59, 55).getTime();
+    const page = setup(new Map(), start);
+    page.advance(10000);
+    page.heartbeat();
+    assert.match(page.lines[0], /yesterday/);
+    const hidden = setup(new Map(), start);
+    hidden.visibility(true);
+    hidden.advance(10000);
+    hidden.visibility(false);
+    hidden.heartbeat();
+    assert.equal(hidden.lines.length, 0);
+});
+
+test('low battery is remembered on the first charging sample of a later visit', () => {
+    const store = new Map();
+    const previous = setup(store);
+    previous.win('parzi:battery-sample', { level: 3, charging: false });
+    previous.win('pagehide');
+    const page = setup(store);
+    page.win('parzi:battery-sample', { level: 8, charging: true });
+    page.win('parzi:battery-sample', { level: 9, charging: true });
+    assert.deepEqual(page.lines, ['found the cable, then.']);
+});
+
+test('only selecting the profile name gets the reply', () => {
+    const page = setup(), node = {};
+    page.document.querySelector = () => ({ firstChild: node });
+    const selection = { rangeCount: 1, anchorNode: {}, focusNode: node, toString: () => 'parzi' };
+    page.window.getSelection = () => selection;
+    page.select();
+    assert.equal(page.lines.length, 0);
+    selection.anchorNode = node;
+    page.select();
+    assert.deepEqual(page.lines, ['yes?']);
+});
+
+test('the clock answers once when clicked in daytime', () => {
+    const page = setup();
+    page.click({ '#current-time': {} });
+    page.click({ '#current-time': {} });
+    assert.equal(page.lines.length, 1);
 });

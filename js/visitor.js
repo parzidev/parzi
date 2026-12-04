@@ -92,6 +92,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 function updateBattery() {
                     const level = Math.round(battery.level * 100);
                     const charging = battery.charging ? ' · charging' : '';
+                    window.dispatchEvent(new CustomEvent('parzi:battery-sample', {
+                        detail: { level, charging: battery.charging }
+                    }));
                     batteryElement.textContent = `${level}%${charging}`;
                 }
 

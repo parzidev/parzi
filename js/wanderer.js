@@ -2,6 +2,7 @@
 (function () {
     let messages = [];
     let transitionMessages = [];
+    let perchMessages = [];
     let eventMessages = {};
     const crowMessages = new Set();
     // One local speaker owns the bubble, including the shared bird's idle lines.
@@ -59,7 +60,7 @@
         for (let i = speechQueue.length - 1; i >= 0; i--) {
             const item = speechQueue[i];
             const lifetime = item.kind === 'social' ? 15000 : item.kind === 'ambient' ? 8000 : 45000;
-            if (now - item.receivedAt > lifetime || (item.anchor && !validAnchor(item.anchor))) speechQueue.splice(i, 1);
+            if ((item.stillRelevant && !item.stillRelevant()) || now - item.receivedAt > lifetime || (item.anchor && !validAnchor(item.anchor))) speechQueue.splice(i, 1);
         }
         if (!activeSpeech && !document.hidden && now >= speechReadyAt && speechQueue.length) {
             const next = speechQueue[0];
@@ -102,6 +103,7 @@
     window.addEventListener('parzi:visitor-message', event => {
         const detail = event.detail || {};
         enqueueSpeech({ text: detail.text, kind: 'visitor', rain: detail.rain,
+            stillRelevant: typeof detail.stillRelevant === 'function' ? detail.stillRelevant : null,
             priority: Number.isFinite(detail.priority) ? Math.max(1, Math.min(5, detail.priority)) : 1 });
     });
 
@@ -295,9 +297,18 @@
                     state.x = point.x;
                     state.y = point.y;
                     if (time - state.motionAt >= 340) state.motion = 'perched';
-                    if (state.perch.selector === '.name' && !state.perch.spoke && time - state.motionAt >= 3000) {
-                        state.perch.spoke = true;
-                        tryEvent(state.perch.restLine || 'nameRest');
+                    if (!state.perch.spoke && time - state.motionAt >= 3000 && time < state.perchUntil
+                        && !document.hidden && !activeSpeech && !speechQueue.length
+                        && time >= speechReadyAt && time >= state.messageUntil && perchMessages.length) {
+                        const pool = state.perch.selector === '.visitor-heading' && eventMessages.windowPerch
+                            ? [...perchMessages, eventMessages.windowPerch] : perchMessages;
+                        const choices = pool.filter(line => !recentSpeech.has(line) || time - recentSpeech.get(line) > 45000);
+                        const text = getRandomMessage(choices);
+                        if (text) {
+                            state.perch.spoke = true;
+                            showMessage(text);
+                            state.perchUntil = Math.max(state.perchUntil, state.messageUntil);
+                        }
                     }
                     if (time >= state.perchUntil) takeOff();
                     else {
@@ -354,10 +365,7 @@
         if (!messages.length || document.hidden || state.crossedGap || returnEvent ||
             time < state.messageUntil || time < (state.nextMessageAt || 0)) return;
 
-        if (state.motion === 'perched' || state.motion === 'landing') {
-            showMessage(getRandomMessage());
-            return;
-        }
+        if (state.motion === 'perched' || state.motion === 'landing') return;
 
         const hour = new Date().getHours();
         const flightLines = [eventMessages.flight];
@@ -393,10 +401,6 @@
         if (!candidates.length) return;
         const candidate = candidates[Math.floor(Math.random() * candidates.length)];
         state.perch = candidate.perch;
-        if (state.perch.selector === '.name') {
-            state.perch.restLine = state.nextNameLine || 'nameRest';
-            state.nextNameLine = state.perch.restLine === 'nameRest' ? 'nameLanding' : 'nameRest';
-        }
         state.motion = 'approach';
         state.targetX = candidate.point.x;
         state.targetY = candidate.point.y;
@@ -666,7 +670,8 @@
             messages = data.messages.filter(isMessage);
             transitionMessages = data.transitionMessages.filter(isMessage);
             eventMessages = Object.fromEntries(Object.entries(data.events || {}).filter(([, value]) => isMessage(value)));
-            for (const message of [...messages, ...transitionMessages, ...Object.values(eventMessages)]) crowMessages.add(message);
+            perchMessages = Array.isArray(data.perchMessages) ? data.perchMessages.filter(isMessage) : [];
+            for (const message of [...messages, ...perchMessages, ...transitionMessages, ...Object.values(eventMessages)]) crowMessages.add(message);
             if (state && messages.length && !crowMessages.has(state.message)) {
                 setMessage(messages[0]);
             }

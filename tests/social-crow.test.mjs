@@ -13,7 +13,7 @@ function make(store = new Map(), { shown = true, now = 10000000, iframe = false 
     const context = { document, window, localStorage: { getItem: k => store.get(k) || null, setItem: (k, v) => store.set(k, v) }, URL, Date: class extends Date { static now() { return now; } }, Math: { ...Math, random: () => 0, floor: Math.floor }, CustomEvent: class { constructor(name, { detail }) { this.type = name; this.detail = detail; } } };
     vm.runInNewContext(source, context);
     events.get('DOMContentLoaded')();
-    return { messages, destinations, holds, store, document, visibility(hidden) { document.hidden = hidden; events.get('visibilitychange')?.(); }, async settle() { for (let i=0; i<8; i++) await Promise.resolve(); }, click(platform, options = {}) { let prevented = false; const anchor = { href: platform === 'mail' ? 'mailto:me@parzi.dev' : `https://${platform}.com/parzi`, closest: () => true, ...options.anchor }; const event = { type: 'click', isTrusted: true, button: 0, target: { closest: () => anchor }, stopImmediatePropagation() {}, preventDefault() { prevented = true; }, ...options }; events.get(event.type)(event); return prevented; }, run() { const entries = [...timers.values()]; timers.clear(); entries.forEach(t => t.f()); }, state() { return JSON.parse(store.get(key)); } };
+    return { messages, destinations, holds, store, document, heard(text) { events.get('parzi:crow-spoke')?.({ detail: { text } }); }, visibility(hidden) { document.hidden = hidden; events.get('visibilitychange')?.(); }, async settle() { for (let i=0; i<8; i++) await Promise.resolve(); }, click(platform, options = {}) { let prevented = false; const anchor = { href: platform === 'mail' ? 'mailto:me@parzi.dev' : `https://${platform}.com/parzi`, closest: () => true, ...options.anchor }; const event = { type: 'click', isTrusted: true, button: 0, target: { closest: () => anchor }, stopImmediatePropagation() {}, preventDefault() { prevented = true; }, ...options }; events.get(event.type)(event); return prevented; }, run() { const entries = [...timers.values()]; timers.clear(); entries.forEach(t => t.f()); }, state() { return JSON.parse(store.get(key)); } };
 }
 test('third ordinary GitHub click waits once and repeat clicks cannot bypass the wait', () => {
     const p = make();
@@ -88,4 +88,18 @@ test('Instagram follow aside holds the second click once across page opens', () 
     assert.deepEqual(page.destinations, ['https://instagram.com/parzi']);
     assert.equal(make(store).click('instagram'), false);
     assert.ok(!page.state().githubHeld);
+});
+
+test('three distinct GitHub-first visits predict the next choice and a heard prediction can be wrong', () => {
+    const store = new Map();
+    for (const now of [10000000, 12000000, 14000000]) {
+        const page = make(store, { now });
+        assert.equal(page.messages.length, 0);
+        page.click('github');
+    }
+    const page = make(store, { now: 16000000 });
+    assert.deepEqual(page.messages, ['github’s where you left it.']);
+    page.heard(page.messages[0]);
+    page.click('instagram');
+    assert.equal(page.messages.at(-1), 'oh. photos today. my mistake.');
 });
