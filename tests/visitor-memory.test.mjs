@@ -141,3 +141,14 @@ test('crow notices a phone arriving after a desktop on the same network', async 
     await phone.advance(1500);
     assert.equal(phone.messages[0].text, 'same wi-fi, smaller screen. funny.');
 });
+
+test('a returning phone notices leaving the network it shared with a desktop', async () => {
+    const store = storage();
+    const phone = await page({ store, userAgent: 'iPhone', response: { same_network_other_device: true } });
+    await phone.win('parzi:visitor-ip', { detail: { ip: '192.0.2.1' } });
+    const away = await page({ store, userAgent: 'iPhone', response: { ip_changed: true } });
+    await away.win('parzi:visitor-ip', { detail: { ip: '192.0.2.2' } });
+    await away.advance(15000);
+    assert.equal(away.messages[0].text, 'different network. same phone. i kept your place.');
+    assert.ok(away.messages.every(m => !m.text.includes('Your IP changed')));
+});

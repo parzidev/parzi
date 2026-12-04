@@ -26,6 +26,19 @@ document.addEventListener('DOMContentLoaded', () => {
     let clicks = 0;
     let previousInstagram = false;
     let lastIp = '';
+    let sharedPhoneIp = '';
+    let previousOpenIp = '';
+    let currentIp = '';
+    let sawDesktop = false;
+    function rememberSharedNetwork() {
+        if (sawDesktop && currentIp) {
+            try { storage?.setItem(prefix + 'shared-phone-ip', currentIp); } catch (_) {}
+        }
+    }
+    function reportIpChange(previousIp) {
+        const knownPhone = device === 'mobile' && sharedPhoneIp && sharedPhoneIp === previousIp;
+        say('ip-change', knownPhone ? 'different network. same phone. i kept your place.' : 'Your IP changed. I still remember you.', 4);
+    }
     let ready = false;
     let compactHistory = false;
     let resolveIdentity;
@@ -99,6 +112,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 firstSeen = Math.min(openedAt, Number.isFinite(summary.first_seen) ? summary.first_seen : openedAt, ...history.map(record => record.opened_at));
                 previousInstagram = summary.instagram === true || history.some(record => record.instagram === true);
                 lastIp = storage.getItem(`${prefix}ip`) || '';
+                previousOpenIp = lastIp;
+                sharedPhoneIp = storage.getItem(prefix + 'shared-phone-ip') || '';
                 if (compactHistory) {
                     storage.setItem(`${prefix}summary`, JSON.stringify({ browser_id: browserId, visits, first_seen: firstSeen, instagram: previousInstagram || instagramActivated }));
                     // Migrate older per-open records while holding the browser-wide lock.
@@ -168,10 +183,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (event !== 'open') return;
             if (storage) {
                 if (data.previous_instagram === true) say('previous-instagram', 'You opened the Instagram link on an earlier visit.', 3);
-                if (data.ip_changed === true) say('ip-change', 'Your IP changed. I still remember you.', 4);
+                if (data.ip_changed === true) reportIpChange(previousOpenIp);
             }
             const other = data.same_network_other_device;
             if (device === 'mobile' && (other === true || other === 'desktop')) {
+                sawDesktop = true;
+                rememberSharedNetwork();
                 say('network-device', 'same wi-fi, smaller screen. funny.', 2);
             } else if (device === 'desktop' && (other === true || other === 'mobile')) {
                 say('network-device', 'same wi-fi, bigger screen. funny.', 2);
@@ -216,7 +233,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const ip = event.detail?.ip;
         if (typeof ip !== 'string' || !ip.trim()) return;
         identityReady.then(() => {
-            if (lastIp && lastIp !== ip) say('ip-change', 'Your IP changed. I still remember you.', 4);
+            if (lastIp && lastIp !== ip) reportIpChange(lastIp);
+            currentIp = ip;
+            rememberSharedNetwork();
             lastIp = ip;
             try { storage?.setItem(`${prefix}ip`, ip); } catch (_) { /* Optional memory. */ }
         });
