@@ -32,7 +32,7 @@
     <script src="js/theme.js?v=48094b9aa7"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="css/style.css?v=20261206-lily-colors">
+    <link rel="stylesheet" href="css/style.css?v=20261206-petal-placement">
 
 </head>
 
@@ -46,34 +46,22 @@
                 <button id="theme-toggle" type="button" data-theme-option="dark" aria-pressed="false">Dark</button>
                 <span id="theme-toggle-label" class="sr-only">Light</span>
             </div>
+            <a class="lily-petal" href="lily.html" aria-label="Zambak sayfasını aç" data-swarm-late></a>
         </header>
 
         <main>
             <section class="people" aria-label="Parzi and you">
                 <article class="profile-section" aria-labelledby="profile-heading">
                     <div class="profile-image">
-                        <a class="portrait-link" href="lily.html" aria-label="Zambak sayfasını aç">
-                            <span class="portrait-turn" aria-hidden="true">
-                                <span class="portrait-front">
-                                    <svg viewBox="0 0 448 630" width="200" height="280" preserveAspectRatio="xMidYMid slice">
-                                        <image id="weather-portrait" href="images/hava/parcali-bulutlu-aksam.webp" width="448" height="630" preserveAspectRatio="xMidYMid slice" />
-                                    </svg>
-                                </span>
-                                <span class="portrait-back">
-                                    <span class="portrait-flower">
-                                        <canvas width="360" height="420"></canvas>
-                                        <canvas class="portrait-loose-petal" width="360" height="420"></canvas>
-                                    </span>
-                                    <span id="portrait-note">4. gece</span>
-                                </span>
-                            </span>
-                        </a>
-                        <button type="button" class="portrait-flip" id="portrait-flip" aria-label="Parzi portresinin arka yüzü" aria-pressed="false" data-swarm-late hidden></button>
+                        <svg viewBox="0 0 448 630" width="200" height="280" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Parzi portresi">
+                            <image id="weather-portrait" href="images/hava/parcali-bulutlu-aksam.webp" width="448" height="630" preserveAspectRatio="xMidYMid slice" />
+                        </svg>
                     </div>
                     <div class="profile-content">
                         <h1 id="profile-heading" class="name">parzi<span id="xd-text" class="xd-text hidden">xd</span></h1>
                         <p class="title">Software engineer</p>
-                        <p class="profile-location">Istanbul</p>
+                        <button type="button" class="profile-location" lang="en" aria-label="Istanbul, read the next city note" aria-controls="istanbul-note">Istanbul</button>
+                        <p id="istanbul-note" class="city-note" lang="en" role="status"></p>
                         <nav class="social-links" aria-label="Social profiles and contact">
                             <a href="https://github.com/parzidev" class="github" aria-label="GitHub: @parzidev" data-tooltip="@parzidev">GitHub</a>
                             <a href="https://www.linkedin.com/in/parzi" class="linkedin" aria-label="LinkedIn: parzi" data-tooltip="parzi">LinkedIn</a>
@@ -286,16 +274,15 @@
     <script src="js/visitor.js?v=20261204-perch"></script>
     <script src="js/blocksehir.js"></script>
     <script src="js/ip.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/main.js?v=20261206-petal-placement"></script>
     <script src="js/zzz.js?v=4babe7c6f7"></script>
     <script src="js/raven-renderer.js?v=da5c2003a5"></script>
-    <script src="js/wanderer.js?v=20261206-white-nights"></script>
+    <script src="js/wanderer.js?v=20261206-portrait-petal"></script>
     <script src="js/crow-observations.js?v=20261204-perch"></script>
     <script src="js/social-crow.js?v=20261204-perch"></script>
     <script src="js/visitor-memory.js?v=20261204-social"></script>
     <script src="js/visitor-cursor.js?v=5db51c6398"></script>
-    <script src="js/swarm-rebuild.js?v=20261206-lily" defer></script>
-    <script src="js/portrait-lily.js?v=20261206-lily-link" defer></script>
+    <script src="js/swarm-rebuild.js?v=20261206-portrait-petal" defer></script>
     <!-- <script src="js/ai.js"></script> -->
 
 </body>

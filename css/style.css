@@ -57,7 +57,7 @@ img { display: block; max-width: 100%; }
 .hidden { visibility: hidden; opacity: 0; }
 .visitor-cursor-label { position: fixed; left: 0; top: 0; z-index: 2147483647; padding: 1px 5px; border-radius: 2px; background: var(--text-color); color: var(--page-bg); font: 600 10px/16px var(--sans); white-space: nowrap; pointer-events: none; user-select: none; }
 .page-container { width: min(100% - 96px, 1280px); margin-inline: auto; padding-block: 26px 42px; }
-.site-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 62px; }
+.site-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 62px; }
 .site-address { text-decoration: none; font-size: 15px; letter-spacing: .015em; }
 .theme-switch { display: flex; align-items: center; gap: 16px; }
 .theme-switch button { border: 0; padding: 4px 0; background: transparent; color: var(--muted-text); font-size: 13px; }
@@ -67,48 +67,33 @@ img { display: block; max-width: 100%; }
 /* The owner and visitor share a surface, separated by one seam. */
 .people { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); border-bottom: 1px solid var(--panel-border); }
 .profile-section { display: grid; grid-template-columns: clamp(105px, 12vw, 160px) minmax(0, 1fr); gap: 18px 28px; align-content: start; min-width: 0; padding: 0 38px 24px 0; }
-.profile-image { position: relative; min-height: 44px; touch-action: manipulation; }
-.portrait-link { position: absolute; inset: 0; perspective: 720px; }
-.portrait-flip {
-    position: absolute; right: 0; bottom: 0; z-index: 2; width: 44px; height: 44px;
-    padding: 0; border: 0; background: transparent; appearance: none;
+.profile-image { position: relative; min-height: 44px; }
+.profile-image svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.lily-petal {
+    position: absolute; display: grid; place-items: center; width: 36px; height: 36px;
+    border-radius: 50%; touch-action: manipulation;
 }
-.portrait-turn, .portrait-front, .portrait-back, .portrait-front svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.portrait-turn { transform-style: preserve-3d; transition: transform 550ms cubic-bezier(.32,.08,.22,1); }
-.profile-image:has(.portrait-flip[aria-pressed="true"]) .portrait-turn { transform: rotateY(180deg); }
-.portrait-front, .portrait-back { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
-.portrait-front { transform: rotateY(0deg); }
-.portrait-flip::before {
-    content: ''; position: absolute; right: 9px; bottom: 8px; width: 6px; height: 10px;
-    border-radius: 95% 7% 87% 12%; transform: rotate(30deg);
+.lily-petal::before {
+    content: ''; width: 6px; height: 10px;
+    border-radius: 95% 7% 87% 12%; transform: rotate(var(--petal-angle, 30deg));
     background: linear-gradient(125deg, #966b78, #c99ba9 54%, #ac7e8e);
     box-shadow: 0 1px 1px #46232c55;
 }
-.portrait-flip[aria-pressed="true"]::before {
-    width: 8px; height: 8px; border-radius: 0; transform: none; box-shadow: none;
-    background: linear-gradient(135deg, #c8bda7 50%, transparent 50%);
-}
-.portrait-back {
-    display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 4% 7% 8%; overflow: hidden;
-    transform: rotateY(180deg); container-type: inline-size;
-    background: linear-gradient(112deg, #eee8da, #f4eedf 49%, #e6ddc9);
-    box-shadow: inset 0 0 0 1px #73664d26;
-}
-.portrait-flower { position: relative; min-height: 0; }
-.portrait-flower canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.portrait-loose-petal { transform-origin: 56% 33%; }
-.profile-image:has(.portrait-flip[aria-pressed="true"]) .portrait-loose-petal { animation: portrait-petal-lift 5.5s ease-in-out infinite; }
-@keyframes portrait-petal-lift { 50% { transform: rotate(-3deg); } }
-#portrait-note {
-    color: #554b40; font: italic clamp(12px, 12cqw, 17px)/1.12 'Bradley Hand', 'Segoe Print', Georgia, serif;
-    letter-spacing: -.025em; text-align: left; transform: rotate(-4deg);
-}
+.site-header .lily-petal { top: 100%; inset-inline-start: 24%; }
+.time-card .lily-petal { bottom: -5px; inset-inline-end: 8%; --petal-angle: -45deg; }
+.github-card .lily-petal { bottom: -4px; inset-inline-start: 56%; --petal-angle: 72deg; }
 .profile-content { min-width: 0; }
 .name, .visitor-heading { font-family: var(--sans); font-size: clamp(78px, 8.4vw, 122px); font-weight: 800; letter-spacing: -.075em; line-height: .88; }
 .name { position: relative; width: fit-content; margin: -4px 0 19px -5px; }
 .xd-text { position: absolute; left: calc(100% + 4px); top: 8px; font-family: var(--mono); font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--muted-text); }
 .title { font-size: 16px; line-height: 1.5; }
-.profile-location { color: var(--muted-text); font-size: 15px; }
+.profile-location {
+    padding: 0; border: 0; background: transparent; color: var(--muted-text); font-size: 15px;
+    text-decoration: underline dotted; text-underline-offset: 4px;
+}
+.profile-location:is(:hover, :focus-visible) { color: var(--text-color); text-decoration-style: solid; }
+.city-note { max-width: 44ch; font-size: 13px; }
+.city-note:not(:empty) { margin-top: 6px; }
 .social-links { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 20px 0 0; font-size: 13px; }
 .social-links a { position: relative; }
 .social-links .github { --link-color: light-dark(#6e40c9, #bc8cff); }
@@ -232,7 +217,7 @@ img { display: block; max-width: 100%; }
 .fitbit-date { margin-top: 10px; font-size: 12px; color: var(--muted-text); white-space: nowrap; }
 
 /* Monthly source data, with a readable value and month for every bar. */
-.github-card { min-width: 0; padding: 24px 0 28px; border-bottom: 1px solid var(--panel-border); }
+.github-card { position: relative; min-width: 0; padding: 24px 0 28px; border-bottom: 1px solid var(--panel-border); }
 .github-calendar-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; }
 #github-activity-range { color: var(--muted-text); font-size: 12px; text-align: right; }
 .calendar { margin: 20px 0 23px; }
@@ -413,8 +398,6 @@ img { display: block; max-width: 100%; }
     .fitbit-info { gap: 2px 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .portrait-turn { transition: none; }
-    .profile-image:has(.portrait-flip[aria-pressed="true"]) .portrait-loose-petal { animation: none; }
     .weather-animation *, .wander-bot__crow { animation: none !important; }
     .wander-bot__bubble { transition: none; }
 }

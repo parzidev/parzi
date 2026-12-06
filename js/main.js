@@ -10,6 +10,42 @@ const app = (function() {
         });
     }
 
+    function setupIstanbulNotes() {
+        const locationButton = document.querySelector('.profile-location');
+        const note = document.getElementById('istanbul-note');
+        const notes = [
+            'there’s a quicker way home. i checked. no ferry.',
+            'caught a glimpse of galata between two buildings. walked back a few steps.',
+            'someone sent me a photo of kadıköy. zoomed in to check on a cat.',
+            'the tea went cold somewhere off üsküdar. i know. i was holding it.'
+        ];
+        let nextNote = 0;
+        locationButton.addEventListener('click', () => {
+            note.textContent = notes[nextNote];
+            nextNote = (nextNote + 1) % notes.length;
+        });
+    }
+
+    function placeLilyPetal() {
+        const petal = document.querySelector('.lily-petal');
+        const spots = ['.site-header', '.time-card', '.github-card'];
+        const storageKey = 'lily-petal-spot';
+        let previousSpot;
+        try {
+            previousSpot = localStorage.getItem(storageKey);
+        } catch {
+            // The petal still lands when browser storage is unavailable.
+        }
+        const choices = spots.filter(spot => spot !== previousSpot);
+        const spot = choices[Math.floor(Math.random() * choices.length)];
+        document.querySelector(spot).append(petal);
+        try {
+            localStorage.setItem(storageKey, spot);
+        } catch {
+            // Remembering the last spot is optional.
+        }
+    }
+
     function setupLoadingStates() {
         const loadingElements = document.querySelectorAll('.loading-value');
         const pendingText = new Set(['', '-', 'Loading...']);
@@ -44,6 +80,8 @@ const app = (function() {
         
         // Sosyal medya linklerini ayarla
         setupSocialLinks();
+        setupIstanbulNotes();
+        placeLilyPetal();
         setupLoadingStates();
         
         // Tüm modülleri başlat

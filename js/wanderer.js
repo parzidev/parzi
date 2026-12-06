@@ -126,12 +126,6 @@
     const instanceId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const bubble = bot.querySelector('.wander-bot__bubble');
     bubble.setAttribute('aria-live', 'polite');
-    window.addEventListener('parzi:lily-open', async event => {
-        await messagesReady;
-        const here = () => state?.windowId === instanceId && validAnchor(bot)
-            && !document.hidden && event.target.getAttribute('aria-pressed') === 'true';
-        if (here()) enqueueSpeech({ text: eventMessages.whiteNights, kind: 'visitor', priority: 4, stillRelevant: here });
-    });
     window.addEventListener('parzi:social-aside', event => {
         const detail = event.detail;
         if (!initialized || document.hidden || !state || !validAnchor(detail?.anchor)) return;
@@ -224,7 +218,7 @@
     let returnEvent = performance.getEntriesByType('navigation')[0]?.type === 'back_forward' ? 'backNavigation' : '';
     if (returnEvent) returnLineAt = Date.now() + 2300;
 
-    const messagesReady = loadMessages();
+    loadMessages();
     startRenderer();
 
     function initialize() {
@@ -677,7 +671,6 @@
             transitionMessages = data.transitionMessages.filter(isMessage);
             eventMessages = Object.fromEntries(Object.entries(data.events || {}).filter(([, value]) => isMessage(value)));
             perchMessages = Array.isArray(data.perchMessages) ? data.perchMessages.filter(isMessage) : [];
-            if (eventMessages.whiteNights) perchMessages.push(eventMessages.whiteNights);
             for (const message of [...messages, ...perchMessages, ...transitionMessages, ...Object.values(eventMessages)]) crowMessages.add(message);
             if (state && messages.length && !crowMessages.has(state.message)) {
                 setMessage(messages[0]);

@@ -355,8 +355,8 @@
             const rect = this.bounds(task.element);
             task.rect = rect;
             const detail = task.kind === 'detail';
-            const targetX = detail ? rect.x + rect.width * .75 : rect.x;
-            const targetY = detail ? rect.y + rect.height * .7 : rect.y;
+            const targetX = detail ? rect.x + rect.width / 2 : rect.x;
+            const targetY = detail ? rect.y + rect.height / 2 : rect.y;
             const elapsed = (time - job.started) * SPEED;
             if (elapsed < job.travel) {
                 const fraction = elapsed / job.travel;
