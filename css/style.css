@@ -67,8 +67,38 @@ img { display: block; max-width: 100%; }
 /* The owner and visitor share a surface, separated by one seam. */
 .people { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); border-bottom: 1px solid var(--panel-border); }
 .profile-section { display: grid; grid-template-columns: clamp(105px, 12vw, 160px) minmax(0, 1fr); gap: 18px 28px; align-content: start; min-width: 0; padding: 0 38px 24px 0; }
-.profile-image { position: relative; overflow: hidden; }
-.profile-image svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+.profile-image {
+    position: relative; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 0;
+    background: transparent; appearance: none; perspective: 720px; touch-action: manipulation;
+}
+.portrait-turn, .portrait-front, .portrait-back, .portrait-front svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.portrait-turn { transform-style: preserve-3d; transition: transform 550ms cubic-bezier(.32,.08,.22,1); }
+.profile-image[aria-pressed="true"] .portrait-turn { transform: rotateY(180deg); }
+.portrait-front, .portrait-back { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.portrait-front { transform: rotateY(0deg); }
+.portrait-front::before {
+    content: ''; position: absolute; right: -7px; bottom: -3px; width: 17px; height: 23px;
+    border-radius: 95% 7% 87% 12%; transform: rotate(18deg);
+    background: linear-gradient(125deg, #ad6378 18%, #e9b2be 49%, #a95772 51%, #dfa2b2 58%, #ba7589 80%);
+    box-shadow: 0 1px 1px #46232c35;
+}
+.profile-image:disabled .portrait-front::before { display: none; }
+.profile-image::after { content: ''; position: absolute; right: -8px; bottom: -6px; width: 44px; height: 44px; }
+.portrait-back {
+    display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 4% 7% 8%; overflow: hidden;
+    transform: rotateY(180deg); container-type: inline-size;
+    background: linear-gradient(112deg, #eee8da, #f4eedf 49%, #e6ddc9);
+    box-shadow: inset 0 0 0 1px #73664d26;
+}
+.portrait-flower { position: relative; min-height: 0; }
+.portrait-flower canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.portrait-loose-petal { transform-origin: 56% 33%; }
+.profile-image[aria-pressed="true"] .portrait-loose-petal { animation: portrait-petal-lift 5.5s ease-in-out infinite; }
+@keyframes portrait-petal-lift { 50% { transform: rotate(-3deg); } }
+#portrait-note {
+    color: #554b40; font: italic clamp(12px, 12cqw, 17px)/1.12 'Bradley Hand', 'Segoe Print', Georgia, serif;
+    letter-spacing: -.025em; text-align: left; transform: rotate(-4deg);
+}
 .profile-content { min-width: 0; }
 .name, .visitor-heading { font-family: var(--sans); font-size: clamp(78px, 8.4vw, 122px); font-weight: 800; letter-spacing: -.075em; line-height: .88; }
 .name { position: relative; width: fit-content; margin: -4px 0 19px -5px; }
@@ -379,6 +409,8 @@ img { display: block; max-width: 100%; }
     .fitbit-info { gap: 2px 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
+    .portrait-turn { transition: none; }
+    .profile-image[aria-pressed="true"] .portrait-loose-petal { animation: none; }
     .weather-animation *, .wander-bot__crow { animation: none !important; }
     .wander-bot__bubble { transition: none; }
 }

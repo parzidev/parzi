@@ -32,7 +32,7 @@
     <script src="js/theme.js?v=48094b9aa7"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="css/style.css?v=visitor-sensors-20261204">
+    <link rel="stylesheet" href="css/style.css?v=20261206-white-nights">
 
 </head>
 
@@ -51,11 +51,22 @@
         <main>
             <section class="people" aria-label="Parzi and you">
                 <article class="profile-section" aria-labelledby="profile-heading">
-                    <div class="profile-image">
-                        <svg viewBox="0 0 448 630" width="200" height="280" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Parzi">
-                            <image id="weather-portrait" href="images/hava/parcali-bulutlu-aksam.webp" width="448" height="630" preserveAspectRatio="xMidYMid slice" />
-                        </svg>
-                    </div>
+                    <button type="button" class="profile-image" id="portrait-flip" aria-label="Parzi portresinin arka yüzü" aria-pressed="false" disabled>
+                        <span class="portrait-turn" aria-hidden="true">
+                            <span class="portrait-front">
+                                <svg viewBox="0 0 448 630" width="200" height="280" preserveAspectRatio="xMidYMid slice">
+                                    <image id="weather-portrait" href="images/hava/parcali-bulutlu-aksam.webp" width="448" height="630" preserveAspectRatio="xMidYMid slice" />
+                                </svg>
+                            </span>
+                            <span class="portrait-back">
+                                <span class="portrait-flower">
+                                    <canvas width="360" height="420"></canvas>
+                                    <canvas class="portrait-loose-petal" width="360" height="420"></canvas>
+                                </span>
+                                <span id="portrait-note">4. gece</span>
+                            </span>
+                        </span>
+                    </button>
                     <div class="profile-content">
                         <h1 id="profile-heading" class="name">parzi<span id="xd-text" class="xd-text hidden">xd</span></h1>
                         <p class="title">Software engineer</p>
@@ -265,6 +276,7 @@
     <script src="js/age.js"></script>
     <script src="js/time.js"></script>
     <script src="js/weather.js?v=20261204-crow-weather"></script>
+    <script src="js/portrait-lily.js?v=20261206-white-nights"></script>
     <script src="js/spotify.js?v=e9ea47d199"></script>
     <script src="js/fitbit.js?v=20261025-ui"></script>
     <script src="js/server.js?v=20261025-ui"></script>
@@ -275,7 +287,7 @@
     <script src="js/main.js"></script>
     <script src="js/zzz.js?v=4babe7c6f7"></script>
     <script src="js/raven-renderer.js?v=da5c2003a5"></script>
-    <script src="js/wanderer.js?v=20261204-perch"></script>
+    <script src="js/wanderer.js?v=20261206-white-nights"></script>
     <script src="js/crow-observations.js?v=20261204-perch"></script>
     <script src="js/social-crow.js?v=20261204-perch"></script>
     <script src="js/visitor-memory.js?v=20261204-social"></script>
