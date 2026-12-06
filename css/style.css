@@ -70,7 +70,7 @@ img { display: block; max-width: 100%; }
 .profile-image { position: relative; min-height: 44px; touch-action: manipulation; }
 .portrait-link { position: absolute; inset: 0; perspective: 720px; }
 .portrait-flip {
-    position: absolute; right: -8px; bottom: -6px; z-index: 2; width: 44px; height: 44px;
+    position: absolute; right: 0; bottom: 0; z-index: 2; width: 44px; height: 44px;
     padding: 0; border: 0; background: transparent; appearance: none;
 }
 .portrait-turn, .portrait-front, .portrait-back, .portrait-front svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -78,16 +78,15 @@ img { display: block; max-width: 100%; }
 .profile-image:has(.portrait-flip[aria-pressed="true"]) .portrait-turn { transform: rotateY(180deg); }
 .portrait-front, .portrait-back { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .portrait-front { transform: rotateY(0deg); }
-.portrait-front::before {
-    content: ''; position: absolute; right: -7px; bottom: -3px; width: 17px; height: 23px;
-    border-radius: 95% 7% 87% 12%; transform: rotate(18deg);
-    background: linear-gradient(125deg, #ad6378 18%, #e9b2be 49%, #a95772 51%, #dfa2b2 58%, #ba7589 80%);
-    box-shadow: 0 1px 1px #46232c35;
+.portrait-flip::before {
+    content: ''; position: absolute; right: 9px; bottom: 8px; width: 6px; height: 10px;
+    border-radius: 95% 7% 87% 12%; transform: rotate(30deg);
+    background: linear-gradient(125deg, #966b78, #c99ba9 54%, #ac7e8e);
+    box-shadow: 0 1px 1px #46232c55;
 }
-.profile-image:has(.portrait-flip[hidden]) .portrait-front::before { display: none; }
-.portrait-flip[aria-pressed="true"]::after {
-    content: ''; position: absolute; right: 9px; bottom: 7px; width: 12px; height: 12px;
-    background: linear-gradient(135deg, #c8bda7 48%, var(--page-bg) 52%);
+.portrait-flip[aria-pressed="true"]::before {
+    width: 8px; height: 8px; border-radius: 0; transform: none; box-shadow: none;
+    background: linear-gradient(135deg, #c8bda7 50%, transparent 50%);
 }
 .portrait-back {
     display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 4% 7% 8%; overflow: hidden;

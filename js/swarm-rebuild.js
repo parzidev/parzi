@@ -185,6 +185,12 @@
                 const rect = this.bounds(element);
                 if (rect.width < 3 || rect.height < 3) continue;
 
+                if (element.hasAttribute('data-swarm-late')) {
+                    this.addTask(element, 'detail', rect, ['visibility']);
+                    this.change(element, 'visibility', 'hidden');
+                    continue;
+                }
+
                 const properties = [];
                 if (this.hasColor(style.backgroundColor)) properties.push('background-color');
                 if (style.backgroundImage !== 'none') properties.push('background-image');
@@ -232,7 +238,7 @@
                 } else {
                     task.rect = this.bounds(task.element);
                     if (task.rect.width < 3 || task.rect.height < 3
-                        || getComputedStyle(task.element).visibility !== 'visible') {
+                        || (task.kind !== 'detail' && getComputedStyle(task.element).visibility !== 'visible')) {
                         this.restore(task.element, task.properties);
                         task.state = 'done';
                     }
@@ -304,6 +310,8 @@
             let best = Infinity;
             for (const task of this.tasks) {
                 if (task.state !== 'waiting' || !this.unlocked(task)) continue;
+                if (task.kind === 'detail' && this.tasks.some(other =>
+                    other.kind !== 'detail' && other.state !== 'done' && this.unlocked(other))) continue;
                 const inViewport = task.rect.y + task.rect.height > window.scrollY
                     && task.rect.y < window.scrollY + this.height;
                 const cost = Math.abs(task.rect.x - agent.x) * 0.25
@@ -325,7 +333,8 @@
                 letters,
                 started: time,
                 travel: Math.min(700, 240 + distance * 0.24),
-                duration: selected.kind === 'text' ? Math.min(2600, 450 + letters.length * 22) : 650,
+                duration: selected.kind === 'text' ? Math.min(2600, 450 + letters.length * 22)
+                    : selected.kind === 'detail' ? 280 : 650,
                 fromX: agent.x,
                 fromY: agent.y,
                 progress: 0,
@@ -345,12 +354,15 @@
             }
             const rect = this.bounds(task.element);
             task.rect = rect;
+            const detail = task.kind === 'detail';
+            const targetX = detail ? rect.x + rect.width * .75 : rect.x;
+            const targetY = detail ? rect.y + rect.height * .7 : rect.y;
             const elapsed = (time - job.started) * SPEED;
             if (elapsed < job.travel) {
                 const fraction = elapsed / job.travel;
                 const eased = fraction * fraction * (3 - 2 * fraction);
-                agent.x = job.fromX + (rect.x - job.fromX) * eased;
-                agent.y = job.fromY + (rect.y - job.fromY) * eased
+                agent.x = job.fromX + (targetX - job.fromX) * eased;
+                agent.y = job.fromY + (targetY - job.fromY) * eased
                     + Math.sin(fraction * Math.PI) * 25;
                 return;
             }
@@ -371,6 +383,9 @@
                 agent.x = rect.x + right;
                 agent.y = rect.y + letter.y + letter.height * 0.55;
                 job.caret = { x: agent.x, y: rect.y + letter.y, height: letter.height };
+            } else if (detail) {
+                agent.x = targetX;
+                agent.y = targetY;
             } else {
                 agent.x = rect.x + rect.width * progress;
                 agent.y = rect.y + rect.height * progress;
@@ -454,7 +469,7 @@
             context.clearRect(0, 0, this.width, this.height);
             for (const agent of this.agents) {
                 const job = agent.job;
-                if (!job || !job.building) continue;
+                if (!job || !job.building || job.task.kind === 'detail') continue;
                 const rect = job.task.rect;
                 const x = rect.x - window.scrollX;
                 const y = rect.y - window.scrollY;
