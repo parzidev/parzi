@@ -34,25 +34,20 @@
         return response.json();
     }
 
-    function renderStages(stages) {
+    function renderStages(stages, target) {
         const entries = Object.entries(stageNames).map(([key, label]) => ({
             key, label, minutes: typeof stages?.[key] === 'number' ? stages[key] : stages?.[key]?.minutes
         }));
-        if (!entries.every(s => Number.isFinite(s.minutes) && s.minutes >= 0) || !entries.some(s => s.minutes > 0)) return;
-
-        const bar = part('div', 'sleep-bar', '');
-        bar.setAttribute('aria-hidden', 'true');
+        const available = entries.filter(s => Number.isFinite(s.minutes) && s.minutes >= 0);
+        if (!available.some(s => s.minutes > 0)) return;
         const legend = part('div', 'sleep-legend', '');
-        for (const { key, label, minutes } of entries) {
-            const segment = part('span', 'stage-' + key, '');
-            segment.style.flexGrow = minutes;
-            bar.append(segment);
+        for (const { key, label, minutes } of available) {
             legend.append(part('span', 'stage-' + key, label + ' ' + duration(minutes)));
         }
-        details.append(bar, legend);
+        target.append(legend);
     }
 
-    function renderComparison(last) {
+    function renderComparison(last, target) {
         const nights = new Map();
         for (const s of history) {
             if (s.is_main_sleep && s.date && s.date < last.date && Number.isFinite(s.minutes_asleep) && s.minutes_asleep > 0) {
@@ -63,13 +58,21 @@
         if (dates.length) {
             const previous = dates[0];
             const date = instant(previous + 'T12:00:00');
-            details.append(part('p', 'sleep-comparison', `Previous sleep · ${day.format(date)} · ${duration(nights.get(previous))}`));
+            target.append(part('p', 'sleep-comparison', `Previous sleep · ${day.format(date)} · ${duration(nights.get(previous))}`));
         }
         if (dates.length < 3) return;
         const mean = dates.reduce((sum, date) => sum + nights.get(date), 0) / dates.length;
         const delta = Math.round(last.minutes_asleep - mean);
         const change = delta ? duration(Math.abs(delta)) + (delta < 0 ? ' below' : ' above') : 'At';
-        details.append(part('p', 'sleep-comparison', `${change} ${dates.length}-night average`));
+        target.append(part('p', 'sleep-comparison', `${change} ${dates.length}-night average`));
+    }
+
+    function addDisclosure(content) {
+        if (!content.childNodes.length) return;
+        const disclosure = document.createElement('details');
+        disclosure.className = 'sleep-disclosure';
+        disclosure.append(part('summary', '', 'Details'), content);
+        details.append(disclosure);
     }
 
     async function update() {
@@ -79,10 +82,15 @@
             const { data } = await read('/sleep/suan');
             if (typeof data?.is_sleeping !== 'boolean') throw new Error('Missing sleep status');
             details.replaceChildren();
+            status.classList.remove('loading-value', 'loading-value--long');
             status.textContent = data.is_sleeping ? 'Sleeping' : 'Awake';
             if (data.is_sleeping) {
                 const start = instant(data.current_session?.start_time);
-                if (start) status.append(part('span', 'sleep-meta', 'since ' + time.format(start)));
+                if (start) {
+                    const extra = document.createElement('div');
+                    extra.append(part('p', 'sleep-meta', 'Since ' + time.format(start)));
+                    addDisclosure(extra);
+                }
                 return;
             }
             // Refresh history even when today's endpoint has no completed sleep yet.
@@ -104,14 +112,17 @@
             const asleep = Number.isFinite(last.minutes_asleep) && last.minutes_asleep >= 0;
             const summary = part('p', 'sleep-summary', last.is_main_sleep === false ? 'Last nap' : 'Last sleep');
             if (asleep) summary.append(part('strong', '', duration(last.minutes_asleep)));
-            if (end) summary.append(part('span', 'sleep-meta', day.format(end) + ' · ' + (start ? time.format(start) + '–' : '') + time.format(end)));
             details.append(summary);
-            renderStages(last.stages);
+            renderStages(last.stages, details);
+            const extra = document.createElement('div');
+            if (end) extra.append(part('p', 'sleep-meta', day.format(end) + ' · ' + (start ? time.format(start) + '–' : '') + time.format(end)));
             if (last.is_main_sleep && last.date && asleep) {
-                renderComparison(last);
+                renderComparison(last, extra);
             }
+            addDisclosure(extra);
         } catch {
             details.replaceChildren();
+            status.classList.remove('loading-value', 'loading-value--long');
             status.textContent = 'Unavailable';
         } finally {
             updating = false;

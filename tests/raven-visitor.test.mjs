@@ -4,7 +4,8 @@ import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../js/wanderer.js', import.meta.url), 'utf8');
-function setup({ blocked = false, mobile = false, reduced = false, loaded = false, remote = false, rendererFailure = false } = {}) {
+const { galataMessages } = JSON.parse(await readFile(new URL('../data/crow-messages.json', import.meta.url), 'utf8'));
+function setup({ blocked = false, mobile = false, reduced = false, loaded = false, remote = false, rendererFailure = false, tower = null } = {}) {
     let now = 100000;
     let frame;
     const events = () => ({
@@ -20,26 +21,29 @@ function setup({ blocked = false, mobile = false, reduced = false, loaded = fals
     });
     const bubble = element();
     const canvas = element();
+    let paintedCanvas = canvas;
+    canvas.replaceWith = replacement => { paintedCanvas = replacement; };
     const bot = element();
     bot.querySelector = selector => selector.includes('bubble') ? bubble : canvas;
     const document = { ...events(), readyState: loaded ? 'complete' : 'loading', hidden: false,
         createElement: name => name === 'button' ? bot : element(),
-        body: { appendChild() {} }, querySelectorAll: () => [], getElementById: () => null };
+        body: { appendChild() {} }, querySelector: () => tower, querySelectorAll: () => [], getElementById: () => null };
     const window = { ...events(), innerWidth: mobile ? 375 : 1200, innerHeight: mobile ? 667 : 800,
         screenX: 0, screenY: 0, matchMedia: () => ({ matches: reduced }) };
     if (rendererFailure) window.RavenRenderer = class { constructor() { throw Error('no GPU'); } static turnToward() { return null; } };
     const storage = new Map();
     if (remote) storage.set('wanderBotState', JSON.stringify({ x: 3000, y: 3000, targetX: 3000, targetY: 3000, updatedAt: now, ownerId: 'other', windowId: 'other', message: '', messageUntil: 0 }));
-    const data = { messages: ['old greeting'], transitionMessages: [], events: {} };
+    const data = { messages: ['old greeting'], transitionMessages: [], perchMessages: ['ordinary perch'], galataMessages, events: { towerStep: 'took the stairs. last two, anyway.', towerClick: 'yes, galata. found somewhere to sit.', towerAgain: 'you can turn the tower. i’m keeping this spot.' } };
     class Clock extends Date { static now() { return now; } }
     const context = { document, window, CustomEvent: class { constructor(type, { detail }) { this.type = type; this.detail = detail; } }, Date: Clock, Image: class {}, console,
         performance: { now: () => now, getEntriesByType: () => [] },
+        getComputedStyle: () => ({ visibility: 'visible', display: 'block', opacity: '1' }),
         localStorage: { getItem(key) { if (blocked) throw Error('denied'); return storage.get(key) ?? null; }, setItem(key, value) { if (blocked) throw Error('denied'); storage.set(key, value); } },
         setTimeout() {}, setInterval() {}, requestAnimationFrame(callback) { frame = callback; },
         fetch: async () => ({ ok: true, json: async () => data }) };
     context.RavenRenderer = window.RavenRenderer;
     vm.runInNewContext(source, context);
-    return { document, window, bot, bubble, storage,
+    return { document, window, bot, bubble, get canvas() { return paintedCanvas; }, storage,
         async ready() { await new Promise(resolve => setImmediate(resolve)); document.dispatchEvent({ type: 'DOMContentLoaded' }); },
         send(text, priority = 0) { window.dispatchEvent({ type: 'parzi:visitor-message', detail: { text, priority } }); },
         step(ms = 0) { now += ms; frame(now); }
@@ -208,3 +212,138 @@ test('a busy visitor queue leaves room for the crow without delaying an urgent o
     app.step(4700);
     assert.equal(app.bubble.textContent, 'four');
 });
+
+function towerFixture() {
+    const rect = { left: 200, top: 200, width: 500, height: 500, right: 700, bottom: 700 };
+    let points = [{ id: 'step-a', kind: 'step', x: 0.5, y: 0.6 }];
+    return { getBoundingClientRect: () => rect, rect,
+        contentWindow: { galataPerches: { getVisible: () => points } },
+        setPoints(next) { points = next; } };
+}
+const crowState = app => JSON.parse(app.storage.get('wanderBotState'));
+function flyUntilLanded(app) {
+    for (let i = 0; i < 220 && crowState(app).motion !== 'perched'; i++) app.step(100);
+    assert.equal(crowState(app).motion, 'perched');
+}
+
+test('a tower first revealed after initialization draws an autonomous arrival', async () => {
+    const tower = towerFixture();
+    tower.rect.top = 900;
+    const app = setup({ tower });
+    await app.ready();
+    app.step(20000);
+    assert.equal(crowState(app).perch, undefined);
+    tower.rect.top = 200;
+    app.step(100);
+    app.step(1300);
+    assert.equal(crowState(app).perch.towerId, 'step-a');
+    flyUntilLanded(app);
+});
+
+test('requested tower landing ignores stale cursor, tracks camera and scroll, and leaves lost anchors', async () => {
+    const tower = towerFixture();
+    const app = setup({ tower, remote: true });
+    await app.ready();
+    app.window.dispatchEvent({ type: 'mousemove', clientX: 450, clientY: 500 });
+    app.window.dispatchEvent({ type: 'parzi:galata-perch-request', detail: { id: 'step-a' } });
+    assert.notEqual(crowState(app).ownerId, 'other');
+    flyUntilLanded(app);
+    const before = crowState(app);
+    // Camera rotation changes projection while preserving the physical anchor id.
+    tower.setPoints([{ id: 'step-a', kind: 'step', x: 0.6, y: 0.6 }]);
+    tower.rect.top -= 40;
+    app.window.dispatchEvent({ type: 'scroll' });
+    app.step(100);
+    const after = crowState(app);
+    assert.equal(after.motion, 'perched');
+    assert.equal(app.canvas.style.transform, 'scale(0.92)');
+    assert.equal(app.canvas.style.transition, 'transform 600ms ease');
+    assert.equal(after.x, before.x + 50);
+    assert.equal(after.y, before.y - 40);
+    // Both renderers use this same scaled talon anchor.
+    const footX = after.perch.direction === 'left' ? 72 - 40.5 : 40.5;
+    assert.equal(after.x + footX * 81 / 72, 500);
+    assert.equal(after.y + 67.75 * 81 / 72, 460);
+    tower.setPoints([]);
+    app.step(100);
+    assert.equal(crowState(app).motion, 'takeoff');
+    assert.equal(crowState(app).perch, null);
+    assert.equal(app.canvas.style.transform, 'scale(1)');
+});
+
+test('tower clicks and resting speech refer to the actual tower perch', async () => {
+    const tower = towerFixture();
+    const app = setup({ tower });
+    await app.ready();
+    app.step(12000); // Expire the initial greeting.
+    app.window.dispatchEvent({ type: 'parzi:galata-perch-request', detail: { id: 'step-a' } });
+    flyUntilLanded(app);
+    app.step(3200);
+    const steps = ['took the stairs. last two, anyway.', ...galataMessages.step];
+    const first = crowState(app).message;
+    assert.ok(steps.includes(first));
+    app.bot.dispatchEvent({ type: 'click', preventDefault() {}, stopPropagation() {} });
+    app.step(100);
+    const reply = crowState(app).message;
+    assert.ok(steps.includes(reply));
+    assert.notEqual(reply, first);
+    assert.equal(app.bubble.textContent, reply);
+    app.step(100);
+    app.bot.dispatchEvent({ type: 'click', preventDefault() {}, stopPropagation() {} });
+    assert.match(crowState(app).message, /turn the tower/);
+});
+
+test('invalid requests and removed or inaccessible iframe do not retain a tower perch', async () => {
+    const tower = towerFixture();
+    const app = setup({ tower });
+    await app.ready();
+    app.window.dispatchEvent({ type: 'parzi:galata-perch-request', detail: { id: 'missing' } });
+    assert.equal(crowState(app).perch, undefined);
+    app.window.dispatchEvent({ type: 'parzi:galata-perch-request', detail: { id: 'step-a' } });
+    flyUntilLanded(app);
+    Object.defineProperty(tower, 'contentWindow', { get() { throw Error('cross origin'); } });
+    app.step(100);
+    assert.equal(crowState(app).perch, null);
+});
+
+test('autonomous tower visits cover physical kinds instead of repeating one ledge', async () => {
+    const tower = towerFixture();
+    tower.setPoints([
+        { id: 'finial', kind: 'finial', x: 0.5, y: 0.2 },
+        { id: 'sill', kind: 'sill', x: 0.4, y: 0.5 },
+        { id: 'step', kind: 'step', x: 0.5, y: 0.8 }
+    ]);
+    const app = setup({ tower });
+    await app.ready();
+    app.step(100);
+    const seen = new Set();
+    for (let i = 0; i < 3; i++) {
+        const state = crowState(app);
+        app.storage.set('wanderBotState', JSON.stringify({ ...state, perch: null, motion: 'flight', nextPerchAt: 1 }));
+        app.step(100);
+        flyUntilLanded(app);
+        seen.add(crowState(app).perch.kind);
+    }
+    assert.equal(seen.size, 3);
+});
+
+for (const mobile of [false, true]) {
+    test(`left-facing tower contact uses the renderer foot origin, mobile=${mobile}`, async () => {
+        const tower = towerFixture();
+        if (mobile) Object.assign(tower.rect, { left: 0, width: 350, right: 350 });
+        const app = setup({ tower, mobile, reduced: true });
+        await app.ready();
+        const state = crowState(app);
+        app.storage.set('wanderBotState', JSON.stringify({ ...state, x: 800 }));
+        app.window.dispatchEvent({ type: 'parzi:galata-perch-request', detail: { id: 'step-a' } });
+        flyUntilLanded(app);
+        const landed = crowState(app);
+        const scale = (mobile ? 72 : 81) / 72;
+        assert.equal(landed.perch.direction, 'left');
+        assert.equal(app.canvas.style.transformOrigin, '43.75% 94.09722222222221%');
+        assert.equal(app.canvas.style.transform, 'scale(0.92)');
+        assert.equal(app.canvas.style.transition, 'none');
+        assert.equal(landed.x + (72 - 40.5) * scale, tower.rect.left + tower.rect.width / 2);
+        assert.equal(landed.y + 67.75 * scale, tower.rect.top + tower.rect.height * 0.6);
+    });
+}

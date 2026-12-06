@@ -97,6 +97,7 @@ const weatherModule = (function () {
         const temp = Math.round(data.main.temp);
         const windSpeed = Math.round(data.wind.speed);
         timeCardElement.dataset.weatherPeriod = String(data.weather[0].icon || '').endsWith('n') ? 'night' : 'day';
+        timeCardElement.dataset.windSpeed = String(windSpeed);
         const period = timeCardElement.dataset.weatherPeriod === 'night' ? 'aksam' : 'sabah';
         document.getElementById('weather-portrait').setAttribute('href',
             `images/hava/${portraitCondition(data)}-${period}.webp`);

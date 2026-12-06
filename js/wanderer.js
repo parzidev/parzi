@@ -3,6 +3,7 @@
     let messages = [];
     let transitionMessages = [];
     let perchMessages = [];
+    const galataMessages = new Map();
     let eventMessages = {};
     const crowMessages = new Set();
     // One local speaker owns the bubble, including the shared bird's idle lines.
@@ -211,6 +212,17 @@
     let mouseX = -9999;
     let mouseY = -9999;
     let lastWriteAt = 0;
+    let towerSurfaces = [];
+    let towerWasVisible = false;
+    let towerArrivalPending = false;
+    const towerVisits = new Map();
+    const towerKinds = new Map();
+    let lastTowerId = '';
+    let towerProjectionCache = null;
+    const towerLines = {
+        finial: 'towerFinial', eave: 'towerEave', railing: 'towerRailing',
+        sill: 'towerSill', ledge: 'towerLedge', step: 'towerStep', terrace: 'towerTerrace'
+    };
 
     let viewportWidth = window.innerWidth;
     let hiddenAt = 0;
@@ -283,12 +295,19 @@
     function updateOwnerState(now) {
         const time = Date.now();
         state.motion ||= 'flight';
+        towerSurfaces = getTowerSurfaces();
+        const towerVisible = towerSurfaces.length > 0;
+        if (towerVisible && !towerWasVisible) {
+            towerArrivalPending = true;
+            state.nextPerchAt = Math.min(state.nextPerchAt || Infinity, time + 1200);
+        }
+        towerWasVisible = towerVisible;
         state.nextPerchAt ||= time + randomBetween(2500, 4500);
         const mouseDistance = distance(state.x + crowSize / 2, state.y + crowSize / 2, mouseX, mouseY);
 
         if (state.perch) {
             const point = getPerchPoint(state.perch);
-            if (!point || (mouseDistance < 110 && state.motion !== 'perched')) {
+            if (!point || (mouseDistance < 110 && state.motion !== 'perched' && !state.perch.towerId)) {
                 takeOff();
             } else {
                 state.targetX = point.x;
@@ -300,8 +319,10 @@
                     if (!state.perch.spoke && time - state.motionAt >= 3000 && time < state.perchUntil
                         && !document.hidden && !activeSpeech && !speechQueue.length
                         && time >= speechReadyAt && time >= state.messageUntil && perchMessages.length) {
-                        const pool = state.perch.selector === '.visitor-heading' && eventMessages.windowPerch
-                            ? [...perchMessages, eventMessages.windowPerch] : perchMessages;
+                        const towerPool = state.perch.towerId && galataMessages.get(state.perch.kind);
+                        const pool = towerPool?.length ? towerPool
+                            : state.perch.selector === '.visitor-heading' && eventMessages.windowPerch
+                                ? [...perchMessages, eventMessages.windowPerch] : perchMessages;
                         const choices = pool.filter(line => !recentSpeech.has(line) || time - recentSpeech.get(line) > 45000);
                         const text = getRandomMessage(choices);
                         if (text) {
@@ -327,7 +348,7 @@
         }
 
         const frames = Math.max(0, Math.min(100, time - state.updatedAt)) * 0.06;
-        if (mouseDistance < 120) {
+        if (mouseDistance < 120 && !state.perch?.towerId) {
             state.targetX += (state.x - mouseX) * 0.025 * frames;
             state.targetY += (state.y - mouseY) * 0.025 * frames;
             clampTarget();
@@ -343,7 +364,12 @@
             state.y = state.targetY;
             state.motion = 'landing';
             state.motionAt = time;
-            state.perchUntil = time + randomBetween(4500, 8500);
+            state.perchUntil = time + (state.perch.towerId ? randomBetween(9000, 14000) : randomBetween(4500, 8500));
+            if (state.perch.towerId) {
+                towerVisits.set(state.perch.towerId, time);
+                towerKinds.set(state.perch.kind, time);
+                lastTowerId = state.perch.towerId;
+            }
         }
 
         const nextWindowId = getContainingWindowId(state.x, state.y);
@@ -382,6 +408,54 @@
         }
     }
 
+    // Only the child renderer decides which physical surfaces face the camera.
+    function getTowerSurfaces() {
+        const frame = document.querySelector?.('.galata-preview iframe');
+        if (!frame || document.hidden) return [];
+        const rect = frame.getBoundingClientRect();
+        if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= window.innerHeight
+            || rect.right <= 0 || rect.left >= window.innerWidth) return [];
+        const style = getComputedStyle(frame);
+        if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return [];
+        try {
+            const points = frame.contentWindow?.galataPerches?.getVisible();
+            if (!Array.isArray(points)) return [];
+            const win = getCurrentWindowShape();
+            const key = [rect.left, rect.top, rect.width, rect.height, win.x, win.y,
+                window.innerWidth, window.innerHeight, crowSize].join(':');
+            if (towerProjectionCache?.raw === points && towerProjectionCache.key === key) return towerProjectionCache.surfaces;
+            const surfaces = points.filter(point => typeof point.id === 'string' && towerLines[point.kind]
+                && Number.isFinite(point.x) && Number.isFinite(point.y)
+                && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1)
+                .map(point => ({ ...point,
+                    x: win.x + rect.left + point.x * rect.width,
+                    y: win.y + rect.top + point.y * rect.height }))
+                .filter(point => point.x - win.x >= crowSize / 2
+                    && point.x - win.x <= window.innerWidth - crowSize / 2
+                    && point.y - win.y >= PERCH_FOOT_Y * crowSize / BOT_SIZE + 4
+                    && point.y - win.y <= window.innerHeight - 8);
+            towerProjectionCache = { raw: points, key, surfaces };
+            return surfaces;
+        } catch { return []; }
+    }
+
+    function towerCandidate(surface) {
+        const direction = surface.x > state.x + crowSize / 2 ? 'right' : 'left';
+        const perch = { windowId: instanceId, towerId: surface.id, kind: surface.kind, direction };
+        return { perch, point: getPerchPoint(perch) };
+    }
+
+    function approachPerch(candidate) {
+        if (!candidate?.point) return;
+        state.perch = candidate.perch;
+        state.motion = 'approach';
+        state.motionAt = Date.now();
+        state.targetX = candidate.point.x;
+        state.targetY = candidate.point.y;
+        state.lastTargetAt = performance.now();
+        if (state.perch.towerId) towerArrivalPending = false;
+    }
+
     function choosePerch() {
         const candidates = [];
         const win = getCurrentWindowShape();
@@ -398,17 +472,31 @@
             });
         });
         state.nextPerchAt = Date.now() + randomBetween(8000, 14000);
-        if (!candidates.length) return;
-        const candidate = candidates[Math.floor(Math.random() * candidates.length)];
-        state.perch = candidate.perch;
-        state.motion = 'approach';
-        state.targetX = candidate.point.x;
-        state.targetY = candidate.point.y;
-        state.lastTargetAt = performance.now();
+        // Sample kinds before points so the many windows cannot crowd out the roof or steps.
+        const available = towerSurfaces.filter(point => point.id !== lastTowerId
+            && Date.now() - (towerVisits.get(point.id) || 0) > 35000);
+        if (available.length && (towerArrivalPending || !candidates.length || Math.random() < 0.75)) {
+            const kinds = [...new Set(available.map(point => point.kind))];
+            const oldest = Math.min(...kinds.map(kind => towerKinds.get(kind) || 0));
+            const freshKinds = kinds.filter(kind => (towerKinds.get(kind) || 0) === oldest);
+            const kind = freshKinds[Math.floor(Math.random() * freshKinds.length)];
+            const surfaces = available.filter(point => point.kind === kind);
+            approachPerch(towerCandidate(surfaces[Math.floor(Math.random() * surfaces.length)]));
+        } else if (candidates.length) {
+            approachPerch(candidates[Math.floor(Math.random() * candidates.length)]);
+        }
     }
 
     function getPerchPoint(perch) {
-        if (perch.windowId !== instanceId || !perchSelectors.includes(perch.selector)) return null;
+        if (perch.windowId !== instanceId) return null;
+        if (perch.towerId) {
+            const surface = towerSurfaces.find(point => point.id === perch.towerId);
+            if (!surface) return null;
+            const scale = crowSize / BOT_SIZE;
+            const footX = perch.direction === 'left' ? BOT_SIZE - PERCH_FOOT_X : PERCH_FOOT_X;
+            return { x: surface.x - footX * scale, y: surface.y - PERCH_FOOT_Y * scale };
+        }
+        if (!perchSelectors.includes(perch.selector)) return null;
         const element = document.querySelectorAll(perch.selector)[perch.index];
         if (!element) return null;
         const surface = getTextPerchSurface(element);
@@ -625,12 +713,20 @@
         }
         updateSpeech(time);
         // A local observation stays readable when the shared bird visits another window.
-        const anchor = activeSpeech?.anchor?.getBoundingClientRect();
-        const local = activeSpeech && activeSpeech.kind !== 'ambient';
+        const onTower = state.perch?.towerId && state.perch.windowId === instanceId;
+        const anchor = !onTower && activeSpeech?.anchor?.getBoundingClientRect();
+        const local = !onTower && activeSpeech && activeSpeech.kind !== 'ambient';
         const localX = anchor ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, anchor.left + anchor.width / 2 - crowSize / 2)) : local ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, state.x - win.x)) : state.x - win.x;
         const localY = anchor ? Math.max(Math.min(150, window.innerHeight - crowSize - 16), Math.min(window.innerHeight - crowSize - 16, anchor.bottom + 12)) : local ? Math.max(Math.min(160, window.innerHeight / 2), Math.min(window.innerHeight - crowSize - 16, state.y - win.y)) : state.y - win.y;
         const isVisible = localX > -crowSize && localY > -crowSize && localX < window.innerWidth && localY < window.innerHeight;
         bot.dataset.direction = state.direction || state.perch?.direction || bot.dataset.direction;
+        // Scale only the painted bird around its talons; keep the button's touch area.
+        const towerScale = onTower ? 0.92 : 1;
+        const footX = bot.dataset.direction === 'left' ? BOT_SIZE - PERCH_FOOT_X : PERCH_FOOT_X;
+        canvas.style.transformOrigin = `${footX / BOT_SIZE * 100}% ${PERCH_FOOT_Y / BOT_SIZE * 100}%`;
+        canvas.style.transition = reducedMotion.matches ? 'none' : 'transform 600ms ease';
+        canvas.style.transform = `scale(${towerScale})`;
+
         const facing = state.turn && window.RavenRenderer && !reducedMotion.matches
             ? RavenRenderer.sampleTurn(state.turn, Date.now()).facing
             : Number(bot.dataset.direction === 'left');
@@ -670,6 +766,12 @@
             messages = data.messages.filter(isMessage);
             transitionMessages = data.transitionMessages.filter(isMessage);
             eventMessages = Object.fromEntries(Object.entries(data.events || {}).filter(([, value]) => isMessage(value)));
+            for (const [kind, key] of Object.entries(towerLines)) {
+                const variants = data.galataMessages?.[kind];
+                const lines = [eventMessages[key], ...(Array.isArray(variants) ? variants : [])].filter(isMessage);
+                galataMessages.set(kind, lines);
+                for (const line of lines) crowMessages.add(line);
+            }
             perchMessages = Array.isArray(data.perchMessages) ? data.perchMessages.filter(isMessage) : [];
             for (const message of [...messages, ...perchMessages, ...transitionMessages, ...Object.values(eventMessages)]) crowMessages.add(message);
             if (state && messages.length && !crowMessages.has(state.message)) {
@@ -862,6 +964,7 @@
 
     window.addEventListener('scroll', () => {
         if (state?.ownerId !== instanceId || state.perch?.windowId !== instanceId || !['landing', 'approach'].includes(state.motion)) return;
+        if (state.perch.towerId) return;
         const point = getPerchPoint(state.perch);
         if (point && distance(point.x, point.y, state.targetX, state.targetY) < 12) return;
         tryEvent('landingInterrupted');
@@ -905,6 +1008,26 @@
         }
     });
 
+    window.addEventListener('parzi:galata-perch-request', event => {
+        if (!initialized || document.hidden) return;
+        towerSurfaces = getTowerSurfaces();
+        const surface = towerSurfaces.find(point => point.id === event.detail?.id);
+        if (!surface) return;
+        state = readState() || state;
+        // A deliberate local tap may call the shared bird back from another tab.
+        state.ownerId = instanceId;
+        state.windowId = instanceId;
+        state.updatedAt = Date.now();
+        if (state.perch?.towerId === surface.id && ['landing', 'perched'].includes(state.motion)) {
+            const line = eventMessages.towerAgain;
+            if (line) showMessage(line);
+            state.perchUntil = Math.max(state.perchUntil, state.messageUntil);
+        } else {
+            approachPerch(towerCandidate(surface));
+        }
+        writeState(state);
+    });
+
     bot.addEventListener('click', event => {
         event.preventDefault();
         event.stopPropagation();
@@ -912,7 +1035,16 @@
         const now = Date.now();
         const repeat = now - state?.lastClickAt;
         let message;
-        if (state?.motion === 'perched' && eventMessages.restClick) {
+        if (state?.perch?.towerId && state.motion === 'perched') {
+            const pool = galataMessages.get(state.perch.kind) || [];
+            const fresh = pool.filter(line => line !== state.message && !recentSpeech.has(line));
+            message = state.lastClickAt >= state.motionAt ? eventMessages.towerAgain
+                : getRandomMessage(fresh) || eventMessages.towerClick;
+            // A direct poke can interrupt idle chatter, while visitor and social speech keep priority.
+            const item = enqueueSpeech({ text: message, kind: 'tower', priority: 2,
+                stillRelevant: () => state.perch?.towerId && state.motion === 'perched' });
+            if (item && (!activeSpeech || activeSpeech.kind === 'ambient')) startSpeech(item, now);
+        } else if (state?.motion === 'perched' && eventMessages.restClick) {
             message = state.lastClickAt >= state.motionAt
                 ? eventMessages.restAgain
                 : getRandomMessage([eventMessages.restClick, eventMessages.restDecision]);

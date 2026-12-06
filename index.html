@@ -32,7 +32,7 @@
     <script src="js/theme.js?v=48094b9aa7"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="css/style.css?v=20261206-petal-placement">
+    <link rel="stylesheet" href="css/style.css?v=20261207-education-list">
 
 </head>
 
@@ -80,6 +80,35 @@
                         <div><dt>Focus</dt><dd>Backend · APIs · Web scraping · Data analysis · ML</dd></div>
                     </dl>
                 </article>
+
+                <section class="profile-education" aria-labelledby="education-heading">
+                    <h2 id="education-heading">Education</h2>
+                    <ul class="university-list">
+                        <li>
+                            <strong>Kastamonu University</strong>
+                            <span class="program">Computer Programming</span>
+                            <span class="year">2020</span>
+                        </li>
+                        <li>
+                            <strong>İstinye University</strong>
+                            <span class="program">Software Engineering</span>
+                            <span class="year">2024</span>
+                        </li>
+                        <li>
+                            <strong>Anadolu University</strong>
+                            <span class="program">Management Information System</span>
+                            <span class="year">xd</span>
+                        </li>
+                    </ul>
+                    <div class="education-extra">
+                        <h3>High school &amp; courses</h3>
+                        <ul>
+                            <li><strong>Burhaniye Anadolu Lisesi</strong> · 2017</li>
+                            <li><strong>Speed reading</strong> · 1200 WPM</li>
+                            <li><strong>Touch typing</strong> · EN 127 WPM / TR 132 WPM</li>
+                        </ul>
+                    </div>
+                </section>
 
                 <aside class="visitor-section" aria-labelledby="visitor-heading">
                     <h2 id="visitor-heading" class="visitor-heading">you</h2>
@@ -135,6 +164,14 @@
                     </div>
                 </section>
 
+                <section class="sleep-section" aria-labelledby="sleep-heading">
+                    <h2 id="sleep-heading" class="section-label">Sleep</h2>
+                    <div class="sleep-content">
+                        <span id="sleep-status" class="loading-value loading-value--long">Loading...</span>
+                        <div id="sleep-details"></div>
+                    </div>
+                </section>
+
                 <section class="fitbit-card" aria-labelledby="steps-heading">
                     <h2 id="steps-heading" class="sr-only">Today's steps</h2>
                     <div class="step-progress" aria-label="Daily step progress">
@@ -151,65 +188,43 @@
                 </section>
             </div>
 
-            <section class="sleep-section" aria-labelledby="sleep-heading">
-                <h2 id="sleep-heading" class="section-label">Sleep</h2>
-                <div class="sleep-content">
-                    <span id="sleep-status" class="loading-value loading-value--long">Loading...</span>
-                    <div id="sleep-details"></div>
-                </div>
-            </section>
 
-            <section class="github-card" aria-labelledby="github-heading">
-                <div class="github-calendar-head">
-                    <h2 id="github-heading" class="section-label"><a href="https://github.com/parzidev" target="_blank" rel="noopener noreferrer">GitHub / parzidev</a></h2>
-                    <p id="github-activity-range">—</p>
-                </div>
-                <div class="calendar" id="github-calendar"><p class="github-calendar-message">Loading activity…</p></div>
-                <div class="github-stats">
-                    <p><span id="github-total-contributions">—</span> <span id="github-stat-label">contributions</span></p>
-                    <p><span id="stars-count">—</span> stars</p>
-                    <p id="github-best-day">Loading activity…</p>
-                    <p id="github-last-commit"></p>
-                </div>
-            </section>
 
-            <div class="details-section">
-                <section class="education-content" aria-labelledby="education-heading">
-                    <h2 id="education-heading" class="section-label">Education</h2>
-                    <dl class="education-records">
-                        <div>
-                            <dt>University</dt>
-                            <dd><ul>
-                                <li class="education-entry"><p class="education-entry-head"><span class="education-name">Kastamonu University</span><span class="education-year">2020</span></p><p class="education-description">Computer Programming</p></li>
-                                <li class="education-entry"><p class="education-entry-head"><span class="education-name">İstinye University</span><span class="education-year">2024</span></p><p class="education-description">Software Engineering</p></li>
-                                <li class="education-entry"><p class="education-entry-head"><span class="education-name">Anadolu University</span><span class="education-year">xd</span></p><p class="education-description">Management Information System</p></li>
-                            </ul></dd>
+            <div class="activity-composition" id="galata">
+                <div class="activity-data">
+                    <section class="server-card" aria-labelledby="server-heading">
+                        <div class="server-header">
+                            <h2 id="server-heading" class="section-label">Server</h2>
+                            <span id="server-status-dot" class="server-status">Loading</span>
                         </div>
-                        <div><dt>High School</dt><dd><p class="education-entry-head"><span class="education-name">Burhaniye Anadolu Lisesi</span><span class="education-year">2017</span></p></dd></div>
-                        <div>
-                            <dt>Courses</dt>
-                            <dd><ul>
-                                <li class="education-entry"><p class="education-name">Speed reading</p><p class="education-description">1200 WPM</p></li>
-                                <li class="education-entry"><p class="education-name">Touch typing</p><p class="education-description">EN 127 WPM / TR 132 WPM</p></li>
-                            </ul></dd>
-                        </div>
-                    </dl>
-                </section>
+                        <dl class="server-body">
+                            <div class="server-stat"><dt class="server-stat-label">CPU</dt><dd class="server-bar-bg" aria-hidden="true"><div class="server-bar" id="server-cpu-bar"></div></dd><dd class="server-stat-value loading-value loading-value--short" id="server-cpu">-</dd></div>
+                            <div class="server-stat"><dt class="server-stat-label">RAM</dt><dd class="server-bar-bg" aria-hidden="true"><div class="server-bar" id="server-ram-bar"></div></dd><dd class="server-stat-value loading-value loading-value--long" id="server-ram">-</dd></div>
+                            <div class="server-stat"><dt class="server-stat-label">Disk</dt><dd class="server-bar-bg" aria-hidden="true"><div class="server-bar" id="server-disk-bar"></div></dd><dd class="server-stat-value loading-value loading-value--long" id="server-disk">-</dd></div>
+                            <div class="server-stat server-stat--plain"><dt class="server-stat-label">Uptime</dt><dd class="server-stat-value loading-value loading-value--medium" id="server-uptime">-</dd></div>
+                            <div class="server-stat server-stat--plain"><dt class="server-stat-label">Network</dt><dd class="server-stat-value loading-value loading-value--long" id="server-network">-</dd></div>
+                        </dl>
+                    </section>
 
-                <section class="server-card" aria-labelledby="server-heading">
-                    <div class="server-header">
-                        <h2 id="server-heading" class="section-label">Server</h2>
-                        <span id="server-status-dot" class="server-status">Loading</span>
-                    </div>
-                    <dl class="server-body">
-                        <div class="server-stat"><dt class="server-stat-label">CPU</dt><dd class="server-bar-bg" aria-hidden="true"><div class="server-bar" id="server-cpu-bar"></div></dd><dd class="server-stat-value loading-value loading-value--short" id="server-cpu">-</dd></div>
-                        <div class="server-stat"><dt class="server-stat-label">RAM</dt><dd class="server-bar-bg" aria-hidden="true"><div class="server-bar" id="server-ram-bar"></div></dd><dd class="server-stat-value loading-value loading-value--long" id="server-ram">-</dd></div>
-                        <div class="server-stat"><dt class="server-stat-label">Disk</dt><dd class="server-bar-bg" aria-hidden="true"><div class="server-bar" id="server-disk-bar"></div></dd><dd class="server-stat-value loading-value loading-value--long" id="server-disk">-</dd></div>
-                        <div class="server-stat server-stat--plain"><dt class="server-stat-label">Uptime</dt><dd class="server-stat-value loading-value loading-value--medium" id="server-uptime">-</dd></div>
-                        <div class="server-stat server-stat--plain"><dt class="server-stat-label">Network</dt><dd class="server-stat-value loading-value loading-value--long" id="server-network">-</dd></div>
-                    </dl>
-                </section>
+                    <section class="github-card" aria-labelledby="github-heading">
+                        <div class="github-calendar-head">
+                            <h2 id="github-heading" class="section-label"><a href="https://github.com/parzidev" target="_blank" rel="noopener noreferrer">GitHub / parzidev</a></h2>
+                            <p id="github-activity-range">—</p>
+                        </div>
+                        <div class="calendar" id="github-calendar"><p class="github-calendar-message">Loading activity…</p></div>
+                        <div class="github-stats">
+                            <p><span id="github-total-contributions">—</span> <span id="github-stat-label">contributions</span></p>
+                            <p><span id="stars-count">—</span> stars</p>
+                            <p id="github-best-day">Loading activity…</p>
+                            <p id="github-last-commit"></p>
+                        </div>
+                    </section>
+                </div>
+                <div class="galata-preview">
+                    <iframe src="galata.html?edge&amp;v=8" title="Galata Kulesi" loading="lazy"></iframe>
+                </div>
             </div>
+
         </main>
     </div>
     <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=parzi"></script>
@@ -266,18 +281,18 @@
 
     <script src="js/age.js"></script>
     <script src="js/time.js"></script>
-    <script src="js/weather.js?v=20261204-crow-weather"></script>
+    <script src="js/weather.js?v=20261207-galata-wind"></script>
     <script src="js/spotify.js?v=e9ea47d199"></script>
     <script src="js/fitbit.js?v=20261025-ui"></script>
     <script src="js/server.js?v=20261025-ui"></script>
-    <script src="js/github.js?v=20261025-ui"></script>
+    <script src="js/github.js?v=20261207-chart"></script>
     <script src="js/visitor.js?v=20261204-perch"></script>
     <script src="js/blocksehir.js"></script>
     <script src="js/ip.js"></script>
     <script src="js/main.js?v=20261206-petal-placement"></script>
-    <script src="js/zzz.js?v=4babe7c6f7"></script>
+    <script src="js/zzz.js?v=20261207-sleep"></script>
     <script src="js/raven-renderer.js?v=da5c2003a5"></script>
-    <script src="js/wanderer.js?v=20261206-portrait-petal"></script>
+    <script src="js/wanderer.js?v=20261207-galata-lines"></script>
     <script src="js/crow-observations.js?v=20261204-perch"></script>
     <script src="js/social-crow.js?v=20261204-perch"></script>
     <script src="js/visitor-memory.js?v=20261204-social"></script>

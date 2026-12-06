@@ -23,6 +23,40 @@
     "funny how well i remember that bridge for someone who never looked back.",
     "wrote a whole letter about the weather. nearly put her name in it."
   ],
+  "galataMessages": {
+    "finial": [
+      "can see the maiden's tower from here. forgot what i came up to say.",
+      "heard the karaköy ferry through the fog. waved at the wrong boat."
+    ],
+    "eave": [
+      "under this eave the rain always sounds nearly over.",
+      "a gull took my side of the roof. didn't know i had a side until today."
+    ],
+    "railing": [
+      "still leave you room on the rail. could use the elbow space, actually.",
+      "six people took the same photo of the bosphorus. i'm in all six."
+    ],
+    "sill": [
+      "someone tapped a spoon against a tea glass. i tapped back.",
+      "thought i had company on the sill. same chip in the beak."
+    ],
+    "ledge": [
+      "dropped my last bit of simit over karaköy. watched it all the way down.",
+      "this stone stays warm a little longer. i know exactly how much longer."
+    ],
+    "step": [
+      "sesame on the third step. i'll do the rest of istanbul tomorrow.",
+      "waited on the steps till the queue was gone. could've flown up hours ago."
+    ],
+    "terrace": [
+      "my feet reached for the old roof again. hope nobody saw.",
+      "could hear the ferry from the terrace after i lost sight of it.",
+      "she said she wouldn't come if it rained. i came even without a roof.",
+      "turns out carmo doesn't have a roof either. lisbon's never felt this close.",
+      "i was going to rent the attic. for now i'm on the top step.",
+      "the terrace was empty. i sat on the step anyway. could hear a spoon clinking against a tea glass downstairs."
+    ]
+  },
   "transitionMessages": [
     "i was right in the other window.",
     "thought i could read it from here. wrong kind of tower."
@@ -42,6 +76,15 @@
     "restClick": "thought about flying. it's nice here.",
     "restDecision": "i'm doing nothing. that was the decision.",
     "restAgain": "no, i didn't drift off. i'm sitting here.",
-    "windowPerch": "i like this window. nobody asks me to be good company."
+    "windowPerch": "i like this window. nobody asks me to be good company.",
+    "towerFinial": "galata. came all this way for the pointy bit.",
+    "towerEave": "roof's dry underneath. checked it myself.",
+    "towerRailing": "everyone comes up here for the view. i'm using the railing.",
+    "towerSill": "another window. still nobody putting the kettle on.",
+    "towerLedge": "this ledge has been here longer than my plans.",
+    "towerStep": "took the stairs. last two, anyway.",
+    "towerTerrace": "whole terrace. chose this bit.",
+    "towerClick": "yes, galata. found somewhere to sit.",
+    "towerAgain": "you can turn the tower. i'm keeping this spot."
   }
 }

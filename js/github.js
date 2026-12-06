@@ -85,6 +85,11 @@ const githubModule = (function () {
         const calendarContainer = document.getElementById('github-calendar');
         if (!calendarContainer) return;
 
+        const tooltipLine = document.createElement('div');
+        tooltipLine.className = 'calendar-tooltip';
+        tooltipLine.setAttribute('aria-hidden', 'true');
+        const scroll = document.createElement('div');
+        scroll.className = 'calendar-scroll';
         const calendar = document.createElement('div');
         calendar.className = 'static-calendar';
         const maxCount = Math.max(1, ...months.map(month => Number(month.count) || 0));
@@ -108,6 +113,10 @@ const githubModule = (function () {
                 monthElement.setAttribute('role', 'img');
                 monthElement.setAttribute('aria-label', tooltip);
                 monthElement.tabIndex = 0;
+                monthElement.addEventListener('mouseenter', () => { tooltipLine.textContent = tooltip; });
+                monthElement.addEventListener('mouseleave', () => { tooltipLine.textContent = document.activeElement === monthElement ? tooltip : ''; });
+                monthElement.addEventListener('focus', () => { tooltipLine.textContent = tooltip; });
+                monthElement.addEventListener('blur', () => { tooltipLine.textContent = ''; });
                 monthElement.style.setProperty('--month-height', `${contributionCount / maxCount * 100}%`);
 
                 count.className = 'month-count';
@@ -123,7 +132,8 @@ const githubModule = (function () {
             calendar.appendChild(row);
         }
 
-        calendarContainer.replaceChildren(calendar);
+        scroll.append(calendar);
+        calendarContainer.replaceChildren(tooltipLine, scroll);
     }
 
     function updateRange(months) {

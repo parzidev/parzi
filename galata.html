@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e9e6df">
+  <title>Galata Kulesi</title>
+  <script defer src="boxinbox/three.r124.min.js"></script>
+  <script defer src="js/galata-surfaces.js"></script>
+  <script defer src="js/galata-model.js?v=20261207-lights"></script>
+  <script defer src="js/galata-viewer.js?v=20261207-wind"></script>
+  <script>
+    if (window.self === window.top) {
+      const logger = document.createElement('script');
+      logger.defer = true;
+      logger.src = 'https://log.parzi.dev/__parzi/auto.js?ref=galata';
+      document.head.appendChild(logger);
+    }
+    if (window.self !== window.top && new URLSearchParams(location.search).has('edge')) {
+      document.documentElement.classList.add('edge');
+      const portfolio = window.frameElement?.ownerDocument.documentElement;
+      if (portfolio) {
+        const matchBackground = () => {
+          document.documentElement.style.setProperty('--edge-background', getComputedStyle(portfolio).getPropertyValue('--page-bg'));
+        };
+        matchBackground();
+        new MutationObserver(matchBackground).observe(portfolio, { attributes: true, attributeFilter: ['data-theme'] });
+      }
+    }
+  </script>
+  <style>
+    :root { color-scheme: light; font-family: Georgia, 'Times New Roman', serif; background: #e9e6df; color: #393832; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; min-height: 100svh; overflow: hidden; }
+    main { position: relative; width: 100%; height: 100vh; height: 100svh; overflow: hidden; background: #e9e6df; }
+    .scene { position: absolute; inset: 0; }
+    .scene canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    .scene canvas:active { cursor: grabbing; }
+    .scene canvas:focus-visible { outline: 2px solid #716b5e; outline-offset: -5px; }
+    header { position: absolute; z-index: 1; top: clamp(26px, 5.5vw, 76px); left: clamp(24px, 6vw, 86px); pointer-events: none; }
+    h1 { margin: 0; font-size: clamp(32px, 4.2vw, 61px); font-weight: 400; letter-spacing: -.045em; line-height: 1; }
+    .controls { position: absolute; z-index: 1; left: clamp(24px, 6vw, 86px); bottom: clamp(30px, 6vw, 76px); }
+    .choices { display: flex; gap: 25px; }
+    button { appearance: none; padding: 5px 0 8px; border: 0; border-bottom: 1px solid transparent; background: transparent; color: #69655d; font: 400 15px/1.2 Arial, sans-serif; cursor: pointer; }
+    button[aria-pressed="true"] { color: #393832; border-color: #686359; }
+    button:focus-visible { outline: 2px solid #716b5e; outline-offset: 5px; }
+    .period { height: 18px; margin: 13px 0 0; color: #69655d; font: 12px/18px Arial, sans-serif; letter-spacing: .04em; }
+    .clock { position: absolute; right: clamp(24px, 6vw, 86px); bottom: clamp(30px, 6vw, 76px); width: clamp(150px, 25vw, 220px); font: 14px/1.2 Arial, sans-serif; }
+    .clock-row { display: flex; gap: 8px; align-items: baseline; }
+    .clock output { font-variant-numeric: tabular-nums; }
+    .clock button { margin-left: auto; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+    .clock button:disabled { cursor: default; text-decoration: none; }
+    .clock input { display: block; width: 100%; height: 24px; margin: 0; accent-color: #76644d; cursor: pointer; }
+    .clock input:focus-visible { outline: 2px solid #716b5e; outline-offset: 3px; }
+    .error { position: absolute; left: 50%; top: 50%; width: min(80%, 340px); transform: translate(-50%, -50%); text-align: center; font: 16px/1.5 Arial, sans-serif; color: #686359; }
+    .edge, .edge body, .edge main { height: 100%; min-height: 0; background: var(--edge-background, transparent); color-scheme: normal; }
+    .edge header, .edge .controls, .edge .clock { display: none; }
+    .edge .scene canvas { touch-action: pan-y pinch-zoom; }
+    .edge .scene canvas:focus-visible { outline: none; }
+    .edge .scene:has(canvas:focus-visible)::after { content: ''; position: absolute; bottom: 3px; left: 50%; width: 28px; height: 2px; transform: translateX(-50%); background: #888; pointer-events: none; }
+    .edge .error { width: 100%; font: 12px/1.4 Arial, sans-serif; color: #857b6b; }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) {
+      header { top: 30px; left: 25px; }
+      h1 { font-size: 38px; }
+      .controls { left: 25px; bottom: 30px; }
+      .clock { right: 20px; bottom: 30px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <div class="scene" id="scene"></div>
+  <header><h1>Galata Kulesi</h1></header>
+  <div class="controls" role="group" aria-label="Kule görünümü">
+    <div class="choices">
+      <button type="button" data-roof="roof" aria-pressed="true">Çatılı</button>
+      <button type="button" data-roof="terrace" aria-pressed="false">Teraslı</button>
+    </div>
+    <p class="period" aria-live="polite"></p>
+  </div>
+  <div class="clock">
+    <div class="clock-row">
+      <label for="scene-time">Saat</label>
+      <output for="scene-time" id="time-display" aria-live="off"></output>
+      <button type="button" id="live-time" aria-label="İstanbul saatine dön" disabled>Şimdi</button>
+    </div>
+    <input type="range" id="scene-time" min="0" max="1439" step="1" disabled>
+  </div>
+  <p class="error" id="error" role="status" hidden>Üç boyutlu görünüm bu tarayıcıda açılamadı.</p>
+</main>
+</body>
+</html>
