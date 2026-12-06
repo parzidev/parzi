@@ -1,6 +1,6 @@
 (() => {
     const portrait = document.getElementById('portrait-flip');
-    const [flower, petal] = portrait.querySelectorAll('canvas');
+    const [flower, petal] = portrait.closest('.profile-image').querySelectorAll('canvas');
     let drawn = false;
 
     function drawLily() {
@@ -79,7 +79,7 @@
         if (open) portrait.dispatchEvent(new Event('parzi:lily-open', { bubbles: true }));
     }
 
-    portrait.disabled = false;
+    portrait.hidden = false;
     portrait.addEventListener('click', () => setBack(portrait.getAttribute('aria-pressed') === 'false'));
     portrait.addEventListener('keydown', event => {
         if (event.key === 'Escape') setBack(false);
