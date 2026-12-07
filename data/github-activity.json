@@ -2,22 +2,15 @@
   "schema_version": 1,
   "username": "parzidev",
   "source": "github-graphql",
-  "generated_at": "2026-11-30T19:22:06.832Z",
+  "generated_at": "2026-12-07T19:44:44.436Z",
   "range": {
-    "from": "2025-12-01",
-    "to": "2026-11-30"
+    "from": "2026-01-01",
+    "to": "2026-12-07"
   },
   "contributions": {
-    "total": 498,
+    "total": 525,
     "restricted": 0,
     "months": [
-      {
-        "key": "2025-12",
-        "name": "Dec",
-        "year": 2025,
-        "count": 22,
-        "level": 1
-      },
       {
         "key": "2026-01",
         "name": "Jan",
@@ -94,13 +87,20 @@
         "year": 2026,
         "count": 161,
         "level": 4
+      },
+      {
+        "key": "2026-12",
+        "name": "Dec",
+        "year": 2026,
+        "count": 49,
+        "level": 2
       }
     ],
     "best_day": {
       "date": "2026-11-06",
       "count": 36
     },
-    "last_contribution_date": "2026-11-30"
+    "last_contribution_date": "2026-12-07"
   },
   "stats": {
     "stars": 2,
@@ -108,7 +108,7 @@
     "top_language": "Python",
     "latest_repository": {
       "name": "parzi",
-      "pushed_at": "2026-11-30T17:27:51Z"
+      "pushed_at": "2026-12-07T19:40:20Z"
     }
   }
 }
