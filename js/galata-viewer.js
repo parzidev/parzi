@@ -32,16 +32,14 @@
   const error = document.getElementById('error');
   const buttons = document.querySelectorAll('[data-roof]');
   const period = document.querySelector('.period');
-  const floorControl = document.querySelector('.floor-control');
-  const floorSelect = document.getElementById('floor-select');
   const timeSlider = document.getElementById('scene-time');
   const timeDisplay = document.getElementById('time-display');
   const liveTime = document.getElementById('live-time');
-  const exhibitControl = document.getElementById('exhibit-control');
-  const exhibitSelect = document.getElementById('exhibit-select');
   const exhibitInfo = document.getElementById('exhibit-info');
   const exhibitBack = document.getElementById('exhibit-back');
   const main = document.querySelector('main');
+  const sceneTitle = document.getElementById('scene-title');
+  const sceneCaption = document.getElementById('scene-caption');
   let renderer;
   const noPerches = Object.freeze([]);
   const emptyPerches = () => noPerches;
@@ -49,7 +47,7 @@
 
   try {
     if (!window.THREE || typeof window.createGalataModel !== 'function') throw new Error('Model unavailable');
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: edge });
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = !edge;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -66,13 +64,13 @@
       canvas.setAttribute('aria-valuenow', '0');
       canvas.setAttribute('aria-valuetext', '0°');
     } else {
-      canvas.setAttribute('aria-label', 'Galata Kulesi üç boyutlu görünümü. Yön tuşlarıyla döndürün, artı ve eksi tuşlarıyla yakınlaştırın; Shift ve yukarı veya aşağı okla yüksekliği değiştirin.');
+      canvas.setAttribute('aria-label', 'Galata Kulesi üç boyutlu görünümü. Yön tuşlarıyla döndürün, artı ve eksiyle yakınlaştırın, Shift ve yön tuşlarıyla taşıyın.');
       canvas.setAttribute('role', 'img');
     }
 
     const scene = new THREE.Scene();
-    scene.background = edge ? null : new THREE.Color(0xe9e6df);
-    scene.fog = new THREE.Fog(0xe9e6df, 130, 320);
+    scene.background = null;
+    scene.fog = edge ? new THREE.Fog(0xe9e6df, 130, 320) : new THREE.Fog(0xe9e6dd, 230, 450);
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500);
     const target = new THREE.Vector3(0, edge ? 31 : 28, 0);
     const model = window.createGalataModel(() => render());
@@ -99,8 +97,8 @@
       const sun = sunDirection(minutes, clock);
       const daylight = THREE.MathUtils.smoothstep(sun.y, -.07, .26);
       const shadow = THREE.MathUtils.smoothstep(sun.y, 0, .16);
-      sky.intensity = THREE.MathUtils.lerp(cutaway ? .58 : .26, .8, daylight);
-      light.intensity = THREE.MathUtils.lerp(cutaway ? .43 : .24, .9, daylight);
+      sky.intensity = THREE.MathUtils.lerp(edge ? .26 : .66, edge ? .8 : .95, daylight);
+      light.intensity = THREE.MathUtils.lerp(edge ? .24 : .55, .9, daylight);
       light.position.set(sun.x * 145, Math.max(0, sun.y) * 145, sun.z * 145);
       if (sun.y < 0) light.position.lerp(nightLightPosition, 1 - THREE.MathUtils.smoothstep(sun.y, -.1, 0));
       light.castShadow = !edge && shadow > 0;
@@ -139,9 +137,11 @@
     let azimuth = initialAzimuth;
     let previewAngle = 0;
     let interior = null;
+    let interiorBounds = null;
     let cutaway = false;
-    let exhibits = [];
     let inspection = null;
+    let autoFrame = !edge;
+    let selectedFloorId = '';
     const exhibitRay = new THREE.Raycaster();
     const inspectionScene = new THREE.Scene();
     inspectionScene.add(sky.clone(), light.clone());
@@ -149,39 +149,41 @@
     const backdropCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
     backdropCamera.position.z = 1;
     inspectionBackdrop.add(new THREE.Mesh(new THREE.PlaneBufferGeometry(2, 2),
-      new THREE.MeshBasicMaterial({ color: 0xe9e6df, transparent: true, opacity: .62,
+      new THREE.MeshBasicMaterial({ color: 0xe9e6dd, transparent: true, opacity: .86,
         depthTest: false, depthWrite: false })));
     const originalCanvasLabel = canvas.getAttribute('aria-label');
 
-    function updateExhibitPicker() {
-      if (!exhibitSelect || !exhibitControl) return;
-      exhibitSelect.replaceChildren();
-      const placeholder = document.createElement('option');
-      placeholder.value = '';
-      placeholder.textContent = 'Eser seç';
-      exhibitSelect.appendChild(placeholder);
-      const available = cutaway ? exhibits.filter(root => !floorSelect.value || root.userData.exhibit.floorId === floorSelect.value) : [];
-      available.forEach(root => {
-        const option = document.createElement('option');
-        option.value = root.userData.exhibit.id;
-        option.textContent = root.userData.exhibit.title;
-        exhibitSelect.appendChild(option);
-      });
-      exhibitControl.hidden = available.length === 0 || Boolean(inspection);
-    }
     function frameCamera(viewCamera, viewWidth, viewHeight) {
-      const compact = !edge && width < 600;
-      viewCamera.fov = compact ? 42 : 35;
-      viewCamera.setViewOffset(viewWidth, viewHeight, width < 600 ? 0 : -viewWidth * .12, 0, viewWidth, viewHeight);
+      viewCamera.fov = !edge && viewWidth < 600 ? 42 : 35;
+      viewCamera.aspect = viewWidth / Math.max(1, viewHeight);
+      if (edge) viewCamera.setViewOffset(viewWidth, viewHeight, viewWidth < 600 ? 0 : -viewWidth * .12, 0, viewWidth, viewHeight);
+      else viewCamera.clearViewOffset();
+      viewCamera.updateProjectionMatrix();
     }
     function fitInspection() {
       if (!inspection) return;
-      const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
-      const limitingAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
-      inspection.fitDistance = inspection.radius / Math.sin(limitingAngle) * (width < 600 ? 1.2 : 1.4);
+      const half = inspection.size.clone().multiplyScalar(.5);
+      const sinAzimuth = Math.sin(azimuth), cosAzimuth = Math.cos(azimuth);
+      const sinElevation = Math.sin(elevation), cosElevation = Math.cos(elevation);
+      const halfWidth = Math.abs(cosAzimuth) * half.x + Math.abs(sinAzimuth) * half.z;
+      const halfHeight = Math.abs(sinAzimuth * sinElevation) * half.x
+        + Math.abs(cosElevation) * half.y + Math.abs(cosAzimuth * sinElevation) * half.z;
+      const halfDepth = Math.abs(sinAzimuth * cosElevation) * half.x
+        + Math.abs(sinElevation) * half.y + Math.abs(cosAzimuth * cosElevation) * half.z;
+      const verticalScale = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      inspection.fitDistance = Math.max(halfHeight / verticalScale / .66,
+        halfWidth / (verticalScale * camera.aspect) / .82) + halfDepth;
       distance = Math.max(inspection.radius * 1.08, inspection.fitDistance * inspection.zoom);
     }
-    function openExhibit(root, source) {
+    function revealStage() {
+      if (edge || window.innerWidth > 760) return;
+      const stage = container.closest('.museum-stage') || container;
+      const bounds = stage.getBoundingClientRect();
+      if (bounds.top < 0 || bounds.top > window.innerHeight * .15) {
+        stage.scrollIntoView({ block: 'start', behavior: 'auto' });
+      }
+    }
+    function openExhibit(root) {
       if (!root || inspection || !exhibitInfo || !exhibitBack) return;
       const clone = root.clone(true);
       const holder = new THREE.Group();
@@ -195,8 +197,8 @@
       // Normalize the real exhibit geometry without changing shared geometry/materials.
       holder.scale.setScalar(8 / extent);
       holder.position.copy(center).multiplyScalar(-8 / extent);
-      inspection = { holder, source, root, roomCamera: camera.clone(), target: target.clone(), azimuth, elevation, distance,
-        radius: size.length() * 4 / extent, zoom: 1 };
+      inspection = { holder, root, roomCamera: camera.clone(), target: target.clone(), azimuth, elevation, distance, autoFrame,
+        radius: size.length() * 4 / extent, size: size.clone().multiplyScalar(8 / extent), zoom: 1 };
       inspectionScene.add(holder);
       root.visible = false;
       target.set(0, 0, 0);
@@ -205,11 +207,12 @@
       document.getElementById('exhibit-title').textContent = root.userData.exhibit.title;
       document.getElementById('exhibit-description').textContent = root.userData.exhibit.description;
       exhibitInfo.hidden = false;
-      if (exhibitControl) exhibitControl.hidden = true;
       main?.classList.add('is-inspecting');
       canvas.setAttribute('aria-label', root.userData.exhibit.title + ' · üç boyutlu eser');
+      updateSceneLabels();
       exhibitBack.focus({ preventScroll: true });
       resize();
+      revealStage();
     }
     function closeExhibit() {
       if (!inspection) return;
@@ -221,12 +224,13 @@
       azimuth = saved.azimuth;
       elevation = saved.elevation;
       distance = saved.distance;
+      autoFrame = saved.autoFrame;
       exhibitInfo.hidden = true;
       main?.classList.remove('is-inspecting');
       canvas.setAttribute('aria-label', originalCanvasLabel);
-      updateExhibitPicker();
       resize();
-      (saved.source === 'picker' ? exhibitSelect : canvas)?.focus({ preventScroll: true });
+      updateSceneLabels();
+      canvas.focus({ preventScroll: edge || window.innerWidth > 760 });
     }
     function exhibitAt(clientX, clientY) {
       if (!cutaway || inspection || !interior) return null;
@@ -239,7 +243,7 @@
         if (!object.isMesh) return;
         let ancestor = object;
         while (ancestor && ancestor !== interior.group) {
-          if (floorSelect.value && ancestor.userData.levelId && ancestor.userData.levelId !== floorSelect.value) return;
+          if (selectedFloorId && ancestor.userData.levelId && ancestor.userData.levelId !== selectedFloorId) return;
           ancestor = ancestor.parent;
         }
         // Glass is see-through; opaque walls and display furniture still occlude.
@@ -268,9 +272,6 @@
       }
       window.setTimeout(() => ripple.remove(), 300);
     }
-    exhibitSelect?.addEventListener('change', () => {
-      openExhibit(exhibits.find(root => root.userData.exhibit.id === exhibitSelect.value), 'picker');
-    });
     exhibitBack?.addEventListener('click', closeExhibit);
     document.getElementById('exhibit-zoom-in')?.addEventListener('click', () => { if (inspection) zoom(.85); });
     document.getElementById('exhibit-zoom-out')?.addEventListener('click', () => { if (inspection) zoom(1.15); });
@@ -360,13 +361,42 @@
       render();
     });
 
+    function fitOverview() {
+      const verticalScale = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const horizontalScale = verticalScale * camera.aspect;
+      const level = cutaway && interior?.levels.find(item => item.id === selectedFloorId);
+      if (level) {
+        distance = Math.max(30, 12 / horizontalScale / .82 + 5, 5 / verticalScale / .82 + 5);
+      } else {
+        const halfHeight = cutaway ? (interiorBounds.max.y - interiorBounds.min.y) / 2 : 33;
+        distance = Math.max(halfHeight / verticalScale / .82 + 8, 14 / horizontalScale / .82 + 8);
+      }
+    }
     function frameCutaway(level) {
-      target.set(0, level ? level.height : 28, 0);
-      azimuth = 0.20;
-      elevation = level ? 0.18 : 0.08;
-      // Fit the 18.3 m balcony with margin even on narrow portrait screens.
-      const horizontalScale = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-      distance = level ? Math.max(45, 12 / horizontalScale) : 140;
+      if (level) target.set(0, level.height, 0);
+      else interiorBounds.getCenter(target);
+      azimuth = .20;
+      elevation = level ? .18 : .08;
+      autoFrame = true;
+      fitOverview();
+    }
+    function resetView() {
+      if (inspection) {
+        target.set(0, 0, 0);
+        inspection.zoom = 1;
+        azimuth = .2;
+        elevation = .18;
+        fitInspection();
+      } else if (cutaway) {
+        frameCutaway(interior.levels.find(level => level.id === selectedFloorId));
+      } else {
+        target.set(0, 30, 0);
+        azimuth = initialAzimuth;
+        elevation = .12;
+        autoFrame = true;
+        fitOverview();
+      }
+      render();
     }
 
     function render(invalidatePerches = true) {
@@ -394,29 +424,63 @@
       }
     }
     function resize() {
-      width = container.clientWidth;
-      height = container.clientHeight;
+      width = Math.max(1, container.clientWidth);
+      height = Math.max(1, container.clientHeight);
       renderer.setSize(width, height, false);
-      let stageHeight = height;
       if (inspection) {
         frameCamera(inspection.roomCamera, width, height);
-        let bottom = 0;
-        if (width < 600) {
-          const infoTop = exhibitInfo.getBoundingClientRect().top - container.getBoundingClientRect().top;
-          bottom = Math.max(0, Math.min(height * .65, height - infoTop + 10));
-          stageHeight = Math.max(1, height - bottom - Math.min(81, height * .15));
-        }
-        inspection.stage = { bottom, height: stageHeight };
+        inspection.stage = { bottom: 0, height };
       }
-      frameCamera(camera, width, stageHeight);
-      fitInspection();
+      frameCamera(camera, width, height);
+      if (inspection) fitInspection();
+      else if (autoFrame) fitOverview();
       render();
     }
-    function zoom(factor) {
+    const navigationRay = new THREE.Raycaster();
+    const navigationPlane = new THREE.Plane();
+    function zoomAnchor(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const pointer = new THREE.Vector2((clientX - rect.left) / rect.width * 2 - 1,
+        1 - (clientY - rect.top) / rect.height * 2);
+      camera.updateMatrixWorld(true);
+      navigationRay.setFromCamera(pointer, camera);
+      const meshes = [];
+      const root = cutaway ? interior.group : model.group;
+      root.updateMatrixWorld(true);
+      root.traverseVisible(object => {
+        if (!object.isMesh) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        if (materials.some(material => material.visible && material.opacity >= .25)) meshes.push(object);
+      });
+      const hit = navigationRay.intersectObjects(meshes, false)[0];
+      if (hit) return hit.point;
+      navigationPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()), target);
+      return navigationRay.ray.intersectPlane(navigationPlane, new THREE.Vector3()) || target.clone();
+    }
+    function panCamera(dx, dy, anchor) {
+      autoFrame = false;
+      camera.updateMatrixWorld(true);
+      const depth = anchor ? anchor.clone().sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3())) : distance;
+      const scale = 2 * depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / height;
+      const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+      const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+      const movement = right.multiplyScalar(-dx * scale).addScaledVector(up, dy * scale);
+      target.add(movement);
+      camera.position.add(movement);
+    }
+    function zoom(factor, clientX, clientY) {
       if (inspection) {
-        inspection.zoom = Math.max(.55, Math.min(3, inspection.zoom * factor));
-        distance = Math.max(inspection.radius * 1.08, inspection.fitDistance * inspection.zoom);
-      } else distance = Math.max(18, Math.min(210, distance * factor));
+        inspection.zoom = Math.max(.35, Math.min(3, inspection.zoom * factor));
+        distance = Math.max(inspection.radius * .65, inspection.fitDistance * inspection.zoom);
+      } else {
+        autoFrame = false;
+        const anchor = Number.isFinite(clientX) && Number.isFinite(clientY) ? zoomAnchor(clientX, clientY) : target.clone();
+        const clearance = camera.position.distanceTo(anchor);
+        const minimumDistance = Math.min(distance, Math.max(.7, distance * .25 / Math.max(.25, clearance)));
+        const nextDistance = Math.max(minimumDistance, Math.min(350, distance * factor));
+        target.sub(anchor).multiplyScalar(nextDistance / distance).add(anchor);
+        distance = nextDistance;
+      }
       render();
     }
     function turnPreview(angle) {
@@ -444,13 +508,16 @@
     function changeFloorBy(steps) {
       const levels = interior?.levels.slice().sort((a, b) => a.height - b.height) || [];
       if (!levels.length) return;
-      const selected = levels.findIndex(level => level.id === floorSelect.value);
+      const selected = levels.findIndex(level => level.id === selectedFloorId);
       const current = selected >= 0 ? selected : levels.reduce((best, level, index) =>
         Math.abs(level.height - target.y) < Math.abs(levels[best].height - target.y) ? index : best, 0);
       const next = Math.max(0, Math.min(levels.length - 1, current + steps));
       if (next === current) return;
-      floorSelect.value = levels[next].id;
-      floorSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      selectedFloorId = levels[next].id;
+      interior.selectLevel(selectedFloorId);
+      frameCutaway(levels[next]);
+      updateSceneLabels();
+      render();
     }
     function accumulateFloorScroll(amount) {
       if (!floorGesture || !amount) return;
@@ -473,13 +540,13 @@
         return;
       }
       if (floorGesture) return;
-      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (event.pointerType === 'mouse' && event.button !== 0 && (edge || event.button !== 2)) return;
       if (edge && !event.isPrimary) {
         for (const pointer of pointers.values()) pointer.moved = true;
         return;
       }
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY,
-        startX: event.clientX, startY: event.clientY, moved: false, started: performance.now() });
+        startX: event.clientX, startY: event.clientY, button: event.button, moved: false, started: performance.now() });
       canvas.setPointerCapture(event.pointerId);
       if (pointers.size === 2) {
         for (const pointer of pointers.values()) pointer.moved = true;
@@ -508,13 +575,17 @@
       }
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
-        if (!inspection) target.y = Math.max(0, Math.min(62, target.y + dy * distance / height));
+        const midpointX = (a.x + b.x) / 2, midpointY = (a.y + b.y) / 2;
+        const anchor = inspection ? null : zoomAnchor(midpointX - dx * .5, midpointY - dy * .5);
+        panCamera(dx * .5, dy * .5, anchor);
         const nextDistance = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinchDistance && nextDistance) zoom(pinchDistance / nextDistance);
+        if (pinchDistance && nextDistance) zoom(pinchDistance / nextDistance, midpointX, midpointY);
+        else render();
         pinchDistance = nextDistance;
       } else if (pointers.size === 1) {
-        if (event.shiftKey && !inspection) {
-          target.y = Math.max(0, Math.min(62, target.y + dy * distance / height));
+        autoFrame = false;
+        if (event.shiftKey || previous.button === 2) {
+          panCamera(dx, dy);
         } else {
           azimuth -= dx * 0.008;
           elevation = Math.max(inspection ? -1.3 : -0.05, Math.min(inspection ? 1.3 : 0.8, elevation + dy * 0.006));
@@ -540,10 +611,10 @@
       if (floorGesture && event.pointerId !== floorGesture.pointerId) return;
       if (floorGesture && event.pointerId === floorGesture.pointerId) { endFloorGesture(event); return; }
       const pointer = pointers.get(event.pointerId);
-      if (!edge && pointer && !pointer.moved && event.isPrimary && performance.now() - pointer.started <= 600 &&
+      if (!edge && pointer && pointer.button === 0 && !pointer.moved && event.isPrimary && performance.now() - pointer.started <= 600 &&
           Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY) <= 4) {
         const root = exhibitAt(event.clientX, event.clientY);
-        if (root) { showExhibitRipple(event.clientX, event.clientY); openExhibit(root, 'canvas'); }
+        if (root) { showExhibitRipple(event.clientX, event.clientY); openExhibit(root); }
       }
       if (!edge || !pointer || pointer.moved || Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY) > 4 || !event.isPrimary || performance.now() - pointer.started > 600 || window.parent === window) return;
       const visible = getVisiblePerches();
@@ -569,6 +640,7 @@
     canvas.addEventListener('pointerup', endPointer);
     canvas.addEventListener('pointercancel', endPointer);
     canvas.addEventListener('lostpointercapture', endPointer);
+    if (!edge) canvas.addEventListener('contextmenu', event => event.preventDefault());
     if (!edge) canvas.addEventListener('wheel', event => {
       if (floorGesture && canScrollFloors()) {
         const scale = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
@@ -578,7 +650,9 @@
         return;
       }
       event.preventDefault();
-      zoom(Math.exp(event.deltaY * 0.001));
+      const scale = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
+        : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? height : 1;
+      zoom(Math.exp(Math.max(-1, Math.min(1, event.deltaY * scale * .001))), event.clientX, event.clientY);
     }, { passive: false });
     canvas.addEventListener('keydown', event => {
       if (edge) {
@@ -593,75 +667,72 @@
         return;
       }
       switch (event.key) {
-        case 'ArrowLeft': azimuth += 0.12; break;
-        case 'ArrowRight': azimuth -= 0.12; break;
-        case 'ArrowUp': if (event.shiftKey && !inspection) target.y = Math.min(62, target.y + 3); else elevation = Math.min(inspection ? 1.3 : 0.8, elevation + 0.08); break;
-        case 'ArrowDown': if (event.shiftKey && !inspection) target.y = Math.max(0, target.y - 3); else elevation = Math.max(inspection ? -1.3 : -0.05, elevation - 0.08); break;
+        case 'ArrowLeft': if (event.shiftKey) panCamera(40, 0); else azimuth += .12; break;
+        case 'ArrowRight': if (event.shiftKey) panCamera(-40, 0); else azimuth -= .12; break;
+        case 'ArrowUp': if (event.shiftKey) panCamera(0, 40); else elevation = Math.min(inspection ? 1.3 : 0.8, elevation + 0.08); break;
+        case 'ArrowDown': if (event.shiftKey) panCamera(0, -40); else elevation = Math.max(inspection ? -1.3 : -0.05, elevation - 0.08); break;
         case '+': case '=': zoom(0.9); break;
         case '-': case '_': zoom(1.1); break;
         default: return;
       }
       event.preventDefault();
+      autoFrame = false;
       render();
     });
-    buttons.forEach(button => button.addEventListener('click', () => {
+    function ensureInterior() {
+      if (interior) return;
+      if (typeof window.createGalataInterior !== 'function') throw new Error('Interior unavailable');
+      interior = window.createGalataInterior();
+      interiorBounds = new THREE.Box3().setFromObject(interior.group);
+      interior.group.visible = false;
+      scene.add(interior.group);
+    }
+    function updateSceneLabels() {
+      const level = cutaway && interior?.levels.find(item => item.id === selectedFloorId);
+      const roof = model.group.userData.roofMode;
+      if (sceneTitle) sceneTitle.textContent = inspection ? inspection.root.userData.exhibit.title
+        : level ? level.title : cutaway ? 'Kulenin içi' : roof === 'terrace' ? '1875–1964' : 'Bugünkü görünüm';
+      if (sceneCaption) sceneCaption.textContent = inspection ? 'Koleksiyon'
+        : level ? (/^\d+$/.test(level.id) ? `${level.label}. kat` : level.label)
+        : cutaway ? 'Tüm katlar' : '';
+    }
+    function setView(roof, levelId = '') {
       if (inspection) closeExhibit();
-      const roof = button.dataset.roof;
       if (roof === 'interior') {
         try {
-          if (!interior) {
-            if (typeof window.createGalataInterior !== 'function') throw new Error('Interior unavailable');
-            interior = window.createGalataInterior();
-            scene.add(interior.group);
-            interior.group.traverse(object => { if (object.userData.exhibit) exhibits.push(object); });
-            interior.levels.slice().reverse().forEach(level => {
-              const option = document.createElement('option');
-              option.value = level.id;
-              option.textContent = /^\d+$/.test(level.id) ? `${level.label}. kat · ${level.title}` : level.title;
-              floorSelect.appendChild(option);
-            });
-          }
+          ensureInterior();
           cutaway = true;
           model.group.visible = false;
           interior.group.visible = true;
-          floorControl.hidden = false;
-          floorSelect.value = '';
-          interior.selectLevel('');
-          frameCutaway();
+          selectedFloorId = levelId;
+          interior.selectLevel(levelId);
+          frameCutaway(interior.levels.find(level => level.id === levelId));
         } catch (failure) {
           console.error(failure);
-          error.textContent = 'Kesit görünümü açılamadı.';
+          error.textContent = 'İç görünüm açılamadı.';
           error.hidden = false;
-          return;
+          return false;
         }
       } else {
-        if (cutaway) {
-          target.set(0, 28, 0);
-          azimuth = initialAzimuth;
-          elevation = 0.16;
-          distance = 140;
-        }
         cutaway = false;
+        selectedFloorId = '';
         model.group.visible = true;
         if (interior) interior.group.visible = false;
-        floorControl.hidden = true;
         model.setRoof(roof);
+        resetView();
       }
-      updateExhibitPicker();
       error.hidden = true;
-      buttons.forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)));
-      period.textContent = roof === 'terrace' ? '1875–1964' : '';
+      buttons.forEach(choice => choice.setAttribute('aria-pressed', String(choice.dataset.roof === roof)));
+      period.textContent = '';
+      updateSceneLabels();
       setSceneTime(timeSlider.valueAsNumber);
       render();
-    }));
-    floorSelect.addEventListener('change', () => {
-      if (!interior || !cutaway) return;
-      if (inspection) closeExhibit();
-      interior.selectLevel(floorSelect.value);
-      updateExhibitPicker();
-      frameCutaway(interior.levels.find(level => level.id === floorSelect.value));
-      render();
-    });
+      return true;
+    }
+    buttons.forEach(button => button.addEventListener('click', () => setView(button.dataset.roof)));
+    document.getElementById('scene-reset')?.addEventListener('click', resetView);
+    document.getElementById('scene-zoom-in')?.addEventListener('click', () => zoom(.85));
+    document.getElementById('scene-zoom-out')?.addEventListener('click', () => zoom(1.15));
     const weatherCard = edge && window.frameElement?.ownerDocument.querySelector('.time-card');
     if (weatherCard) {
       const updateRoof = () => {
@@ -688,9 +759,16 @@
       refreshLights();
     });
     window.addEventListener('resize', resize);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(container);
     setLiveSceneTime();
+    if (!edge) target.set(0, 30, 0);
     resize();
+    updateSceneLabels();
     timeSlider.disabled = false;
+    if (!edge) ['scene-reset', 'scene-zoom-in', 'scene-zoom-out'].forEach(id => {
+      const button = document.getElementById(id);
+      if (button) button.disabled = false;
+    });
     function refreshLights() {
       if (document.hidden || !followClock) return;
       setLiveSceneTime();
