@@ -1,7 +1,7 @@
 /* Galata Tower architectural study. Three.js r124; no external assets. */
 (function () {
   'use strict';
-  window.createGalataModel = function () {
+  window.createGalataModel = function (onTextureLoad) {
     var T = window.THREE;
     if (!T) throw new Error('Three.js is required');
     var group = new T.Group();
@@ -33,8 +33,8 @@
     var surfaces = window.createGalataSurfaces(T);
     var mats = {
       stone: surfaces.stone,
-      brick: new T.MeshStandardMaterial({color: 0x916752, roughness: .97}),
-      marble: new T.MeshStandardMaterial({color: 0xd8d5c8, roughness: .82}),
+      brick: surfaces.brick || new T.MeshStandardMaterial({color:0x916752,roughness:.97}),
+      marble: surfaces.marble || new T.MeshStandardMaterial({color:0xd8d5c8,roughness:.82}),
       trim: new T.MeshStandardMaterial({color: 0xc2b49b, roughness: .92}),
       pale: new T.MeshStandardMaterial({color: 0xd7c9ac, roughness: .93}),
       shadow: new T.MeshStandardMaterial({color: 0x282c2a, roughness: .95}),
@@ -42,7 +42,7 @@
       wood: new T.MeshStandardMaterial({color: 0x504a3e, roughness: .92}),
       metal: new T.MeshStandardMaterial({color: 0x484d46, roughness: .68, metalness: .5}),
       lead: surfaces.lead,
-      patina: new T.MeshStandardMaterial({color: 0x77785d, metalness: .48, roughness: .65})
+      patina: new T.MeshStandardMaterial({color: 0xc4a457, metalness: .76, roughness: .35})
     };
     // Hours beyond 24 belong to the following morning.
     const roomLights = [
@@ -125,7 +125,7 @@
       var geometry = new T.CylinderBufferGeometry(rTop, rBottom, h, segments || 96);
       if (segments === 8) geometry.rotateY(Math.PI / 8);
       if (key === 'stone') {
-        for (var vi = 0; vi < geometry.attributes.uv.count; vi++) geometry.attributes.uv.setY(vi, (y + h / 2 + geometry.attributes.position.getY(vi)) / 29.5);
+        for (var vi = 0; vi < geometry.attributes.uv.count; vi++) geometry.attributes.uv.setY(vi, (y + h / 2 + geometry.attributes.position.getY(vi)) / 32.6);
       }
       put(parent, key, geometry, 0, y + h / 2, 0);
       var solid = new T.CylinderBufferGeometry(rTop, rBottom, h, segments === 8 ? 8 : 48);
@@ -143,55 +143,84 @@
       var path = new T.CatmullRomCurve3(points.map(function (p) { return new T.Vector3(p[0], p[1], p[2] || 0); }), !!closed);
       put(parent, key, new T.TubeBufferGeometry(path, Math.max(8, points.length * 3), radius, 4, !!closed), Math.sin(a) * r, y, Math.cos(a) * r, a);
     }
+    function archRise(width, pointed) { return width * (pointed ? Math.sqrt(3) / 2 : .5); }
+    function archTop(x, width, height, pointed) {
+      const radius = pointed ? width : width / 2;
+      const distance = pointed ? Math.abs(x) + width / 2 : x;
+      return height - archRise(width, pointed) + Math.sqrt(Math.max(0, radius * radius - distance * distance));
+    }
     // Sample concentric wall faces around every real opening; include the deep reveals.
     function wallBelt(parent, key, radius, bottom, top, row) {
       occlude(parent, new T.CylinderBufferGeometry(radius, radius, top - bottom, 64), (bottom + top) / 2);
       var positions = [], uvs = [], inner = radius - (row.depth || .72);
-      var n = row.n, halfPanel = Math.PI * radius / n;
+      const soffitPositions = [], soffitUvs = [];
+      var openings = row.apertures && row.apertures.slice().sort(function(a,b){return a.angle-b.angle;});
+      var n = openings ? openings.length : row.n;
       function point(x, y, rr, angle) { var theta = angle + x / radius; return [Math.sin(theta) * rr, y, Math.cos(theta) * rr]; }
-      function quad(a, b, c, d, coords, reverse) {
+      function quad(a, b, c, d, coords, reverse, brickSoffit) {
+        const vertices = brickSoffit ? soffitPositions : positions;
+        const texture = brickSoffit ? soffitUvs : uvs;
         var verts = reverse ? [a,c,b,a,d,c] : [a,b,c,a,c,d];
         var tex = reverse ? [0,2,1,0,3,2] : [0,1,2,0,2,3];
-        verts.forEach(function(v,j){positions.push(v[0],v[1],v[2]);var q=coords[tex[j]];uvs.push(q[0],q[1]);});
+        verts.forEach(function(v,j){vertices.push(v[0],v[1],v[2]);var q=coords[tex[j]];texture.push(q[0],q[1]);});
       }
       for (var cell = 0; cell < n; cell++) {
-        var angle = (row.off || 0) + cell * Math.PI * 2 / n;
-        var grid = [-halfPanel, -row.w/2, row.w/2, halfPanel];
-        var steps = Math.ceil(halfPanel * 2 / .22);
-        for(var si=1;si<steps;si++) grid.push(-halfPanel + si * halfPanel * 2 / steps);
+        var opening = openings ? openings[cell] : row;
+        var angle = openings ? opening.angle : (row.off || 0) + cell * Math.PI * 2 / n;
+        var left = openings ? ((cell ? openings[cell-1].angle : openings[n-1].angle-Math.PI*2)-angle)*radius/2 : -Math.PI*radius/n;
+        var right = openings ? ((cell<n-1 ? openings[cell+1].angle : openings[0].angle+Math.PI*2)-angle)*radius/2 : Math.PI*radius/n;
+        var grid = [left, -opening.w/2, opening.w/2, right];
+        if (opening.pointed) for (var sample = 1; sample < 12; sample++) grid.push(opening.w * (sample / 12 - .5));
+        var steps = Math.ceil((right-left) / .22);
+        for(var si=1;si<steps;si++) grid.push(left + si * (right-left) / steps);
         grid.sort(function(a,b){return a-b;});
         function face(x0,x1,y0,y1,y2,y3, rr, reverse) {
           quad(point(x0,y0,rr,angle),point(x1,y1,rr,angle),point(x1,y2,rr,angle),point(x0,y3,rr,angle),
-            [[angle/(Math.PI*2)+x0/(Math.PI*2*radius),y0/29.5],[angle/(Math.PI*2)+x1/(Math.PI*2*radius),y1/29.5],[angle/(Math.PI*2)+x1/(Math.PI*2*radius),y2/29.5],[angle/(Math.PI*2)+x0/(Math.PI*2*radius),y3/29.5]],reverse);
+            [[angle/(Math.PI*2)+x0/(Math.PI*2*radius),y0/32.6],[angle/(Math.PI*2)+x1/(Math.PI*2*radius),y1/32.6],[angle/(Math.PI*2)+x1/(Math.PI*2*radius),y2/32.6],[angle/(Math.PI*2)+x0/(Math.PI*2*radius),y3/32.6]],reverse);
         }
-        function openingTop(x) {return row.rect ? row.y+row.h : row.y+row.h-row.w/2+Math.sqrt(Math.max(0,row.w*row.w/4-x*x));}
+        function openingTop(x) { return opening.y + (opening.rect ? opening.h : archTop(x, opening.w, opening.h, opening.pointed)); }
         for(var gi=0;gi<grid.length-1;gi++) {
           var x0=grid[gi],x1=grid[gi+1];if(x1-x0<.00001)continue;
-          var cut=Math.abs((x0+x1)/2)<row.w/2, t0=openingTop(x0),t1=openingTop(x1);
+          var cut=Math.abs((x0+x1)/2)<opening.w/2, t0=openingTop(x0),t1=openingTop(x1);
           [radius,inner].forEach(function(rr){
-            if(cut){face(x0,x1,bottom,bottom,row.y,row.y,rr,rr===inner);face(x0,x1,t0,t1,top,top,rr,rr===inner);}
+            if(cut){face(x0,x1,bottom,bottom,opening.y,opening.y,rr,rr===inner);face(x0,x1,t0,t1,top,top,rr,rr===inner);}
             else face(x0,x1,bottom,bottom,top,top,rr,rr===inner);
           });
           if(cut){
             var uv=[[0,0],[1,0],[1,1],[0,1]];
-            quad(point(x0,t0,radius,angle),point(x1,t1,radius,angle),point(x1,t1,inner,angle),point(x0,t0,inner,angle),uv,false);
-            quad(point(x0,row.y,inner,angle),point(x1,row.y,inner,angle),point(x1,row.y,radius,angle),point(x0,row.y,radius,angle),uv,false);
+            const soffitUv = row.brickSoffit ? [[x0*.35,0],[x1*.35,0],[x1*.35,1],[x0*.35,1]] : uv;
+            quad(point(x0,t0,radius,angle),point(x1,t1,radius,angle),point(x1,t1,inner,angle),point(x0,t0,inner,angle),soffitUv,true,row.brickSoffit);
+            quad(point(x0,opening.y,inner,angle),point(x1,opening.y,inner,angle),point(x1,opening.y,radius,angle),point(x0,opening.y,radius,angle),uv,true);
           }
         }
-        [-row.w/2,row.w/2].forEach(function(xx){
-          quad(point(xx,row.y,radius,angle),point(xx,row.y,inner,angle),point(xx,openingTop(xx),inner,angle),point(xx,openingTop(xx),radius,angle),[[0,0],[1,0],[1,1],[0,1]],xx>0);
+        [-opening.w/2,opening.w/2].forEach(function(xx){
+          quad(point(xx,opening.y,radius,angle),point(xx,opening.y,inner,angle),point(xx,openingTop(xx),inner,angle),point(xx,openingTop(xx),radius,angle),[[0,0],[1,0],[1,1],[0,1]],xx>0);
         });
       }
-      var geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();put(parent,key,geometry);
+      function finishWall(vertices, texture, material) {
+        var geometry = new T.BufferGeometry();
+        geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+        geometry.setAttribute('uv', new T.Float32BufferAttribute(texture, 2));
+        geometry.computeVertexNormals();
+        put(parent, material, geometry);
+      }
+      finishWall(positions, uvs, key);
+      if (soffitPositions.length) finishWall(soffitPositions, soffitUvs, 'brick');
     }
-    function archShape(w, h) {
+    function archShape(w, h, pointed) {
       var s = new T.Shape(), r = w / 2;
-      s.moveTo(-r, 0); s.lineTo(r, 0); s.lineTo(r, h - r);
-      s.absarc(0, h - r, r, 0, Math.PI, false); s.closePath(); return s;
+      s.moveTo(-r, 0); s.lineTo(r, 0); s.lineTo(r, h - archRise(w, pointed));
+      if (pointed) {
+        for (let i = 1; i <= 20; i++) {
+          const x = r - w * i / 20;
+          s.lineTo(x, archTop(x, w, h, true));
+        }
+      } else s.absarc(0, h - r, r, 0, Math.PI, false);
+      s.closePath(); return s;
     }
-    function archedWindow(parent, r, y, a, w, h, surround, pane, depth, rim) {
+    function archedWindow(parent, r, y, a, w, h, surround, pane, depth, rim, pointed) {
       depth = depth || 0; rim = rim || 'trim';
-      var shape = archShape(w, h);
+      var shape = archShape(w, h, pointed);
       const opening = new T.ShapeBufferGeometry(shape, 12);
       const { position, uv } = opening.attributes;
       for (let i = 0; i < uv.count; i++) {
@@ -199,13 +228,28 @@
       }
       put(parent, pane, opening, Math.sin(a) * (r-depth), y, Math.cos(a) * (r-depth), a);
       // Thin stone voussoirs and side jambs frame the deeply dark embrasure.
-      var t = surround || .18, arcY = y + h - w / 2;
+      var t = surround || .18, jamb = h - archRise(w, pointed), arcY = y + jamb;
       // Tangential placement preserves the actual opening rather than a raised plaque.
       function localBox(key, width, height, depth, xx, yy, zz) {
         put(parent, key, new T.BoxBufferGeometry(width, height, depth), Math.sin(a) * (r + zz) + Math.cos(a) * xx, yy, Math.cos(a) * (r + zz) - Math.sin(a) * xx, a);
       }
-      localBox(rim, t, h - w / 2, .25, -w / 2 - t / 2, y + (h - w / 2) / 2, .04);
-      localBox(rim, t, h - w / 2, .25, w / 2 + t / 2, y + (h - w / 2) / 2, .04);
+      localBox(rim, t, jamb, .25, -w / 2 - t / 2, y + jamb / 2, .04);
+      localBox(rim, t, jamb, .25, w / 2 + t / 2, y + jamb / 2, .04);
+      if (pointed) {
+        const outerWidth = w + 2 * t;
+        const outerHeight = jamb + archRise(outerWidth, true);
+        for (let segment = 0; segment < 12; segment++) {
+          const a0 = (segment + .035) / 12 - .5, a1 = (segment + .965) / 12 - .5;
+          const ring = new T.Shape();
+          ring.moveTo(a0 * w, archTop(a0 * w, w, h, true));
+          ring.lineTo(a1 * w, archTop(a1 * w, w, h, true));
+          ring.lineTo(a1 * outerWidth, archTop(a1 * outerWidth, outerWidth, outerHeight, true));
+          ring.lineTo(a0 * outerWidth, archTop(a0 * outerWidth, outerWidth, outerHeight, true));
+          ring.closePath();
+          put(parent, rim, new T.ExtrudeBufferGeometry(ring, { depth: .16, bevelEnabled: false }),
+            Math.sin(a) * (r + .02), y, Math.cos(a) * (r + .02), a);
+        }
+      } else
       for (var k = 0; k < 9; k++) {
         var a0 = k * Math.PI / 9 + .012, a1 = (k + 1) * Math.PI / 9 - .012;
         var ring = new T.Shape();
@@ -237,30 +281,62 @@
         box(parent, 'metal', .055, h, .055, postRadius, y + h / 2, a);
       }
     }
-    // Perforated shaft: wall thickness and window recesses remain legible at grazing angles.
+    // Exterior reference: H. S. Sağlam, YILLIK 2 (2020), p.72, fig.10:
+    // https://dergipark.org.tr/tr/download/article-file/1461392#page=20
+    // Individual lower apertures are read from the unrolled KB/B/GB/G/GD/D/KD/K
+    // elevation, not generated as a repeated ring. Raster readings are approximate:
+    // x=844 is south (+Z), x=1181 north; increasing x turns towards east (-X).
+    // Slit sizes/heights below are visual transcriptions, not measured survey data.
+    function surveyedSlit(x, y, w, h) {
+      return {angle:(844-x)*Math.PI/337, y:y, w:w || .20, h:h || .72, rect:true};
+    }
     var shaftRows = [
-      {bottom:0,top:6.5,y:1.68,n:1,w:2.32,h:3.0,off:0,rect:true},
-      {bottom:6.5,top:12.7,y:9.1,n:1,w:1.16,h:1.65,off:0},
-      {bottom:12.7,top:19.7,y:15.1,n:7,w:.19,h:.43,off:.27},
-      {bottom:19.7,top:26.7,y:21,n:8,w:1.05,h:2.05,off:.33},
-      {bottom:26.7,top:32.6,y:27.8,n:10,w:.66,h:1.25,off:.07}
+      {bottom:0,top:4.8,depth:3.75,apertures:[
+        {angle:0,y:1.68,w:2.32,h:3,rect:true},
+        surveyedSlit(661,2.0),surveyedSlit(1006,2.0),surveyedSlit(1184,2.0),surveyedSlit(920,3.52,.18,.68)]},
+      {bottom:4.8,top:8.5,depth:3.75,apertures:[
+        surveyedSlit(661,5.65),surveyedSlit(1001,5.65),surveyedSlit(1180,5.65),surveyedSlit(835,6.85,.18,.55)]},
+      {bottom:8.5,top:13.21,depth:3.75,apertures:[
+        surveyedSlit(619,9.6),surveyedSlit(774,9.45),surveyedSlit(1097,9.45),
+        {angle:(844-724)*Math.PI/337,y:9.4,w:.72,h:1.08},
+        {angle:(844-839)*Math.PI/337,y:9.35,w:.78,h:1.12}]},
+      {bottom:13.21,top:17.17,depth:3.75,apertures:[
+        surveyedSlit(545,14.45),surveyedSlit(748,14.45),surveyedSlit(828,14.45),surveyedSlit(1050,14.45),surveyedSlit(909,16.55,.18,.58)]},
+      {bottom:17.17,top:20.5,depth:3.75,apertures:[
+        surveyedSlit(546,18.4),surveyedSlit(597,19.1,.28,.6),surveyedSlit(731,18.4),
+        surveyedSlit(877,18.4),surveyedSlit(933,19.1,.28,.6),surveyedSlit(964,18.4),surveyedSlit(1074,18.4)]},
+      {bottom:20.5,top:24,depth:1.85,apertures:[
+        surveyedSlit(545,21.65,.30,1.05),surveyedSlit(653,21.65,.30,1.05),surveyedSlit(745,21.65,.30,1.05),
+        surveyedSlit(850,21.65,.30,1.05),surveyedSlit(938,21.65,.30,1.05),surveyedSlit(1051,21.65,.30,1.05),surveyedSlit(1145,21.65,.30,1.05),surveyedSlit(791,20.7,.18,.6)]},
+      // Two arched levels visible in Commons DD97 (2024-09-28): seven larger
+      // openings, then fourteen smaller ones. Eyice (1969), cited in Demirhan's
+      // restoration case study, describes fourteen windows on the sixth floor:
+      // https://www.politesi.polimi.it/retrieve/a81cb05d-3aeb-616b-e053-1605fe0a889a/2019_4_DEMIRHAN_03.pdf
+      // Heights and compass registration here are photograph-based approximations.
+      {bottom:24,top:27.6,y:25.15,n:7,w:1.05,h:2.05,off:.07,depth:1.2},
+      {bottom:27.6,top:32.6,y:28.88,n:14,w:.66,h:1.25,off:.07,depth:1.2,pointed:true}
     ];
     shaftRows.forEach(function(row,index){
       wallBelt(common,'stone',8.25,row.bottom,row.top,row);
-      if(index)for(var i=0;i<row.n;i++)archedWindow(common,8.27,row.y,row.off+i*Math.PI*2/row.n,row.w,row.h,.15,paneMaterial('shadow', index === 3 && i % 4 === 1),.63,index===3?'brick':'trim');
+      if(row.apertures) row.apertures.forEach(function(opening){
+        if(index===0 && opening.angle===0)return; // Separate marble entrance below.
+        if(opening.rect){
+          box(common,'shadow',opening.w,opening.h,.025,8.25-row.depth,opening.y+opening.h/2,opening.angle);
+        }else archedWindow(common,8.27,opening.y,opening.angle,opening.w,opening.h,.10,'shadow',row.depth,'brick');
+      });
+      else for(var i=0;i<row.n;i++)archedWindow(common,8.27,row.y,row.off+i*Math.PI*2/row.n,row.w,row.h,.12,paneMaterial('shadow',i===1),1.15,'brick',row.pointed);
     });
-    // Fine brick repair bands, including the 1510 chain-course at 17.17 m.
-    [13.2,17.17].forEach(function(y){
-      band(common,'brick',8.275,y,.14);
-      for(var z=0;z<120;z++) {
-        var a=z*Math.PI*2/120;
-        var g=new T.BoxBufferGeometry(.20,.20,.045);g.rotateZ(Math.PI/4);
-        put(common,'brick',g,Math.sin(a)*8.29,y+.25,Math.cos(a)*8.29,a);
-      }
+    // The restoration ministry records conserved swift nests, not their positions.
+    // Do not scatter invented black recesses over the surveyed lower masonry.
+    // Both brick chain-courses predate the simplistic Genoese/Ottoman division:
+    // Sağlam pp.72–74. DD97 (2024) shows narrow courses separated by mortar.
+    mats.brickCourse = mats.brick.clone();
+    mats.brickCourse.color.setHex(0xc1b5aa);
+    [13.21,17.17,31.48].forEach(function(y){
+      for (let course = 0; course < 3; course++) band(common,'brickCourse',8.264,y+.058*course,.039);
     });
     band(common,'stone',8.4,0,.18,8.28);
-    // Elevated marble Empire portal. The relief follows the surviving arrangement;
-    // cartouches are left unlettered rather than inventing Ottoman script.
+    // Elevated marble Empire portal, with modeled relief around the photographed text.
     put(common,'trim',new T.BoxBufferGeometry(3.8,1.52,1.72),0,.76,9.03);
     put(common,'marble',new T.BoxBufferGeometry(4.02,.16,1.88),0,1.60,9.05);
     [-1,1].forEach(function(side){
@@ -295,6 +371,20 @@
       var inset=new T.Shape();inset.moveTo(-.32,-.071);inset.lineTo(.32,-.071);inset.quadraticCurveTo(.38,0,.32,.071);inset.lineTo(-.32,.071);inset.quadraticCurveTo(-.38,0,-.32,-.071);
       put(common,'marble',new T.ShapeBufferGeometry(inset,3),cx,cy,8.576);
     }
+    if (typeof onTextureLoad === 'function') {
+      // Elmacenderesi, 2021, CC BY-SA 4.0. See images/galata-portal-inscription.license.txt.
+      const inscription = new T.MeshStandardMaterial({ roughness: .91, visible: false });
+      mats.inscription = inscription;
+      put(common, 'inscription', new T.PlaneBufferGeometry(3.23, 1.12), 0, 5.955, 8.598);
+      new T.TextureLoader().load('images/galata-portal-inscription.webp', texture => {
+        texture.encoding = T.sRGBEncoding;
+        texture.anisotropy = 4;
+        inscription.map = texture;
+        inscription.visible = true;
+        inscription.needsUpdate = true;
+        onTextureLoad();
+      });
+    }
     var crest=new T.Shape();crest.moveTo(-1.85,0);crest.bezierCurveTo(-1.4,.12,-1.15,.4,-.94,.54);crest.bezierCurveTo(-.55,.84,-.55,.97,0,1.05);crest.bezierCurveTo(.55,.97,.55,.84,.94,.54);crest.bezierCurveTo(1.15,.4,1.4,.12,1.85,0);crest.closePath();
     put(common,'marble',new T.ExtrudeBufferGeometry(crest,{depth:.14,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.035,bevelThickness:.035}),0,6.66,8.42);
     var oval=new T.SphereBufferGeometry(1,24,12);oval.scale(.40,.29,.055);put(common,'marble',oval,0,7.02,8.65);
@@ -302,13 +392,28 @@
       var fa=-1.1+fan*.275;
       curve(common,'marble',[[0,0],[Math.sin(fa)*.19,.17],[Math.sin(fa)*.30,.29]],.025,8.65,7.39,0,false);
     }
-    for(var rosette=0;rosette<4;rosette++){
-      var xx=-1.39+rosette*.926;
+    for(var rosette=0;rosette<3;rosette++){
+      var xx=-1.39+rosette*1.39;
       for(var petal=0;petal<8;petal++){
         var pa=petal*Math.PI/4,pg=new T.SphereBufferGeometry(1,6,4);pg.scale(.045,.10,.027);pg.rotateZ(-pa);
         put(common,'marble',pg,xx+Math.sin(pa)*.10,4.89+Math.cos(pa)*.10,8.708);
       }
     }
+    // Draped lintel swags, paired star flowers, and curled outer edges of the relief.
+    [-1,1].forEach(function(side){
+      for(var fold=0;fold<3;fold++)curve(common,'trim',[[side*.27,.13],[side*.42,-.05-fold*.025],[side*.69,-.14-fold*.025],[side*.95,-.03],[side*1.12,.13]],.020,8.72,4.91,0,false);
+      for(var petal=0;petal<6;petal++){
+        var pa=petal*Math.PI/3,pg=new T.SphereBufferGeometry(1,6,4);pg.scale(.035,.075,.018);pg.rotateZ(-pa);
+        put(common,'trim',pg,side*.66+Math.sin(pa)*.07,6.94+Math.cos(pa)*.07,8.63);
+      }
+      curve(common,'marble',[[side*1.78,0],[side*1.91,.05],[side*1.96,.18],[side*1.87,.23],[side*1.80,.16]],.035,8.61,6.68,0,false);
+      // Compact glazed entrance lanterns suspended from dark brackets.
+      localBox(common,'metal',.26,.055,.24,side*1.95,4.05,8.48,0);
+      localBox(common,'glass',.20,.34,.20,side*1.95,3.82,8.55,0);
+      localBox(common,'metal',.28,.06,.28,side*1.95,3.63,8.55,0);
+      for(var bar=-1;bar<=1;bar+=2)localBox(common,'metal',.025,.37,.025,side*1.95+bar*.105,3.83,8.665,0);
+      var cap=new T.ConeBufferGeometry(.22,.16,8);put(common,'metal',cap,side*1.95,4.08,8.55);
+    });
     [-1,1].forEach(function(side){
       curve(common,'marble',[[side*1.73,0],[side*1.58,.1],[side*1.1,.32],[side*.73,.77],[side*.39,.88]],.043,8.61,6.68,0,false);
       // Slender stair handrails follow the raised approach without hiding the marble.
@@ -318,23 +423,42 @@
         put(common,'metal',new T.BoxBufferGeometry(.045,.98,.045),px,py+.49,9.85);
       }
     });
+    // 1953 commemoration plaque on the documented south, ground-floor zone.
+    // The exact lettering and surveyed offset are unavailable; keep its face unlettered.
+    var plaqueAngle=.64;
+    box(common,'trim',1.14,.86,.13,8.29,2.65,plaqueAngle);
+    box(common,'marble',.99,.72,.08,8.38,2.65,plaqueAngle);
+    [-1,1].forEach(function(side){[-1,1].forEach(function(level){
+      localBox(common,'metal',.028,.028,.025,side*.43,2.65+level*.28,8.43,plaqueAngle);
+    });});
     // Fourteen real cihannüma openings, deep brick arch soffits and stone piers.
     band(common,'trim',8.37,31.60,.22,8.60);
     band(common,'pale',8.60,31.82,.25,8.83);
     band(common,'trim',8.83,32.07,.20,8.64);
     band(common,'pale',8.64,32.27,.33,8.22);
     perchRing(common, 'ledge', 8.79, 32.07, 28);
-    var galleryRow={n:14,w:2.35,h:5.3,y:33.45,depth:.82};
+    var galleryRow={n:14,w:2.35,h:5.3,y:33.45,depth:.82,brickSoffit:true};
     wallBelt(common,'pale',8.22,32.6,39.45,galleryRow);
     for(var p=0;p<14;p++){
       var angle=p*Math.PI*2/14,between=angle+Math.PI/14;
       // Keep a few tall gallery windows illuminated on every side until morning.
       var galleryPane = paneMaterial('shadow', p % 3 === 0, p % 3 === 0 ? p : undefined);
-      archedWindow(common,8.235,33.45,angle,2.35,5.3,.25,galleryPane,.74,'brick');
+      archedWindow(common,8.235,33.45,angle,2.35,5.3,.18,galleryPane,.74,'trim');
       if (p % 3 === 0) {
         const lamp = lamps.find(room => room.material === mats[galleryPane]);
         lamp.contact = perches[perches.length - 1];
         lamp.contact.windowMaterial = lamp.material;
+      }
+      // Recessed timber glazing below the circular opening in the brick vault.
+      var oculusY=37.72;
+      put(common,'shadow',new T.CircleBufferGeometry(.43,24),Math.sin(angle)*7.53,oculusY,Math.cos(angle)*7.53,angle);
+      put(common,'trim',new T.TorusBufferGeometry(.46,.055,6,24),Math.sin(angle)*7.55,oculusY,Math.cos(angle)*7.55,angle);
+      localBox(common,'wood',2.18,.10,.12,0,36.89,7.55,angle);
+      localBox(common,'wood',.075,3.40,.12,0,35.17,7.55,angle);
+      // Brick soffit ribs show the depth of each broad arch.
+      for(var rib=0;rib<3;rib++){
+        var vault=new T.TorusBufferGeometry(1.10,.045,4,20,Math.PI);
+        put(common,'brick',vault,Math.sin(angle)*(7.62+rib*.19),37.55,Math.cos(angle)*(7.62+rib*.19),angle);
       }
       box(common,'pale',.62,4.01,.20,8.24,35.46,between);
       box(common,'trim',.87,.16,.32,8.26,37.46,between);
@@ -351,7 +475,11 @@
     band(common,'trim',8.96,39.94,.18);
     for(var bracket=0;bracket<42;bracket++){
       var ba=bracket*Math.PI*2/42;
-      box(common,'trim',.20,.48,.30,8.49,39.38,ba);
+      var corbel=new T.Shape();corbel.moveTo(-.20,-.50);corbel.lineTo(.04,-.50);corbel.bezierCurveTo(.05,-.23,.34,-.18,.47,.10);corbel.lineTo(.47,.22);corbel.lineTo(-.20,.22);corbel.closePath();
+      var cg=new T.ExtrudeBufferGeometry(corbel,{depth:.19,bevelEnabled:false,curveSegments:5});
+      // Profile is drawn in radius/height, then turned tangentially around the tower.
+      cg.rotateY(Math.PI/2);put(common,'trim',cg,Math.sin(ba)*8.37,39.40,Math.cos(ba)*8.37,ba);
+
       box(common,'pale',.28,.18,.54,8.55,39.66,ba);
     }
     perchRing(common, 'ledge', 8.93, 40.12, 28);
@@ -362,7 +490,7 @@
     for(var u=0;u<14;u++)archedWindow(common,7.195,41.38,(u+.5)*Math.PI*2/14,1.07,2,.16,paneMaterial('shadow'),.46);
     for(var ornament=0;ornament<35;ornament++){
       var oa=ornament*Math.PI*2/35;
-      curve(common,'metal',[[-.20,0],[-.29,.18],[-.16,.38],[0,.44],[.16,.38],[.29,.18],[.20,0],[0,-.08]],.025,8.67,40.54,oa,true);
+      curve(common,'metal',[[-.22,-.22],[-.15,-.07],[-.28,.21],[-.24,.48],[-.08,.52],[0,.39],[.08,.52],[.24,.48],[.28,.21],[.15,-.07],[.22,-.22]],.025,8.67,40.54,oa,true);
       box(common,'metal',.11,.09,.11,8.67,41.38,oa);
     }
     band(common,'trim',7.20,44.72,.15,7.45);
@@ -374,8 +502,8 @@
     // Modern lead-clad cone: standing seams, slight projecting eave, metal finial.
     cylinder(roof, 'lead', .10, 8.03, 45.6, 14.55, 128);
     // Very fine raised radial seams catch grazing light without thick cartoon ribs.
-    for (var seam = 0; seam < 32; seam++) {
-      var sa = seam * Math.PI * 2 / 32;
+    for (var seam = 0; seam < 64; seam++) {
+      var sa = seam * Math.PI * 2 / 64;
       var start = new T.Vector3(Math.sin(sa) * 8.04, 45.63, Math.cos(sa) * 8.04);
       var end = new T.Vector3(Math.sin(sa) * .12, 60.12, Math.cos(sa) * .12);
       var v = end.clone().sub(start), mid = start.clone().add(end).multiplyScalar(.5);
@@ -383,31 +511,38 @@
       geo.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize())));
       put(roof, 'metal', geo, mid.x, mid.y, mid.z);
     }
-    // Four small lead-cheeked dormers light the attic, one on each cardinal face.
+    // Four small gabled dormers, matching the narrow rectangular fronts in the 2026 photo.
+    // Their exact compass registration is not established by that single photograph.
     for(var dormer=0;dormer<4;dormer++){
       var da=dormer*Math.PI/2,front=5.12,dy=51.65;
-      var shell=archShape(1.12,1.88),hole=archShape(.75,1.48);
-      var holePath=new T.Path(hole.getPoints(12));shell.holes.push(holePath);
-      put(roof,'lead',new T.ExtrudeBufferGeometry(shell,{depth:.16,bevelEnabled:false,curveSegments:8}),Math.sin(da)*front,dy,Math.cos(da)*front,da);
-      archedWindow(roof,front+.015,dy,da,.75,1.48,.07,paneMaterial('shadow'),.055,'metal');
-      // Folded lead side cheeks disappear naturally into the cone behind the front.
+      var shell=new T.Shape();shell.moveTo(-.57,0);shell.lineTo(.57,0);shell.lineTo(.57,1.62);shell.lineTo(0,1.95);shell.lineTo(-.57,1.62);shell.closePath();
+      var hole=new T.Path();hole.moveTo(-.36,.14);hole.lineTo(-.36,1.54);hole.lineTo(.36,1.54);hole.lineTo(.36,.14);hole.closePath();shell.holes.push(hole);
+      put(roof,'lead',new T.ExtrudeBufferGeometry(shell,{depth:.18,bevelEnabled:false}),Math.sin(da)*front,dy,Math.cos(da)*front,da);
+      box(roof,paneMaterial('glass'),.72,1.40,.025,front+.025,dy+.84,da);
       [-1,1].forEach(function(side){
-        localBox(roof,'lead',.08,1.30,.74,side*.53,dy+.65,front-.29,da);
+        localBox(roof,'metal',.055,1.48,.07,side*.39,dy+.84,front+.05,da);
+        localBox(roof,'lead',.08,1.62,1.65,side*.53,dy+.81,front-.74,da);
+        var slope=new T.BoxBufferGeometry(.70,.08,1.90);slope.rotateZ(-side*.52);
+        put(roof,'lead',slope,Math.sin(da)*(front-.86)+Math.cos(da)*side*.29,dy+1.82,Math.cos(da)*(front-.86)-Math.sin(da)*side*.29,da);
       });
-      radialPerch(roof, 'eave', front + .12, dy + 1.95, da);
-      var hood=new T.Shape();hood.absarc(0,0,.63,0,Math.PI,false);hood.lineTo(-.54,0);hood.absarc(0,0,.54,Math.PI,0,true);hood.closePath();
-      put(roof,'lead',new T.ExtrudeBufferGeometry(hood,{depth:.72,bevelEnabled:false,curveSegments:8}),Math.sin(da)*(front-.50),dy+1.32,Math.cos(da)*(front-.50),da);
+      localBox(roof,'metal',.84,.07,.09,0,dy+.12,front+.06,da);
+      localBox(roof,'metal',.84,.055,.07,0,dy+1.57,front+.06,da);
+      radialPerch(roof,'eave',front-.86,dy+2.03,da);
     }
-    for(var roofCourse=1;roofCourse<8;roofCourse++){
-      var ry=45.6+roofCourse*1.72,rr=8.03-(ry-45.6)*7.93/14.55;
+    for(var roofCourse=1;roofCourse<14;roofCourse++){
+      var ry=45.6+roofCourse*1.02,rr=8.03-(ry-45.6)*7.93/14.55;
       put(roof,'lead',new T.TorusBufferGeometry(rr+.025,.018,4,96),0,ry,0,0,Math.PI/2);
     }
-    // Turned metal alem: swelling pear, narrow neck, faceted crown and pointed stem.
-    var finialProfile=[[.10,0],[.10,.17],[.20,.30],[.23,.43],[.18,.56],[.075,.69],[.075,.82],[.15,.94],[.17,1.12],[.115,1.34],[.045,1.49],[.045,1.70],[0,1.9]];
-    put(roof,'patina',new T.LatheBufferGeometry(finialProfile.map(function(p){return new T.Vector2(p[0],p[1]);}),16),0,60.10,0);
-    [60.26,60.87,61.58].forEach(function(y){put(roof,'patina',new T.TorusBufferGeometry(.105,.024,5,16),0,y,0,0,Math.PI/2);});
+    // Modern alem silhouette from the 2026 Commons close photograph:
+    // File:Galata_Tower_01.jpg (photo proportions, not a measured restoration drawing).
+    // Round lower bulb, elongated inverted pear, then a thin turned stem.
+    // Profile height is scaled to the published overall height of 62.59 m.
+    var finialProfile=[[.08,0],[.09,.10],[.18,.16],[.25,.29],[.27,.40],[.24,.52],[.13,.64],[.075,.72],
+      [.075,.81],[.20,.98],[.17,1.25],[.13,1.59],[.075,1.68],[.07,1.82],[.12,1.89],[.11,1.98],
+      [.065,2.05],[.055,2.32],[.08,2.37],[.055,2.41],[.045,2.83],[.085,2.91],[.04,3.01],[0,3.11]];
+    put(roof,'patina',new T.LatheBufferGeometry(finialProfile.map(function(p){return new T.Vector2(p[0],p[1]*.8);}),24),0,60.10,0);
     // The claws grip the rounded crown with the thin stem between them.
-    perch(roof, 'finial', 0, 60.10 + 1.12, 0);
+    perch(roof, 'finial', 0, 60.10 + 2.05 * .8, 0);
     var roofFinial = perches[perches.length - 1];
     // 1875 storm replacement: two narrower octagonal glazed observation stages.
     function observationStage(r, y, height) {
@@ -472,7 +607,7 @@
       group.userData.roofMode = mode;
     }
     setRoof('roof');
-    group.userData.dimensions = {bodyDiameter: 16.5, modernHeight: 62, terraceDeckHeight: 51.65};
+    group.userData.dimensions = {bodyDiameter: 16.5, modernHeight: 62.59, terraceDeckHeight: 51.65};
     return {group: group, setRoof: setRoof, setWindowLights: setWindowLights, fadeWindow: fadeWindow, updateWindowFades: updateWindowFades, roofFinial: roofFinial, perches: perches, perchOccluders: occluders};
   };
 }());

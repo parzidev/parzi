@@ -19,60 +19,69 @@
       return map;
     };
 
-    const [stoneColor, sc] = canvas(2048, 1024, '#9d988b');
-    const [stoneHeight, sh] = canvas(2048, 1024, '#626262');
-    // Uneven courses and chipped edges give the wall a hand-built surface.
-    // Marks that cross the texture edge are repeated on the other side.
-    const patches = [
-      { x: 330, y: 245, w: 120, h: 55 },
-      { x: 1120, y: 610, w: 150, h: 60 },
-      { x: 1780, y: 425, w: 100, h: 40 }
-    ];
+    const stoneWidth = 2048, stoneHeightPx = 1024;
+    const [stoneColor, sc] = canvas(stoneWidth, stoneHeightPx, '#9b9385');
+    const [stoneHeight, sh] = canvas(stoneWidth, stoneHeightPx, '#777777');
     const polygon = (ctx, points, fill) => {
       ctx.fillStyle = fill;
       ctx.beginPath();
       points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
       ctx.closePath(); ctx.fill();
     };
+    // Sağlam, YILLIK 2, figs. 8–11: below +13.21 m the coarse mixed rubble is
+    // less regular; above it the ashlar is smaller, flatter and more evenly coursed.
+    // Recent photos (Galata Tower 01.jpg, 2026) guide the limestone and lime-joint tones.
+    const masonryBreak = (1 - 13.21 / 32.6) * stoneHeightPx;
+    const upperLimestone = [[156,149,137], [173,165,151], [187,176,158], [146,144,138], [167,157,143]];
+    const lowerRubble = [[137,133,125], [171,155,133], [151,143,131], [165,154,141], [123,123,118], [175,166,148]];
+    const color = (base, shade) => `rgb(${base.map(channel => Math.round(channel + shade)).join(',')})`;
     let y = 0;
-    while (y < 1024) {
-      const h = Math.min(1024 - y, 11 + Math.floor(random() * 10));
-      let x = 0;
-      while (x < 2048) {
-        const repair = patches.some(p => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h);
-        const w = Math.min(2048 - x, repair ? 11 + Math.floor(random() * 11) : 22 + Math.floor(random() * 43));
-        const chip = () => 1 + random() * 2.5;
-        const left = x + (x === 0 ? 0 : 1), right = x + w - (x + w === 2048 ? 0 : 1);
-        const top = y + 1, bottom = y + h - 1;
+    while (y < stoneHeightPx) {
+      const lower = y >= masonryBreak;
+      const next = Math.min(lower ? stoneHeightPx : masonryBreak, y + (lower ? 8 + random() * 9 : 6 + random() * 6));
+      const phase = random() * Math.PI * 2;
+      const waviness = lower ? 2.1 : .65;
+      const drift = (x, course) => Math.sin(x / stoneWidth * Math.PI * 18 + course * .055) * waviness +
+        Math.cos(x / stoneWidth * Math.PI * 6 + course * .031) * waviness;
+      const palette = lower ? lowerRubble : upperLimestone;
+      let x = -random() * 16;
+      while (x < stoneWidth) {
+        const w = lower ? 10 + random() * 25 : 9 + random() * 20;
+        const mid = x + w * .5;
+        const chipped = lower ? Math.min(4, w * .26) : 1.15;
+        const top = y + drift(mid, y) + .75 + Math.sin(phase + mid * .047) * chipped * .42;
+        const bottom = Math.max(top + 1, next + drift(mid, next) - .85 - random() * chipped * .55);
+        const left = x + .55, right = x + w - .6;
+        const chip = () => .3 + random() * chipped;
         const points = [
-          [left, top + chip()], [left + chip(), top],
-          [left + w * 0.35, top + random() * 2], [right - chip(), top],
-          [right, top + chip()], [right - random() * 2, y + h * 0.53],
-          [right, bottom - chip()], [right - chip(), bottom],
-          [left + w * 0.57, bottom - random() * 2], [left + chip(), bottom],
-          [left, bottom - chip()], [left + random() * 2, y + h * 0.43]
+          [left, top + chip()], [left + chip() + 1, top + chip() * .3], [mid - w * .15, top + chip() - 1.5],
+          [right - chip(), top + chip() * .45], [right, top + chip() * 1.35],
+          [right - chip() * .8, (top + bottom) * .5], [right - chip() * .3, bottom - chip() * .55],
+          [right - chip() - 1, bottom], [mid, bottom - chip() * .8],
+          [left + chip(), bottom - chip() * .4], [left - chip() * .3, top + (bottom - top) * .6]
         ];
-        const tone = Math.floor(random() * 28 - 14);
-        const base = repair ? [156, 130, 112] : [190, 183, 166];
-        polygon(sc, points, `rgb(${base[0] + tone},${base[1] + tone},${base[2] + tone})`);
-        const relief = 155 + Math.floor(random() * 48);
-        polygon(sh, points, `rgb(${relief},${relief},${relief})`);
-        for (let n = 0; n < 5; n++) {
-          const px = x + random() * w, py = y + random() * h;
-          sc.fillStyle = random() < 0.5 ? 'rgba(95,88,76,.13)' : 'rgba(242,233,210,.18)';
-          sc.fillRect(px, py, 1 + random() * 5, 0.6 + random() * 2);
-          sh.fillStyle = random() < 0.5 ? 'rgba(50,50,50,.18)' : 'rgba(245,245,245,.14)';
-          sh.fillRect(px, py, 1 + random() * 4, 1);
-        }
-        // Small fragments partially fill some wider joints.
-        if (!repair && random() < 0.12 && w > 30) {
-          const fx = x + w * (0.25 + random() * 0.45), fy = y + h - 2;
-          const fragment = [[fx, fy], [fx + 2, fy - 2], [fx + 6, fy - 1], [fx + 7, fy + 1], [fx + 1, fy + 1]];
-          polygon(sc, fragment, '#aaa392'); polygon(sh, fragment, '#929292');
+        const base = palette[Math.floor(random() * palette.length)];
+        const tone = random() * 30 - 15;
+        const protrusion = 149 + random() * (lower ? 38 : 24);
+        const wrap = left < 0 ? [0, stoneWidth] : right > stoneWidth ? [0, -stoneWidth] : [0];
+        for (const shift of wrap) {
+          const outline = shift ? points.map(([px, py]) => [px + shift, py]) : points;
+          const tint = sc.createLinearGradient(0, top - 1, 0, bottom + 1);
+          tint.addColorStop(0, color(base, tone + 8));
+          tint.addColorStop(.42, color(base, tone));
+          tint.addColorStop(1, color(base, tone - (lower ? 15 : 9)));
+          polygon(sc, outline, tint);
+          polygon(sh, outline, color([protrusion, protrusion, protrusion], 0));
+          for (let i = 0; i < (lower ? 7 : 4); i++) {
+            const px = x + shift + w * (.22 + random() * .57);
+            const py = top + (bottom - top) * (.24 + random() * .42);
+            sc.fillStyle = random() < .55 ? 'rgba(64,58,48,.14)' : 'rgba(220,209,184,.16)';
+            sc.fillRect(px, py, .65 + random() * 2.1, .65 + random() * .8);
+          }
         }
         x += w;
       }
-      y += h;
+      y = next;
     }
     // Soft, periodic stains add large-scale variation without a visible wrap seam.
     const weather = (ctx, width, height, count, alpha) => {
@@ -89,39 +98,39 @@
         }
       }
     };
-    weather(sc, 2048, 1024, 110, 0.08);
+    weather(sc, stoneWidth, stoneHeightPx, 130, .095);
     // Fine pits are independent of the color map and read under raking light.
     for (let i = 0; i < 19000; i++) {
       sh.fillStyle = random() < 0.5 ? 'rgba(34,34,34,.18)' : 'rgba(250,250,250,.12)';
-      sh.fillRect(random() * 2048, random() * 1024, 1 + random() * 2, 1);
+      sh.fillRect(random() * stoneWidth, random() * stoneHeightPx, 1 + random() * 2, 1);
     }
     // Match the two edges at the cylinder's UV seam.
     const closeSeam = (ctx, width, height) => {
       const edge = ctx.getImageData(0, 0, 1, height);
       ctx.putImageData(edge, width - 1, 0);
     };
-    closeSeam(sc, 2048, 1024);
-    closeSeam(sh, 2048, 1024);
+    closeSeam(sc, stoneWidth, stoneHeightPx);
+    closeSeam(sh, stoneWidth, stoneHeightPx);
     const stone = new THREE.MeshStandardMaterial({
-      map: texture(stoneColor, true), bumpMap: texture(stoneHeight, false), bumpScale: 0.16,
+      map: texture(stoneColor, true), bumpMap: texture(stoneHeight, false), bumpScale: .095,
       roughness: 0.95, metalness: 0
     });
 
-    const [leadColor, lc] = canvas(1024, 1024, '#777c79');
+    const [leadColor, lc] = canvas(1024, 1024, '#797b81');
     const [leadHeight, lh] = canvas(1024, 1024, '#858585');
-    const panels = 32;
+    const panels = 64;
     for (let i = 0; i < panels; i++) {
-      const x = i * 32;
+      const x = i * 16;
       const tone = Math.floor(random() * 18 - 9);
-      lc.fillStyle = `rgb(${119 + tone},${124 + tone},${121 + tone})`;
-      lc.fillRect(x + 2, 0, 30, 1024);
+      lc.fillStyle = `rgb(${113 + tone},${116 + tone},${124 + tone})`;
+      lc.fillRect(x + 2, 0, 14, 1024);
       lc.fillStyle = 'rgba(46,52,51,.28)'; lc.fillRect(x, 0, 2, 1024);
       lc.fillStyle = 'rgba(220,220,207,.15)'; lc.fillRect(x + 2, 0, 1, 1024);
       lh.fillStyle = '#d0d0d0'; lh.fillRect(x, 0, 3, 1024);
       const offset = (i % 2) * 64;
       for (let y = offset; y < 1024; y += 128) {
-        lc.fillStyle = 'rgba(52,57,55,.23)'; lc.fillRect(x + 3, y, 29, 2);
-        lh.fillStyle = '#aaa'; lh.fillRect(x + 3, y, 29, 2);
+        lc.fillStyle = 'rgba(52,57,55,.23)'; lc.fillRect(x + 3, y, 13, 2);
+        lh.fillStyle = '#aaa'; lh.fillRect(x + 3, y, 13, 2);
       }
     }
     for (let i = 0; i < 12000; i++) {
@@ -136,6 +145,162 @@
       map: texture(leadColor, true), bumpMap: texture(leadHeight, false), bumpScale: 0.08,
       roughness: 0.86, metalness: 0.25
     });
-    return { stone, lead };
+    const [brickColor, bc] = canvas(512,512,'#9e8973');
+    const [brickHeight, bh] = canvas(512,512,'#707070');
+    for(let row=0;row<16;row++)for(let col=-1;col<8;col++){
+      const bx=col*72+(row%2)*36,by=row*32,tone=Math.floor(random()*26-13);
+      bc.fillStyle=`rgb(${151+tone},${108+tone},${82+tone})`;bc.fillRect(bx+2,by+2,68,28);
+      bh.fillStyle='#c4c4c4';bh.fillRect(bx+2,by+2,68,28);
+    }
+    weather(bc,512,512,20,.08);
+    const brick=new THREE.MeshStandardMaterial({map:texture(brickColor,true),bumpMap:texture(brickHeight,false),bumpScale:.045,roughness:.97});
+    const [marbleColor, mc] = canvas(512,512,'#dad5c8');
+    weather(mc,512,512,34,.10);
+    for(let vein=0;vein<12;vein++){
+      mc.strokeStyle='rgba(114,111,100,.09)';mc.lineWidth=.5+random();mc.beginPath();
+      let vx=random()*512;mc.moveTo(vx,0);
+      for(let vy=32;vy<=512;vy+=32){vx+=(random()-.5)*34;mc.lineTo(vx,vy);}mc.stroke();
+    }
+    const marble=new THREE.MeshStandardMaterial({map:texture(marbleColor,true),roughness:.82});
+    return { stone, lead, brick, marble };
+  };
+
+  window.createGalataInteriorFinishes = THREE => {
+    const size = 1024;
+    let seed = 2024;
+    const random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    function finish(draw, side = THREE.FrontSide) {
+      const source = document.createElement('canvas');
+      source.width = source.height = size;
+      draw(source.getContext('2d'));
+      const map = new THREE.CanvasTexture(source);
+      map.encoding = THREE.sRGBEncoding;
+      map.anisotropy = 4;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      return new THREE.MeshStandardMaterial({ map, roughness: .86, side });
+    }
+
+    // The entrance lobby has three-tone cube tiles (ground-floor lift photograph, 2021).
+    const tile = finish(ctx => {
+      const halfWidth = 24, height = 28;
+      const faceColors = ['#d3c9af', '#454542', '#a58b5f'];
+      const faces = [
+        [[0, 0], [-1, -.5], [0, -1], [1, -.5]],
+        [[0, 0], [1, -.5], [1, .5], [0, 1]],
+        [[0, 0], [0, 1], [-1, .5], [-1, -.5]]
+      ];
+      ctx.fillStyle = '#887f6d';
+      ctx.fillRect(0, 0, size, size);
+      ctx.strokeStyle = 'rgba(197,184,161,.46)';
+      for (let row = -1; row * height * 1.5 < size + height; row++) {
+        const cy = row * height * 1.5;
+        for (let x = row % 2 * halfWidth; x < size + halfWidth; x += 2 * halfWidth) {
+          faces.forEach((points, index) => {
+            ctx.beginPath();
+            ctx.moveTo(x, cy);
+            points.slice(1).forEach(([u, v]) => ctx.lineTo(x + u * halfWidth, cy + v * height));
+            ctx.closePath();
+            ctx.fillStyle = faceColors[index];
+            ctx.fill();
+            ctx.stroke();
+          });
+        }
+      }
+    });
+
+    function board(ctx, x, y, length, width, vertical, base) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (vertical) { ctx.translate(width, 0); ctx.rotate(Math.PI / 2); }
+      const shade = Math.round((random() - .5) * 23);
+      ctx.fillStyle = `rgb(${base[0] + shade},${base[1] + shade},${base[2] + shade})`;
+      ctx.fillRect(.35, .35, length - .7, width - .7);
+      for (let fiber = 0; fiber < 7; fiber++) {
+        const start = random() * length * .62;
+        const across = 1 + random() * (width - 2);
+        ctx.fillStyle = random() < .6 ? 'rgba(76,53,35,.09)' : 'rgba(247,227,198,.17)';
+        ctx.fillRect(start, across, (length - start) * random(), .35 + random() * .7);
+      }
+      ctx.restore();
+    }
+
+    // Straight pale boards in the exhibit rooms; warm herringbone at the city model.
+    const plank = finish(ctx => {
+      ctx.fillStyle = '#a89176';
+      ctx.fillRect(0, 0, size, size);
+      const width = 20, length = 138;
+      for (let row = 0; row * width < size; row++) {
+        const offset = random() * length;
+        for (let x = -offset; x < size; x += length) {
+          board(ctx, x, row * width, length, width, false, [183, 161, 135]);
+        }
+      }
+    });
+    const parquet = finish(ctx => {
+      ctx.fillStyle = '#80674d';
+      ctx.fillRect(0, 0, size, size);
+      ctx.translate(size / 2, size / 2);
+      ctx.rotate(Math.PI / 4);
+      ctx.translate(-size / 2, -size / 2);
+      const width = 13, unitsPerBoard = 4, period = unitsPerBoard * 2;
+      const units = Math.ceil(size / width);
+      const start = -Math.ceil(units / 3);
+      const end = units - start;
+      for (let row = start; row < end; row++) {
+        for (let column = start; column < end; column++) {
+          const diagonal = ((column - row) % period + period) % period;
+          if (diagonal === 0 || diagonal === period - 1) {
+            board(ctx, column * width, row * width, width * unitsPerBoard, width,
+              diagonal === period - 1, [166, 133, 99]);
+          }
+        }
+      }
+    });
+
+    // Exposed cool rubble and warm brick vault, as photographed in the stair in 2020 and 2024.
+    function masonry(isBrick) {
+      return finish(ctx => {
+        ctx.fillStyle = isBrick ? '#a19278' : '#aaa18e';
+        ctx.fillRect(0, 0, size, size);
+        const palettes = isBrick ? [[120, 79, 58], [143, 92, 64], [106, 72, 57]] :
+          [[108, 105, 92], [132, 126, 109], [95, 98, 91], [149, 136, 111]];
+        let y = 0;
+        for (let row = 0; y < size; row++) {
+          const course = isBrick ? 28 : 54 + random() * 47;
+          let x = isBrick ? -(row % 2) * 49 : -random() * 75;
+          while (x < size) {
+            const width = isBrick ? 98 : 55 + random() * 85;
+            const inset = isBrick ? 3 : 5;
+            const jitter = isBrick ? 2 : 17;
+            const chip = () => random() * jitter;
+            const edges = [
+              [x + inset, y + inset + chip()], [x + inset + chip(), y + inset],
+              [x + width - inset - chip(), y + inset + chip()], [x + width - inset, y + inset + chip() * 2],
+              [x + width - inset - chip(), y + course - inset], [x + inset + chip(), y + course - inset - chip()]
+            ];
+            const base = palettes[Math.floor(random() * palettes.length)];
+            const shade = Math.round(random() * 24 - 12);
+            ctx.fillStyle = `rgb(${base[0] + shade},${base[1] + shade},${base[2] + shade})`;
+            ctx.beginPath();
+            ctx.moveTo(...edges[0]);
+            for (const edge of edges.slice(1)) ctx.lineTo(...edge);
+            ctx.closePath();
+            ctx.fill();
+            x += width;
+          }
+          y += course;
+        }
+        for (let fleck = 0; fleck < 15000; fleck++) {
+          ctx.fillStyle = random() < .58 ? 'rgba(51,45,38,.13)' : 'rgba(232,216,182,.15)';
+          ctx.fillRect(random() * size, random() * size, 1 + random() * 5, 1 + random() * 2);
+        }
+      }, THREE.DoubleSide);
+    }
+
+    return { tile, plank, parquet, stone: masonry(false), brick: masonry(true) };
   };
 })();

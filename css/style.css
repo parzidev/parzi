@@ -236,8 +236,9 @@ img { display: block; max-width: 100%; }
 /* Monthly source data, with a readable value and month for every bar. */
 .activity-composition { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 28%); gap: 36px; align-items: stretch; padding: 24px 0 32px; }
 .activity-data { min-width: 0; display: grid; grid-template-columns: minmax(250px, 1fr) minmax(300px, 1.15fr); gap: 32px; align-content: start; }
-.galata-preview { position: relative; min-width: 0; min-height: 390px; }
-.galata-preview iframe { color-scheme: normal; position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.galata-preview { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 390px; }
+.galata-preview iframe { display: block; color-scheme: normal; width: 100%; height: 100%; min-height: 0; border: 0; }
+.galata-detail-link { display: grid; place-items: center; justify-self: center; min-height: 36px; color: var(--muted-text); font-size: 12px; text-align: center; }
 .github-card { position: relative; min-width: 0; }
 .github-calendar-head { display: block; }
 #github-activity-range { color: var(--muted-text); font-size: 12px; margin-top: 4px; }
