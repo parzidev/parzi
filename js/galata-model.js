@@ -65,29 +65,51 @@
     lampContext.fillRect(0, 0, lampCanvas.width, lampCanvas.height);
     const lampTexture = new T.CanvasTexture(lampCanvas);
 
-    function paneMaterial(base, overnight) {
+    function paneMaterial(base, overnight, room) {
       const index = overnight ? roomLights.length - 1 : Math.floor(random() * (roomLights.length + 3));
       const schedule = roomLights[index];
       if (!schedule) return base;
-      const key = base + '-room-' + index;
+      const key = base + '-room-' + index + (room === undefined ? '' : '-' + room);
       if (!mats[key]) {
         const material = mats[base].clone();
         material.emissive.setHex(schedule.color).convertSRGBToLinear();
         material.emissiveMap = lampTexture;
         material.emissiveIntensity = 0;
         mats[key] = material;
-        lamps.push({ material, schedule });
+        lamps.push({ material, schedule, room, intensity: 0, faded: false, fadeStart: null });
       }
       return key;
     }
 
     function setWindowLights(hour) {
       const eveningHour = hour < 12 ? hour + 24 : hour;
-      for (const { material, schedule } of lamps) {
+      for (const lamp of lamps) {
+        const { material, schedule } = lamp;
         const fadeIn = T.MathUtils.smoothstep(eveningHour, schedule.on, schedule.on + .75);
         const fadeOut = T.MathUtils.smoothstep(eveningHour, schedule.off - .75, schedule.off);
-        material.emissiveIntensity = schedule.strength * fadeIn * (1 - fadeOut);
+        lamp.intensity = schedule.strength * fadeIn * (1 - fadeOut);
+        // A room stays dark for this lighting cycle, independently of other panes.
+        if (!lamp.intensity) { lamp.faded = false; lamp.fadeStart = null; material.userData.crowFading = false; }
+        material.emissiveIntensity = lamp.faded ? 0 : lamp.intensity;
       }
+    }
+    function fadeWindow(id, now) {
+      const lamp = lamps.find(room => room.contact && room.contact.id === id);
+      if (!lamp || lamp.faded || lamp.fadeStart !== null || lamp.material.emissiveIntensity <= .01) return false;
+      lamp.fadeStart = now;
+      lamp.material.userData.crowFading = true;
+      return true;
+    }
+    function updateWindowFades(now) {
+      let active = false;
+      for (const lamp of lamps) {
+        if (lamp.fadeStart === null) continue;
+        const progress = T.MathUtils.clamp((now - lamp.fadeStart) / 1000, 0, 1);
+        lamp.material.emissiveIntensity = lamp.intensity * (1 - T.MathUtils.smoothstep(progress, 0, 1));
+        if (progress === 1) { lamp.faded = true; lamp.fadeStart = null; }
+        else active = true;
+      }
+      return active;
     }
     // Merge by material and period: ornaments cost no individual draw calls.
     var batches = [];
@@ -307,7 +329,13 @@
     for(var p=0;p<14;p++){
       var angle=p*Math.PI*2/14,between=angle+Math.PI/14;
       // Keep a few tall gallery windows illuminated on every side until morning.
-      archedWindow(common,8.235,33.45,angle,2.35,5.3,.25,paneMaterial('shadow', p % 3 === 0),.74,'brick');
+      var galleryPane = paneMaterial('shadow', p % 3 === 0, p % 3 === 0 ? p : undefined);
+      archedWindow(common,8.235,33.45,angle,2.35,5.3,.25,galleryPane,.74,'brick');
+      if (p % 3 === 0) {
+        const lamp = lamps.find(room => room.material === mats[galleryPane]);
+        lamp.contact = perches[perches.length - 1];
+        lamp.contact.windowMaterial = lamp.material;
+      }
       box(common,'pale',.62,4.01,.20,8.24,35.46,between);
       box(common,'trim',.87,.16,.32,8.26,37.46,between);
       box(common,'pale',.81,.20,.28,8.26,33.52,between);
@@ -380,6 +408,7 @@
     [60.26,60.87,61.58].forEach(function(y){put(roof,'patina',new T.TorusBufferGeometry(.105,.024,5,16),0,y,0,0,Math.PI/2);});
     // The claws grip the rounded crown with the thin stem between them.
     perch(roof, 'finial', 0, 60.10 + 1.12, 0);
+    var roofFinial = perches[perches.length - 1];
     // 1875 storm replacement: two narrower octagonal glazed observation stages.
     function observationStage(r, y, height) {
       var faceRadius = r * Math.cos(Math.PI / 8), faceWidth = 2 * r * Math.sin(Math.PI / 8);
@@ -444,6 +473,6 @@
     }
     setRoof('roof');
     group.userData.dimensions = {bodyDiameter: 16.5, modernHeight: 62, terraceDeckHeight: 51.65};
-    return {group: group, setRoof: setRoof, setWindowLights: setWindowLights, perches: perches, perchOccluders: occluders};
+    return {group: group, setRoof: setRoof, setWindowLights: setWindowLights, fadeWindow: fadeWindow, updateWindowFades: updateWindowFades, roofFinial: roofFinial, perches: perches, perchOccluders: occluders};
   };
 }());

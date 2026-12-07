@@ -219,6 +219,20 @@
     const towerKinds = new Map();
     let lastTowerId = '';
     let towerProjectionCache = null;
+    let towerStory = null;
+    let towerAPI = null;
+    let roofScene = null;
+    let terraceScenePlayed = false;
+    let rememberedVisitNight = '';
+    const WINDOW_MEMORY_KEY = 'wanderBotGalataWindow';
+    const istanbulNightDate = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit'
+    });
+
+    function nightKey(time) {
+        // Keep evening, midnight and the following morning in the same night.
+        return istanbulNightDate.format(new Date(time - 12 * 60 * 60 * 1000));
+    }
     const towerLines = {
         finial: 'towerFinial', eave: 'towerEave', railing: 'towerRailing',
         sill: 'towerSill', ledge: 'towerLedge', step: 'towerStep', terrace: 'towerTerrace'
@@ -303,6 +317,7 @@
         }
         towerWasVisible = towerVisible;
         state.nextPerchAt ||= time + randomBetween(2500, 4500);
+        updateRoofScene(time);
         const mouseDistance = distance(state.x + crowSize / 2, state.y + crowSize / 2, mouseX, mouseY);
 
         if (state.perch) {
@@ -316,6 +331,13 @@
                     state.x = point.x;
                     state.y = point.y;
                     if (time - state.motionAt >= 340) state.motion = 'perched';
+                    updateWindowVisit(time);
+                    if (!state.perch) { state.updatedAt = time; return; }
+                    if (roofScene?.stage === 'recover' && state.motion === 'perched') {
+                        roofScene = null;
+                        state.gesture = { kind: 'look-up', at: time };
+                    }
+                    if (state.gesture?.kind === 'look-up' && time - state.gesture.at > 1800) state.gesture = null;
                     if (!state.perch.spoke && time - state.motionAt >= 3000 && time < state.perchUntil
                         && !document.hidden && !activeSpeech && !speechQueue.length
                         && time >= speechReadyAt && time >= state.messageUntil && perchMessages.length) {
@@ -354,18 +376,36 @@
             clampTarget();
         }
 
-        const speed = 1 - Math.pow(state.motion === 'approach' ? 0.982 : 0.993, frames);
-        state.x += (state.targetX - state.x) * speed;
-        state.y += (state.targetY - state.y) * speed;
+        if (roofScene?.stage !== 'reach') {
+            if (window.RavenFlight?.advance) {
+                const result = window.RavenFlight.advance(state, Math.max(0, Math.min(100, time - state.updatedAt)), { reducedMotion: reducedMotion.matches });
+                if (Number.isFinite(result?.bank)) state.bank = result.bank;
+            } else {
+                const speed = 1 - Math.pow(state.motion === 'approach' ? 0.982 : 0.993, frames);
+                state.x += (state.targetX - state.x) * speed;
+                state.y += (state.targetY - state.y) * speed;
+            }
+        }
         state.updatedAt = time;
 
         if (state.motion === 'approach' && distance(state.x, state.y, state.targetX, state.targetY) < 3) {
             state.x = state.targetX;
             state.y = state.targetY;
+            if (roofScene?.stage === 'approach') {
+                roofScene.stage = 'reach';
+                roofScene.at = time;
+                state.gesture = { kind: 'reach', at: time };
+                state.vx = state.vy = state.bank = 0;
+                return;
+            }
+            if (roofScene?.stage === 'reach') return;
             state.motion = 'landing';
+            state.vx = state.vy = state.bank = 0;
             state.motionAt = time;
             state.perchUntil = time + (state.perch.towerId ? randomBetween(9000, 14000) : randomBetween(4500, 8500));
             if (state.perch.towerId) {
+                const surface = towerSurfaces.find(point => point.id === state.perch.towerId);
+                if (surface?.kind === 'sill' && surface.lit === true) state.perch.windowVisitAt = time;
                 towerVisits.set(state.perch.towerId, time);
                 towerKinds.set(state.perch.kind, time);
                 lastTowerId = state.perch.towerId;
@@ -410,6 +450,8 @@
 
     // Only the child renderer decides which physical surfaces face the camera.
     function getTowerSurfaces() {
+        towerStory = null;
+        towerAPI = null;
         const frame = document.querySelector?.('.galata-preview iframe');
         if (!frame || document.hidden) return [];
         const rect = frame.getBoundingClientRect();
@@ -418,11 +460,20 @@
         const style = getComputedStyle(frame);
         if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return [];
         try {
-            const points = frame.contentWindow?.galataPerches?.getVisible();
-            if (!Array.isArray(points)) return [];
+            towerAPI = frame.contentWindow?.galataPerches;
+            const story = towerAPI?.getStory?.();
             const win = getCurrentWindowShape();
+            if (story?.roofMode === 'terrace' && Number.isFinite(story.missingFinial?.x) && Number.isFinite(story.missingFinial?.y)) {
+                const x = rect.left + story.missingFinial.x * rect.width;
+                const y = rect.top + story.missingFinial.y * rect.height;
+                if (x >= crowSize && x <= window.innerWidth - crowSize && y >= crowSize && y <= window.innerHeight - 8)
+                    towerStory = { x: win.x + x, y: win.y + y };
+            }
+            const points = towerAPI?.getVisible();
+            if (!Array.isArray(points)) return [];
             const key = [rect.left, rect.top, rect.width, rect.height, win.x, win.y,
-                window.innerWidth, window.innerHeight, crowSize].join(':');
+                window.innerWidth, window.innerHeight, crowSize,
+                points.map(point => `${point.id}:${point.x}:${point.y}:${point.lit}`).join('|')].join(':');
             if (towerProjectionCache?.raw === points && towerProjectionCache.key === key) return towerProjectionCache.surfaces;
             const surfaces = points.filter(point => typeof point.id === 'string' && towerLines[point.kind]
                 && Number.isFinite(point.x) && Number.isFinite(point.y)
@@ -439,6 +490,54 @@
         } catch { return []; }
     }
 
+    // Story phases stay in the owner tick: no deferred work can darken a departed window.
+    function updateWindowVisit(time) {
+        const perch = state.perch;
+        if (!perch?.windowVisitAt || perch.windowVisitDone) return;
+        if (document.hidden) { perch.windowVisitDone = true; state.gesture = null; return; }
+        const elapsed = time - perch.windowVisitAt;
+        if (!perch.windowFadedAt && elapsed >= 3600) {
+            const surface = towerSurfaces.find(point => point.id === perch.towerId);
+            perch.windowVisitDone = true;
+            if (surface?.lit !== true) return;
+            try {
+                if (!towerAPI?.fadeWindow?.(perch.towerId)) return;
+            } catch { return; }
+            writeStorage(WINDOW_MEMORY_KEY, JSON.stringify({ id: perch.towerId, night: nightKey(time) }));
+            perch.windowVisitDone = false;
+            perch.windowFadedAt = time;
+            state.gesture = { kind: 'watch-window', at: time };
+            // Complete the small reaction before any ordinary resting deadline.
+            state.perchUntil = Math.max(state.perchUntil, time + 4100);
+        }
+        if (perch.windowFadedAt) {
+            const after = time - perch.windowFadedAt;
+            if (after >= 2000 && after < 2700 && state.gesture?.kind !== 'tap-window')
+                state.gesture = { kind: 'tap-window', at: perch.windowFadedAt + 2000 };
+            if (after >= 2700) state.gesture = null;
+            if (after >= 4100) { perch.windowVisitDone = true; takeOff(); }
+        }
+    }
+
+    function updateRoofScene(time) {
+        if (roofScene) {
+            if (!towerStory || !towerSurfaces.some(point => point.id === state.perch?.towerId)) {
+                takeOff();
+            } else if (roofScene.stage === 'reach' && time - roofScene.at >= 650) {
+                roofScene.stage = 'recover';
+                state.gesture = null;
+            }
+            return;
+        }
+        if (terraceScenePlayed || !towerStory || document.hidden || state.motion !== 'flight' || state.perch) return;
+        const rails = towerSurfaces.filter(point => point.kind === 'railing' && point.y > towerStory.y + 15);
+        rails.sort((a, b) => distance(a.x, a.y, towerStory.x, towerStory.y) - distance(b.x, b.y, towerStory.x, towerStory.y));
+        if (!rails.length) return;
+        terraceScenePlayed = true;
+        approachPerch(towerCandidate(rails[0]));
+        roofScene = { stage: 'approach' };
+    }
+
     function towerCandidate(surface) {
         const direction = surface.x > state.x + crowSize / 2 ? 'right' : 'left';
         const perch = { windowId: instanceId, towerId: surface.id, kind: surface.kind, direction };
@@ -447,6 +546,8 @@
 
     function approachPerch(candidate) {
         if (!candidate?.point) return;
+        roofScene = null;
+        state.gesture = null;
         state.perch = candidate.perch;
         state.motion = 'approach';
         state.motionAt = Date.now();
@@ -472,10 +573,28 @@
             });
         });
         state.nextPerchAt = Date.now() + randomBetween(8000, 14000);
+        const night = nightKey(Date.now());
+        if (rememberedVisitNight !== night) {
+            try {
+                const memory = JSON.parse(readStorage(WINDOW_MEMORY_KEY));
+                const remembered = memory?.night < night && towerSurfaces.find(point =>
+                    point.id === memory.id && point.kind === 'sill' && point.lit === true);
+                if (remembered) {
+                    rememberedVisitNight = night;
+                    approachPerch(towerCandidate(remembered));
+                    return;
+                }
+            } catch { /* Missing or malformed memory leaves ordinary visits intact. */ }
+        }
         // Sample kinds before points so the many windows cannot crowd out the roof or steps.
         const available = towerSurfaces.filter(point => point.id !== lastTowerId
             && Date.now() - (towerVisits.get(point.id) || 0) > 35000);
         if (available.length && (towerArrivalPending || !candidates.length || Math.random() < 0.75)) {
+            const litSills = available.filter(point => point.kind === 'sill' && point.lit === true);
+            if (litSills.length && (towerArrivalPending || Math.random() < 0.4)) {
+                approachPerch(towerCandidate(litSills[Math.floor(Math.random() * litSills.length)]));
+                return;
+            }
             const kinds = [...new Set(available.map(point => point.kind))];
             const oldest = Math.min(...kinds.map(kind => towerKinds.get(kind) || 0));
             const freshKinds = kinds.filter(kind => (towerKinds.get(kind) || 0) === oldest);
@@ -494,6 +613,8 @@
             if (!surface) return null;
             const scale = crowSize / BOT_SIZE;
             const footX = perch.direction === 'left' ? BOT_SIZE - PERCH_FOOT_X : PERCH_FOOT_X;
+            if (roofScene && roofScene.stage !== 'recover' && towerStory)
+                return { x: towerStory.x - footX * scale, y: towerStory.y - PERCH_FOOT_Y * scale };
             return { x: surface.x - footX * scale, y: surface.y - PERCH_FOOT_Y * scale };
         }
         if (!perchSelectors.includes(perch.selector)) return null;
@@ -618,6 +739,8 @@
     }
 
     function takeOff() {
+        roofScene = null;
+        state.gesture = null;
         state.perch = null;
         state.motion = 'takeoff';
         state.motionAt = Date.now();
@@ -629,10 +752,10 @@
         const time = Date.now();
         bot.dataset.motion = state.motion || 'flight';
         if (raven) {
-            const pose = `${state.motion}-${bot.dataset.direction}-${canvas.clientWidth}`;
+            const pose = `${state.motion}-${bot.dataset.direction}-${canvas.clientWidth}-${state.gesture?.kind || ''}`;
             if (reducedMotion.matches && pose === lastReducedPose) return;
             if (time - lastRavenDraw < 1000 / 30) return;
-            if (raven.draw({ motion: state.motion, time, motionAt: state.motionAt, direction: bot.dataset.direction, turn: state.turn, reducedMotion: reducedMotion.matches })) {
+            if (raven.draw({ motion: state.motion, time, motionAt: state.motionAt, direction: bot.dataset.direction, turn: state.turn, gesture: state.gesture, bank: state.bank, vx: state.vx, vy: state.vy, reducedMotion: reducedMotion.matches })) {
                 lastRavenDraw = time;
                 lastReducedPose = reducedMotion.matches ? pose : '';
             }
@@ -731,7 +854,8 @@
             ? RavenRenderer.sampleTurn(state.turn, Date.now()).facing
             : Number(bot.dataset.direction === 'left');
         const tilt = ['landing', 'perched'].includes(state.motion) ? 0
-            : Math.min(7, Math.abs(state.targetX - state.x) * 0.018) * (1 - 2 * facing);
+            : Number.isFinite(state.bank) && window.RavenFlight ? state.bank
+                : Math.min(7, Math.abs(state.targetX - state.x) * 0.018) * (1 - 2 * facing);
 
         bot.classList.toggle('is-away', !isVisible);
         bot.style.transform = `translate3d(${localX}px, ${localY}px, 0) rotate(${tilt}deg)`;

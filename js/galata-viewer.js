@@ -12,7 +12,7 @@
   let renderer;
   const noPerches = Object.freeze([]);
   const emptyPerches = () => noPerches;
-  window.galataPerches = { getVisible: emptyPerches };
+  window.galataPerches = { getVisible: emptyPerches, getStory: () => ({ roofMode: 'roof', missingFinial: null }), fadeWindow: () => false };
 
   try {
     if (!window.THREE || typeof window.createGalataModel !== 'function') throw new Error('Model unavailable');
@@ -54,6 +54,7 @@
       timeDisplay.value = time;
       const hour = hours + minutes / 60;
       model.setWindowLights(hour);
+      model.updateWindowFades(performance.now());
       const daylight = THREE.MathUtils.smoothstep(hour, 5.75, 7.5) * (1 - THREE.MathUtils.smoothstep(hour, 16.75, 18.5));
       sky.intensity = THREE.MathUtils.lerp(.26, .8, daylight);
       light.intensity = THREE.MathUtils.lerp(.24, .9, daylight);
@@ -92,6 +93,8 @@
     let height = 1;
 
     let visiblePerches = null;
+    let perchRect = null;
+    let fadeFrame = null;
     const contactRay = new THREE.Raycaster();
     const worldContact = new THREE.Vector3();
     const contactDirection = new THREE.Vector3();
@@ -99,13 +102,15 @@
     const radialDirection = new THREE.Vector3();
     function getVisiblePerches() {
       if (!edge || renderer.getContext().isContextLost() || !width || !height) return noPerches;
-      if (visiblePerches) return visiblePerches;
+      const rect = canvas.getBoundingClientRect();
+      const rectKey = [rect.left, rect.top, rect.width, rect.height, window.innerWidth, window.innerHeight].join(',');
+      if (visiblePerches && perchRect === rectKey) return visiblePerches;
+      perchRect = rectKey;
       const solids = model.perchOccluders.filter(solid => solid.parent.visible).map(solid => {
         solid.mesh.updateMatrix();
         solid.mesh.matrixWorld.multiplyMatrices(solid.parent.matrixWorld, solid.mesh.matrix);
         return solid.mesh;
       });
-      const rect = canvas.getBoundingClientRect();
       const viewportWidth = window.innerWidth;
       const viewportHeight = window.innerHeight;
       visiblePerches = [];
@@ -126,19 +131,44 @@
         if (contactRay.intersectObjects(solids, false).length) continue;
         const x = (rect.left + (projectedContact.x + 1) * rect.width / 2) / viewportWidth;
         const y = (rect.top + (1 - projectedContact.y) * rect.height / 2) / viewportHeight;
-        if (x >= 0 && x <= 1 && y >= 0 && y <= 1) visiblePerches.push(Object.freeze({ id: contact.id, kind: contact.kind, x, y }));
+        if (x >= 0 && x <= 1 && y >= 0 && y <= 1) visiblePerches.push(Object.freeze({ id: contact.id, kind: contact.kind, x, y, ...(contact.windowMaterial?.emissiveIntensity > .01 && !contact.windowMaterial.userData.crowFading ? { lit: true } : {}) }));
       }
       return (visiblePerches = Object.freeze(visiblePerches));
     }
-    if (edge) window.galataPerches = { getVisible: getVisiblePerches };
-    canvas.addEventListener('webglcontextlost', () => { visiblePerches = null; window.galataPerches = { getVisible: emptyPerches }; });
+    function getStory() {
+      const roofMode = model.group.userData.roofMode;
+      if (roofMode !== 'terrace' || renderer.getContext().isContextLost()) return { roofMode, missingFinial: null };
+      const rect = canvas.getBoundingClientRect();
+      const finial = model.roofFinial;
+      projectedContact.copy(finial.position).applyMatrix4(finial.parent.matrixWorld).project(camera);
+      const x = (rect.left + (projectedContact.x + 1) * rect.width / 2) / window.innerWidth;
+      const y = (rect.top + (1 - projectedContact.y) * rect.height / 2) / window.innerHeight;
+      const visible = projectedContact.z >= -1 && projectedContact.z <= 1 && x >= 0 && x <= 1 && y >= 0 && y <= 1;
+      return { roofMode, missingFinial: visible ? { x, y } : null };
+    }
+    function fadeWindow(id) {
+      if (!getVisiblePerches().some(contact => contact.id === id && contact.lit)) return false;
+      if (!model.fadeWindow(id, performance.now())) return false;
+      visiblePerches = null;
+      if (fadeFrame === null) fadeFrame = requestAnimationFrame(animateWindowFade);
+      return true;
+    }
+    function animateWindowFade(now) {
+      fadeFrame = null;
+      const active = model.updateWindowFades(now);
+      render(false);
+      if (active) fadeFrame = requestAnimationFrame(animateWindowFade);
+    }
+    const perchApi = { getVisible: getVisiblePerches, getStory, fadeWindow };
+    if (edge) window.galataPerches = perchApi;
+    canvas.addEventListener('webglcontextlost', () => { visiblePerches = null; window.galataPerches = { getVisible: emptyPerches, getStory: () => ({ roofMode: 'roof', missingFinial: null }), fadeWindow: () => false }; });
     canvas.addEventListener('webglcontextrestored', () => {
-      if (edge) window.galataPerches = { getVisible: getVisiblePerches };
+      if (edge) window.galataPerches = perchApi;
       render();
     });
 
-    function render() {
-      visiblePerches = null;
+    function render(invalidatePerches = true) {
+      if (invalidatePerches) visiblePerches = null;
       const horizontal = Math.cos(elevation) * distance;
       camera.position.set(target.x + Math.sin(azimuth) * horizontal, target.y + Math.sin(elevation) * distance, target.z + Math.cos(azimuth) * horizontal);
       camera.lookAt(target);
@@ -210,12 +240,27 @@
         render();
       }
     });
+    function litPaneAt(clientX, clientY, visible) {
+      const litIds = new Set(visible.filter(point => point.lit).map(point => point.id));
+      if (!litIds.size) return null;
+      const rect = canvas.getBoundingClientRect();
+      const pointer = new THREE.Vector2((clientX - rect.left) / rect.width * 2 - 1, 1 - (clientY - rect.top) / rect.height * 2);
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(pointer, camera);
+      const meshes = [];
+      model.group.traverseVisible(object => { if (object.isMesh) meshes.push(object); });
+      const hit = ray.intersectObjects(meshes, false)[0];
+      if (!hit) return null;
+      const contact = model.perches.find(point => litIds.has(point.id) && point.windowMaterial === hit.object.material);
+      return contact ? visible.find(point => point.id === contact.id) : null;
+    }
     canvas.addEventListener('pointerup', event => {
       const pointer = pointers.get(event.pointerId);
       if (!edge || !pointer || pointer.moved || Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY) > 4 || !event.isPrimary || performance.now() - pointer.started > 600 || window.parent === window) return;
-      let closest = null;
+      const visible = getVisiblePerches();
+      let closest = litPaneAt(event.clientX, event.clientY, visible);
       let closestDistance = event.pointerType === 'touch' ? 26 : 19;
-      for (const point of getVisiblePerches()) {
+      for (const point of closest ? [] : visible) {
         const gap = Math.hypot(point.x * window.innerWidth - event.clientX, point.y * window.innerHeight - event.clientY);
         if (gap < closestDistance) { closest = point; closestDistance = gap; }
       }
@@ -303,7 +348,7 @@
     window.setInterval(refreshLights, 60000);
     document.addEventListener('visibilitychange', refreshLights);
   } catch (failure) {
-    window.galataPerches = { getVisible: emptyPerches };
+    window.galataPerches = { getVisible: emptyPerches, getStory: () => ({ roofMode: 'roof', missingFinial: null }), fadeWindow: () => false };
     if (renderer) renderer.dispose();
     container.replaceChildren();
     if (edge) error.textContent = 'Galata';

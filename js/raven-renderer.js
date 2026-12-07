@@ -220,10 +220,14 @@
         }
         draw({
             motion = 'perched',
-            time = performance.now(),
+            time = Date.now(),
             motionAt = 0,
             direction = 'right',
             turn,
+            bank = 0,
+            vx = 0,
+            vy = 0,
+            gesture,
             reducedMotion = false,
         } = {}) {
             if (!this.loaded || this.disposed) return false;
@@ -241,10 +245,32 @@
                     ? Math.max(0, 1 - age / 0.34)
                     : 0;
             if (reducedMotion) flight = ['flight', 'approach', 'takeoff'].includes(motion) ? 1 : 0;
-            const flap = reducedMotion ? 0.5 : Math.sin(t * 10.8);
-            // Short glides interrupt the wingbeat rather than repeating a rigid cycle.
-            const glide = !reducedMotion && motion === 'flight' && Math.sin(t * 0.72) > 0.68;
-            const wing = flight * (glide ? 0.72 : 0.3 + flap * 0.85);
+            const speed = Math.hypot(vx, vy);
+            const brake = motion === 'approach' ? Math.max(0, 1 - speed / 120)
+                : motion === 'landing' ? flight : 0;
+            const roll = reducedMotion || !Number.isFinite(bank) ? 0 : Math.max(-1, Math.min(1, bank / 13));
+            const gestureAge = gesture ? (time - gesture.at) / 1000 : -1;
+            const reach = !reducedMotion && gesture?.kind === 'reach' && gestureAge >= 0 && gestureAge < 0.9
+                ? Math.sin(Math.PI * gestureAge / 0.9) : 0;
+            const look = !reducedMotion && gestureAge >= 0 && gestureAge < 1.6
+                ? Math.min(1, gestureAge / 0.3, (1.6 - gestureAge) / 0.3) : 0;
+            const watching = !reducedMotion && gesture?.kind === 'watch-window' && gestureAge >= 0 && gestureAge < 1.6
+                ? Math.min(1, gestureAge / 0.25, (1.6 - gestureAge) / 0.25) : 0;
+            const peck = !reducedMotion && gesture?.kind === 'tap-window' && gestureAge >= 0 && gestureAge < 0.6
+                ? Math.pow(Math.sin(Math.PI * gestureAge / 0.6), 4) : 0;
+            // A rounded beat envelope leaves a visible, quiet glide between bursts.
+            const cycle = ((t % 5.8) + 5.8) % 5.8;
+            const smooth = value => { const x = Math.max(0, Math.min(1, value)); return x * x * (3 - 2 * x); };
+            const beatWeight = motion === 'flight'
+                ? 1 - smooth((cycle - 2.5) / 0.45) + smooth((cycle - 5.1) / 0.7) : 1;
+            const flap = reducedMotion ? 0 : Math.sin(t * (motion === 'takeoff' ? 15 : 10.8));
+            const targetWing = flight * (reducedMotion ? 0.65
+                : (0.68 * (1 - beatWeight) + (0.3 + flap * 0.85) * beatWeight + brake * 0.32 + reach * 0.35));
+            const poseDt = this.poseAt === undefined ? 1 / 30 : Math.max(0, Math.min(0.1, (time - this.poseAt) / 1000));
+            this.poseAt = time;
+            this.wing = this.wing === undefined || reducedMotion ? targetWing
+                : this.wing + Math.max(-poseDt * 7, Math.min(poseDt * 7, targetWing - this.wing));
+            const wing = this.wing;
             const width = this.canvas.clientWidth || 72,
                 height = this.canvas.clientHeight || width;
             const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -290,7 +316,11 @@
                     : trs(node.translation, node.rotation, nodeScale);
                 let axis = 0,
                     angle = 0;
-                if (openWing) angle = (node.name === 'FlightWingL' ? -1 : 1) * wing;
+                if (openWing) {
+                    const side = node.name === 'FlightWingL' ? -1 : 1;
+                    angle = side * (wing + roll * side * flight * 0.22);
+                    local = multiply(local, rotation(1, roll * flight * 0.09));
+                }
                 if (node.name === 'WingL' || node.name === 'WingR') {
                     const side = node.name === 'WingL' ? 1 : -1;
                     local = multiply(
@@ -313,14 +343,18 @@
                 if (node.name === 'Head') {
                     axis = 2;
                     angle = flight * 0.2 + (reducedMotion ? 0 : (1 - flight) * Math.sin(t * 1.7) * 0.075);
+                    if (gesture?.kind === 'look-up') angle += (1 - flight) * look * 0.48;
+                    angle -= (1 - flight) * peck * 0.56;
+                    local = multiply(local, rotation(1, watching * 0.32));
                 }
                 if (node.name === 'LegL' || node.name === 'LegR') {
                     axis = 2;
-                    angle = flight * -2.3;
+                    angle = motion === 'landing' ? 0 : flight * -2.3 * (1 - Math.max(brake, reach));
                 }
                 if (node.name === 'Tail') {
                     axis = 2;
-                    angle = flight * 0.12;
+                    angle = flight * (0.12 + brake * 0.32 + reach * 0.18);
+                    local = multiply(local, rotation(1, roll * flight * 0.16));
                 }
                 local = multiply(local, rotation(axis, angle));
                 const world = multiply(parent, local);

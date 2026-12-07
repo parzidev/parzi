@@ -4,9 +4,10 @@ import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../js/wanderer.js', import.meta.url), 'utf8');
+const flightSource = await readFile(new URL('../js/raven-flight.js', import.meta.url), 'utf8');
 const { galataMessages } = JSON.parse(await readFile(new URL('../data/crow-messages.json', import.meta.url), 'utf8'));
-function setup({ blocked = false, mobile = false, reduced = false, loaded = false, remote = false, rendererFailure = false, tower = null } = {}) {
-    let now = 100000;
+function setup({ blocked = false, mobile = false, reduced = false, loaded = false, remote = false, rendererFailure = false, tower = null, flight = false, initialNow = 100000 } = {}) {
+    let now = initialNow;
     let frame;
     const events = () => ({
         handlers: {},
@@ -42,10 +43,13 @@ function setup({ blocked = false, mobile = false, reduced = false, loaded = fals
         setTimeout() {}, setInterval() {}, requestAnimationFrame(callback) { frame = callback; },
         fetch: async () => ({ ok: true, json: async () => data }) };
     context.RavenRenderer = window.RavenRenderer;
-    vm.runInNewContext(source, context);
+    vm.createContext(context);
+    if (flight) vm.runInContext(flightSource, context);
+    vm.runInContext(source, context);
     return { document, window, bot, bubble, get canvas() { return paintedCanvas; }, storage,
         async ready() { await new Promise(resolve => setImmediate(resolve)); document.dispatchEvent({ type: 'DOMContentLoaded' }); },
         send(text, priority = 0) { window.dispatchEvent({ type: 'parzi:visitor-message', detail: { text, priority } }); },
+        setTime(time) { now = time; },
         step(ms = 0) { now += ms; frame(now); }
     };
 }
@@ -215,9 +219,13 @@ test('a busy visitor queue leaves room for the crow without delaying an urgent o
 
 function towerFixture() {
     const rect = { left: 200, top: 200, width: 500, height: 500, right: 700, bottom: 700 };
+    let story = null;
+    const faded = [];
     let points = [{ id: 'step-a', kind: 'step', x: 0.5, y: 0.6 }];
     return { getBoundingClientRect: () => rect, rect,
-        contentWindow: { galataPerches: { getVisible: () => points } },
+        contentWindow: { galataPerches: { getVisible: () => points, getStory: () => story,
+            fadeWindow(id) { const point = points.find(point => point.id === id && point.lit); if (!point) return false; faded.push(id); point.lit = false; return true; } } },
+        faded, setStory(next) { story = next; },
         setPoints(next) { points = next; } };
 }
 const crowState = app => JSON.parse(app.storage.get('wanderBotState'));
@@ -347,3 +355,158 @@ for (const mobile of [false, true]) {
         assert.equal(landed.y + 67.75 * scale, tower.rect.top + tower.rect.height * 0.6);
     });
 }
+
+
+for (const reduced of [false, true]) {
+    test(`missing roof reaches empty air once then rests on the real railing, reduced=${reduced}`, async () => {
+        const tower = towerFixture();
+        tower.setPoints([{ id: 'rail', kind: 'railing', x: 0.5, y: 0.45 }]);
+        tower.setStory({ roofMode: 'terrace', missingFinial: { x: 0.5, y: 0.2 } });
+        const app = setup({ tower, flight: true, reduced });
+        await app.ready();
+        let reaches = 0, lastGesture;
+        for (let i = 0; i < 250; i++) {
+            app.step(100);
+            const state = crowState(app);
+            const gesture = state.gesture?.kind;
+            if (gesture === 'reach' && lastGesture !== gesture) reaches++;
+            lastGesture = gesture;
+            if (gesture === 'reach') {
+                assert.equal(state.motion, 'approach');
+                assert.equal(state.perch.towerId, 'rail');
+            }
+            if (state.gesture?.kind === 'look-up') break;
+        }
+        const landed = crowState(app);
+        assert.equal(reaches, 1);
+        assert.equal(landed.gesture?.kind, 'look-up');
+        assert.equal(landed.motion, 'perched');
+        assert.equal(landed.y + 67.75 * 81 / 72, 425);
+        const foot = landed.perch.direction === 'left' ? 31.5 : 40.5;
+        assert.equal(landed.x + foot * 81 / 72, 450);
+        assert.ok(Number.isFinite(landed.vx));
+        for (let i = 0; i < 350; i++) {
+            app.step(100);
+            assert.notEqual(crowState(app).gesture?.kind, 'reach');
+        }
+    });
+}
+
+test('lit sill fades only itself, waits, taps once, then leaves with actual flight', async () => {
+    const tower = towerFixture();
+    tower.setPoints([{ id: 'lit', kind: 'sill', x: 0.5, y: 0.6, lit: true },
+        { id: 'neighbor', kind: 'sill', x: 0.7, y: 0.6, lit: true }]);
+    const app = setup({ tower, flight: true });
+    await app.ready();
+    app.window.dispatchEvent({ type: 'parzi:galata-perch-request', detail: { id: 'lit' } });
+    flyUntilLanded(app);
+    app.step(2000);
+    assert.equal(tower.faded.length, 0);
+    for (let i = 0; i < 30 && !tower.faded.length; i++) app.step(100);
+    assert.deepEqual(tower.faded, ['lit']);
+    assert.equal(crowState(app).gesture.kind, 'watch-window');
+    app.step(1500);
+    assert.equal(crowState(app).gesture.kind, 'watch-window');
+    app.step(500);
+    assert.equal(crowState(app).gesture.kind, 'tap-window');
+    app.step(800);
+    assert.equal(crowState(app).gesture, null);
+    assert.equal(crowState(app).perch.towerId, 'lit');
+    app.step(1400);
+    assert.equal(crowState(app).perch, null);
+    assert.deepEqual(tower.faded, ['lit']);
+});
+
+for (const cancellation of ['rotation', 'hidden', 'new-request', 'light-off', 'inaccessible']) {
+    test(`lit sill pending fade cancels on ${cancellation}`, async () => {
+        const tower = towerFixture();
+        tower.setPoints([{ id: 'lit', kind: 'sill', x: 0.5, y: 0.6, lit: true },
+            { id: 'rail', kind: 'railing', x: 0.6, y: 0.5 }]);
+        const app = setup({ tower });
+        await app.ready();
+        app.window.dispatchEvent({ type: 'parzi:galata-perch-request', detail: { id: 'lit' } });
+        flyUntilLanded(app);
+        if (cancellation === 'rotation') tower.setPoints([]);
+        if (cancellation === 'hidden') app.document.hidden = true;
+        if (cancellation === 'new-request') app.window.dispatchEvent({ type: 'parzi:galata-perch-request', detail: { id: 'rail' } });
+        if (cancellation === 'light-off') tower.setPoints([{ id: 'lit', kind: 'sill', x: 0.5, y: 0.6, lit: false }]);
+        if (cancellation === 'inaccessible') Object.defineProperty(tower, 'contentWindow', { get() { throw Error('removed'); } });
+        for (let i = 0; i < 60; i++) app.step(100);
+        assert.deepEqual(tower.faded, []);
+    });
+}
+
+test('a visible lit sill is preferred for the first autonomous visit', async () => {
+    const tower = towerFixture();
+    tower.setPoints([{ id: 'rail', kind: 'railing', x: 0.5, y: 0.4 },
+        { id: 'lit', kind: 'sill', x: 0.5, y: 0.6, lit: true }]);
+    const app = setup({ tower });
+    await app.ready();
+    app.step(100);
+    app.step(1300);
+    assert.equal(crowState(app).perch.towerId, 'lit');
+});
+
+test('a removed terrace during reach aborts without leaving the crow floating or replaying', async () => {
+    const tower = towerFixture();
+    const rail = { id: 'rail', kind: 'railing', x: 0.5, y: 0.45 };
+    tower.setPoints([rail]);
+    tower.setStory({ roofMode: 'terrace', missingFinial: { x: 0.5, y: 0.2 } });
+    const app = setup({ tower, flight: true });
+    await app.ready();
+    for (let i = 0; i < 250 && crowState(app).gesture?.kind !== 'reach'; i++) app.step(100);
+    assert.equal(crowState(app).gesture?.kind, 'reach');
+    tower.setPoints([]);
+    app.step(100);
+    assert.equal(crowState(app).perch, null);
+    assert.equal(crowState(app).gesture, null);
+    assert.equal(crowState(app).motion, 'takeoff');
+    const old = crowState(app);
+    app.step(100);
+    assert.ok(Math.hypot(crowState(app).x - old.x, crowState(app).y - old.y) > 0);
+    tower.setPoints([rail]);
+    for (let i = 0; i < 100; i++) {
+        app.step(100);
+        assert.notEqual(crowState(app).gesture?.kind, 'reach');
+    }
+});
+
+test('return from a stale frame keeps actual flight movement capped', async () => {
+    const app = setup({ flight: true });
+    await app.ready();
+    const before = crowState(app);
+    app.step(12000);
+    const after = crowState(app);
+    assert.ok(Math.hypot(after.x - before.x, after.y - before.y) < 20);
+});
+
+
+test('a watched window is remembered across midnight and preferred only on a later Istanbul night', async () => {
+    const tower = towerFixture();
+    const lit = { id: 'remembered', kind: 'sill', x: 0.5, y: 0.6, lit: true };
+    const other = { id: 'ordinary', kind: 'railing', x: 0.6, y: 0.45 };
+    tower.setPoints([lit, other]);
+    const app = setup({ tower, initialNow: Date.parse('2026-12-06T20:00:00+03:00') });
+    await app.ready();
+    app.window.dispatchEvent({ type: 'parzi:galata-perch-request', detail: { id: lit.id } });
+    flyUntilLanded(app);
+    for (let i = 0; i < 40 && !tower.faded.length; i++) app.step(100);
+    assert.deepEqual(JSON.parse(app.storage.get('wanderBotGalataWindow')), { id: lit.id, night: '2026-12-06' });
+    function chooseAt(time, points) {
+        app.setTime(Date.parse(time));
+        tower.setPoints(points);
+        const state = crowState(app);
+        app.storage.set('wanderBotState', JSON.stringify({ ...state, perch: null, motion: 'flight', nextPerchAt: 1, updatedAt: Date.parse(time) }));
+        app.step(100);
+        return crowState(app).perch?.towerId;
+    }
+    lit.lit = true;
+    // Same Istanbul night, although the calendar date has advanced. The just-used
+    // physical window remains excluded from ordinary choices by lastTowerId.
+    assert.equal(chooseAt('2026-12-07T00:30:00+03:00', [lit, other]), other.id);
+    assert.equal(chooseAt('2026-12-07T20:00:00+03:00', [lit, other]), lit.id);
+    // A recalled visit is attempted once this night even if interrupted before fading.
+    assert.equal(chooseAt('2026-12-07T20:00:01+03:00', [lit, other]), other.id);
+    // An unavailable remembered sill does not block a normal tower choice.
+    assert.equal(chooseAt('2026-12-08T20:00:00+03:00', [other]), other.id);
+});
