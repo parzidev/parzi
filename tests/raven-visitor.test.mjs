@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../js/wanderer.js', import.meta.url), 'utf8');
 const flightSource = await readFile(new URL('../js/raven-flight.js', import.meta.url), 'utf8');
 const { galataMessages } = JSON.parse(await readFile(new URL('../data/crow-messages.json', import.meta.url), 'utf8'));
-function setup({ blocked = false, mobile = false, reduced = false, loaded = false, remote = false, rendererFailure = false, tower = null, flight = false, initialNow = 100000 } = {}) {
+function setup({ blocked = false, mobile = false, reduced = false, loaded = false, remote = false, rendererFailure = false, tower = null, flight = false, initialNow = 100000, perches = {}, random = Math.random } = {}) {
     let now = initialNow;
     let frame;
     const events = () => ({
@@ -28,7 +28,8 @@ function setup({ blocked = false, mobile = false, reduced = false, loaded = fals
     bot.querySelector = selector => selector.includes('bubble') ? bubble : canvas;
     const document = { ...events(), readyState: loaded ? 'complete' : 'loading', hidden: false,
         createElement: name => name === 'button' ? bot : element(),
-        body: { appendChild() {} }, querySelector: () => tower, querySelectorAll: () => [], getElementById: () => null };
+        body: { appendChild() {} }, querySelector: () => tower,
+        querySelectorAll: selector => perches[selector] || [], getElementById: () => null };
     const window = { ...events(), innerWidth: mobile ? 375 : 1200, innerHeight: mobile ? 667 : 800,
         screenX: 0, screenY: 0, matchMedia: () => ({ matches: reduced }) };
     if (rendererFailure) window.RavenRenderer = class { constructor() { throw Error('no GPU'); } static turnToward() { return null; } };
@@ -37,6 +38,7 @@ function setup({ blocked = false, mobile = false, reduced = false, loaded = fals
     const data = { messages: ['old greeting'], transitionMessages: [], perchMessages: ['ordinary perch'], galataMessages, events: { towerStep: 'took the stairs. last two, anyway.', towerClick: 'yes, galata. found somewhere to sit.', towerAgain: 'you can turn the tower. i’m keeping this spot.' } };
     class Clock extends Date { static now() { return now; } }
     const context = { document, window, CustomEvent: class { constructor(type, { detail }) { this.type = type; this.detail = detail; } }, Date: Clock, Image: class {}, console,
+        Math: Object.assign(Object.create(Math), { random }),
         performance: { now: () => now, getEntriesByType: () => [] },
         getComputedStyle: () => ({ visibility: 'visible', display: 'block', opacity: '1' }),
         localStorage: { getItem(key) { if (blocked) throw Error('denied'); return storage.get(key) ?? null; }, setItem(key, value) { if (blocked) throw Error('denied'); storage.set(key, value); } },
@@ -327,12 +329,56 @@ test('autonomous tower visits cover physical kinds instead of repeating one ledg
     const seen = new Set();
     for (let i = 0; i < 3; i++) {
         const state = crowState(app);
+        if (state.lastTowerLandingAt) app.setTime(state.lastTowerLandingAt + 35000);
         app.storage.set('wanderBotState', JSON.stringify({ ...state, perch: null, motion: 'flight', nextPerchAt: 1 }));
         app.step(100);
         flyUntilLanded(app);
         seen.add(crowState(app).perch.kind);
     }
     assert.equal(seen.size, 3);
+});
+
+test('ordinary landings favor page surfaces and pause repeat tower visits', async () => {
+    const tower = towerFixture();
+    const ring = { getBoundingClientRect: () => ({ left: 500, top: 300, width: 120, height: 120 }) };
+    const album = { getBoundingClientRect: () => ({ left: 170, top: 300, width: 120, height: 120 }) };
+    const perches = { '.step-progress': [ring], '.album-cover-container': [album] };
+    let roll = 0;
+    const app = setup({ tower, perches, random: () => roll });
+    await app.ready();
+    app.step(100);
+    app.step(1300);
+    flyUntilLanded(app);
+    const towerLanding = crowState(app).lastTowerLandingAt;
+    assert.equal(crowState(app).perch.towerId, 'step-a');
+    tower.setPoints([{ id: 'step-b', kind: 'step', x: 0.5, y: 0.6 }]);
+
+    function chooseNow() {
+        const state = crowState(app);
+        app.storage.set('wanderBotState', JSON.stringify({ ...state, perch: null, motion: 'flight', nextPerchAt: 1 }));
+        app.step(100);
+        return crowState(app).perch;
+    }
+
+    assert.equal(chooseNow().selector, '.step-progress');
+    const ringApproach = crowState(app);
+    const footX = ringApproach.perch.direction === 'left' ? 31.5 : 40.5;
+    assert.equal(ringApproach.targetX + footX * 81 / 72, 560);
+    assert.equal(ringApproach.targetY + 67.75 * 81 / 72, 300);
+    perches['.step-progress'] = [];
+    assert.equal(chooseNow().selector, '.album-cover-container');
+    perches['.album-cover-container'] = [];
+    assert.equal(chooseNow(), null, 'flight continues when only the tower is in view during the pause');
+    app.setTime(towerLanding + 30000);
+    perches['.step-progress'] = [ring];
+    roll = 0.5;
+    tower.rect.top = 900;
+    app.step(100);
+    tower.rect.top = 200;
+    app.step(100);
+    assert.equal(chooseNow().selector, '.step-progress');
+    roll = 0;
+    assert.equal(chooseNow().towerId, 'step-b');
 });
 
 for (const mobile of [false, true]) {

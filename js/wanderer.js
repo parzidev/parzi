@@ -195,7 +195,10 @@
         [51,52,448,512], [491,138,887,513], [918,203,1313,501], [1340,274,1743,501],
         [56,583,433,828], [495,583,871,828], [931,583,1306,828], [1352,583,1728,827]
     ];
-    const perchSelectors = ['.name', '.visitor-heading'];
+    const textPerchSelectors = ['.name', '.visitor-heading'];
+    const edgePerchSelectors = ['.step-progress', '.album-cover-container'];
+    const perchSelectors = [...textPerchSelectors, ...edgePerchSelectors];
+    const TOWER_REVISIT_DELAY = 30000;
     const PERCH_FOOT_X = 40.5;
     const PERCH_FOOT_Y = 67.75;
     const PERCH_FOOT_SPAN = 17;
@@ -214,7 +217,7 @@
     let lastWriteAt = 0;
     let towerSurfaces = [];
     let towerWasVisible = false;
-    let towerArrivalPending = false;
+    let towerArrivalPending = true;
     const towerVisits = new Map();
     const towerKinds = new Map();
     let lastTowerId = '';
@@ -311,8 +314,7 @@
         state.motion ||= 'flight';
         towerSurfaces = getTowerSurfaces();
         const towerVisible = towerSurfaces.length > 0;
-        if (towerVisible && !towerWasVisible) {
-            towerArrivalPending = true;
+        if (towerVisible && !towerWasVisible && towerArrivalPending) {
             state.nextPerchAt = Math.min(state.nextPerchAt || Infinity, time + 1200);
         }
         towerWasVisible = towerVisible;
@@ -402,8 +404,9 @@
             state.motion = 'landing';
             state.vx = state.vy = state.bank = 0;
             state.motionAt = time;
-            state.perchUntil = time + (state.perch.towerId ? randomBetween(9000, 14000) : randomBetween(4500, 8500));
+            state.perchUntil = time + randomBetween(4500, 8500);
             if (state.perch.towerId) {
+                state.lastTowerLandingAt = time;
                 const surface = towerSurfaces.find(point => point.id === state.perch.towerId);
                 if (surface?.kind === 'sill' && surface.lit === true) state.perch.windowVisitAt = time;
                 towerVisits.set(state.perch.towerId, time);
@@ -560,9 +563,10 @@
     function choosePerch() {
         const candidates = [];
         const win = getCurrentWindowShape();
+        const time = Date.now();
         perchSelectors.forEach(selector => {
             document.querySelectorAll(selector).forEach((element, index) => {
-                const surface = getTextPerchSurface(element);
+                const surface = getLocalPerchSurface(element, selector);
                 if (!surface) return;
                 const preferred = surface.points[Math.floor(Math.random() * surface.points.length)];
                 const ratio = preferred.x / surface.rect.width;
@@ -572,8 +576,8 @@
                 if (point) candidates.push({ perch, point });
             });
         });
-        state.nextPerchAt = Date.now() + randomBetween(8000, 14000);
-        const night = nightKey(Date.now());
+        state.nextPerchAt = time + randomBetween(8000, 14000);
+        const night = nightKey(time);
         if (rememberedVisitNight !== night) {
             try {
                 const memory = JSON.parse(readStorage(WINDOW_MEMORY_KEY));
@@ -587,9 +591,10 @@
             } catch { /* Missing or malformed memory leaves ordinary visits intact. */ }
         }
         // Sample kinds before points so the many windows cannot crowd out the roof or steps.
-        const available = towerSurfaces.filter(point => point.id !== lastTowerId
-            && Date.now() - (towerVisits.get(point.id) || 0) > 35000);
-        if (available.length && (towerArrivalPending || !candidates.length || Math.random() < 0.75)) {
+        const towerReady = time - (state.lastTowerLandingAt ?? -Infinity) >= TOWER_REVISIT_DELAY;
+        const available = towerReady ? towerSurfaces.filter(point => point.id !== lastTowerId
+            && time - (towerVisits.get(point.id) ?? -Infinity) > 35000) : [];
+        if (available.length && (towerArrivalPending || !candidates.length || Math.random() < 0.25)) {
             const litSills = available.filter(point => point.kind === 'sill' && point.lit === true);
             if (litSills.length && (towerArrivalPending || Math.random() < 0.4)) {
                 approachPerch(towerCandidate(litSills[Math.floor(Math.random() * litSills.length)]));
@@ -620,7 +625,7 @@
         if (!perchSelectors.includes(perch.selector)) return null;
         const element = document.querySelectorAll(perch.selector)[perch.index];
         if (!element) return null;
-        const surface = getTextPerchSurface(element);
+        const surface = getLocalPerchSurface(element, perch.selector);
         if (!surface) return null;
         const scale = crowSize / BOT_SIZE;
         const footX = (perch.direction === 'left' ? BOT_SIZE - PERCH_FOOT_X : PERCH_FOOT_X) * scale;
@@ -641,12 +646,18 @@
         return { x: win.x + contact.x, y: win.y + contact.y };
     }
 
-    function getTextPerchSurface(element) {
+    function getLocalPerchSurface(element, selector) {
         const rect = element.getBoundingClientRect();
         const style = getComputedStyle(element);
-        const fontSize = parseFloat(style.fontSize);
-        if (!glyphContext || fontSize < 48 || !rect.width || !rect.height || style.visibility !== 'visible' || style.display === 'none' || Number(style.opacity) === 0) return null;
+        if (!rect.width || !rect.height || style.visibility !== 'visible' || style.display === 'none' || Number(style.opacity) === 0) return null;
         if (element.checkVisibility && !element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return null;
+        if (edgePerchSelectors.includes(selector)) {
+            if (rect.width < PERCH_FOOT_SPAN * crowSize / BOT_SIZE) return null;
+            return { rect, points: [{ x: rect.width / 2, y: 0 }] };
+        }
+
+        const fontSize = parseFloat(style.fontSize);
+        if (!glyphContext || fontSize < 48) return null;
         const nodes = Array.from(element.childNodes).filter(node => node.nodeType === 3);
         const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
         const key = [font, style.fontKerning, style.letterSpacing, style.wordSpacing, style.lineHeight, style.textTransform, style.textAlign, rect.width, rect.height, crowSize, ...nodes.map(node => node.textContent)].join('|');

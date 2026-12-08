@@ -234,38 +234,36 @@ img { display: block; max-width: 100%; }
 .fitbit-date { margin-top: 10px; font-size: 12px; color: var(--muted-text); white-space: nowrap; }
 
 /* Monthly source data, with a readable value and month for every bar. */
-.activity-composition { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 28%); gap: 36px; align-items: stretch; padding: 24px 0 32px; }
-.activity-data { min-width: 0; display: grid; grid-template-columns: minmax(250px, 1fr) minmax(300px, 1.15fr); gap: 32px; align-content: start; }
-.galata-preview { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 390px; }
-.galata-preview iframe { display: block; color-scheme: normal; width: 100%; height: 100%; min-height: 0; border: 0; }
-.galata-detail-link { display: grid; place-items: center; justify-self: center; min-height: 36px; color: var(--muted-text); font-size: 12px; text-align: center; }
+.activity-composition { display: grid; grid-template-columns: minmax(0, 1fr) clamp(164px, 20%, 248px); gap: 32px; align-items: start; padding: 24px 0 32px; }
+.activity-data { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-content: start; }
+.galata-preview { display: grid; min-width: 0; }
+.galata-preview iframe { display: block; color-scheme: normal; width: 100%; height: 226px; border: 0; }
+.galata-detail-link { display: grid; place-items: center; justify-self: center; min-height: 30px; color: var(--muted-text); font-size: 12px; text-align: center; }
 .github-card { position: relative; min-width: 0; }
-.github-calendar-head { display: block; }
-#github-activity-range { color: var(--muted-text); font-size: 12px; margin-top: 4px; }
-.calendar { margin: 12px 0 16px; }
-.calendar-tooltip { min-height: 2.8em; color: var(--muted-text); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.server-header, .github-calendar-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+#github-activity-range { color: var(--muted-text); font-size: 12px; }
+.calendar { margin: 8px 0 10px; }
+.calendar-tooltip { min-height: 1.4em; color: var(--muted-text); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 .calendar-scroll { overflow-x: auto; padding: 4px 2px; }
 .static-calendar { display: grid; grid-template-columns: repeat(12, minmax(25px, 1fr)); gap: 2px; }
 .calendar-row { display: contents; }
-.calendar-month { position: relative; height: 120px; min-width: 0; font-size: 10px; font-variant-numeric: tabular-nums; }
-.month-bar { position: absolute; bottom: 25px; left: 12%; width: 76%; height: calc(var(--month-height) * .68); background: var(--chart-color); }
-.month-count { position: absolute; bottom: calc(31px + var(--month-height) * .68); left: 0; right: 0; text-align: center; }
+.calendar-month { --bar-height: calc(var(--month-height) * .6); position: relative; height: 120px; min-width: 0; font-size: 10px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.month-bar { position: absolute; bottom: 25px; left: 12%; width: 76%; height: var(--bar-height); background: var(--chart-color); }
+.month-count { position: absolute; bottom: calc(31px + var(--bar-height)); left: 0; right: 0; text-align: center; }
 .month-initial { position: absolute; bottom: 0; left: 0; right: 0; color: var(--muted-text); text-align: center; }
 .calendar-month:focus-visible { outline: 1px solid var(--muted-text); outline-offset: 4px; }
 .github-calendar-message { display: flex; align-items: center; min-height: 146px; color: var(--muted-text); font-size: 13px; }
 .github-calendar-message.is-error { color: var(--accent-color); }
-.github-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 16px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.github-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 16px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .github-stats #github-total-contributions, .github-stats #stars-count { font-size: 15px; font-weight: 600; }
-.github-stats p:nth-child(-n+2) { white-space: nowrap; }
-.github-stats p:nth-child(n+3) { flex-basis: 100%; }
-.github-stats p:empty { display: none; }
+.github-stats p { white-space: nowrap; }
 
 .server-header > .section-label, .github-calendar-head > .section-label { font-family: var(--sans); font-size: 22px; font-weight: 600; line-height: 1.2; }
 .server-card { min-width: 0; }
-.server-header { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+.server-header { margin-bottom: 20px; }
 .server-status { font-size: 13px; }
 .server-status::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 8px; vertical-align: 2px; border-radius: 50%; background: var(--accent-color); }
-.server-body { display: grid; gap: 15px; max-width: 500px; }
+.server-body { display: grid; gap: 15px; }
 .server-stat { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 7px 12px; align-items: center; }
 .server-stat-label { grid-column: 1; grid-row: 1; color: var(--muted-text); font-size: 13px; }
 .server-stat-value { grid-column: 2; grid-row: 1; min-width: 0; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -308,8 +306,9 @@ img { display: block; max-width: 100%; }
     .step-progress { width: 128px; height: 128px; flex-basis: 128px; }
     .step-circle { width: 110px; height: 110px; }
 }
-@media (max-width: 1100px) {
+@media (max-width: 960px) {
     .activity-data { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .galata-preview { align-self: center; }
 }
 @media (max-width: 900px) {
     .site-header { margin-bottom: 42px; }
@@ -379,15 +378,12 @@ img { display: block; max-width: 100%; }
     .fitbit-status { grid-column: 1 / -1; margin-bottom: 4px; }
     .fitbit-goal-value { font-size: 15px; }
     .fitbit-date { font-size: 12px; }
-    .activity-composition { grid-template-columns: minmax(0, 1fr) minmax(100px, 36%); gap: 12px; }
-    .galata-preview { min-height: 0; aspect-ratio: 1 / 2.4; align-self: start; }
+    .activity-composition { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .galata-preview { justify-self: center; width: min(100%, 220px); }
     .github-calendar-head { display: block; }
     .github-calendar-head .section-label, .server-header > .section-label { font-size: 16px; }
-    #github-activity-range { margin-top: 4px; text-align: left; font-size: 12px; }
-    .github-stats { display: flex; gap: 10px 16px; font-size: 13px; }
-    .github-stats p { border: 0; padding: 0; margin: 0; }
-    .github-stats p:nth-child(-n+2) { white-space: nowrap; }
-    .github-stats p:nth-child(n+3) { flex-basis: 100%; }
+    #github-activity-range { margin-top: 4px; }
+    .calendar-tooltip { min-height: 2.8em; }
     .wander-bot { width: 72px; height: 72px; }
     .wander-bot__bubble { font-size: 12px; }
 }

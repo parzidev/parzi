@@ -64,20 +64,9 @@ const githubModule = (function () {
         renderCalendar(data.contributions.months.slice(-12));
         updateRange(data.contributions.months.slice(-12));
 
-        const bestDay = data.contributions.best_day;
-        const bestDayLabel = bestDay
-            ? `Best day: ${formatNumber(bestDay.count)} on ${formatShortDate(bestDay.date)}`
-            : 'No contribution days yet';
-        const latestLabel = data.contributions.last_contribution_date
-            ? `Last activity: ${formatRelativeDate(data.contributions.last_contribution_date)}`
-            : 'No recent activity';
-
         updateGithubCard({
             stars: formatNumber(data.stats?.stars || 0),
-            main: formatNumber(data.contributions.total || 0),
-            label: 'contributions',
-            focus: bestDayLabel,
-            latest: latestLabel
+            main: formatNumber(data.contributions.total || 0)
         });
     }
 
@@ -150,10 +139,7 @@ const githubModule = (function () {
         updateRangeText('—');
         updateGithubCard({
             stars: '—',
-            main: '—',
-            label: 'contributions',
-            focus: 'Loading activity…',
-            latest: ''
+            main: '—'
         });
     }
 
@@ -162,10 +148,7 @@ const githubModule = (function () {
         updateRangeText('—');
         updateGithubCard({
             stars: '—',
-            main: '—',
-            label: 'activity unavailable',
-            focus: 'Please try again later',
-            latest: ''
+            main: '—'
         });
     }
 
@@ -184,43 +167,12 @@ const githubModule = (function () {
         if (rangeElement) rangeElement.textContent = text;
     }
 
-    function updateGithubCard({ stars, main, label, focus, latest }) {
+    function updateGithubCard({ stars, main }) {
         const starsElement = document.getElementById('stars-count');
         if (starsElement) starsElement.textContent = String(stars);
 
         const mainElement = document.getElementById('github-total-contributions');
         if (mainElement) mainElement.textContent = String(main);
-
-        const labelElement = document.getElementById('github-stat-label');
-        if (labelElement) labelElement.textContent = label;
-
-        const focusElement = document.getElementById('github-best-day');
-        if (focusElement) focusElement.textContent = focus;
-
-        const latestElement = document.getElementById('github-last-commit');
-        if (latestElement) latestElement.textContent = latest;
-    }
-
-    function formatRelativeDate(dateValue) {
-        const date = new Date(`${dateValue}T12:00:00Z`);
-        if (Number.isNaN(date.getTime())) return 'recently';
-
-        const now = new Date();
-        const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-        const activityDate = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-        const diffDays = Math.max(0, Math.floor((today - activityDate) / 86400000));
-
-        if (diffDays === 0) return 'today';
-        if (diffDays === 1) return 'yesterday';
-        if (diffDays < 7) return `${diffDays}d ago`;
-        if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`;
-        return formatShortDate(dateValue);
-    }
-
-    function formatShortDate(dateValue) {
-        const date = new Date(`${dateValue}T12:00:00Z`);
-        if (Number.isNaN(date.getTime())) return 'recently';
-        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
     }
 
     function formatNumber(value) {
