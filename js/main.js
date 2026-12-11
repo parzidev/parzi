@@ -17,7 +17,7 @@ const app = (function() {
             'there’s a quicker way home. i checked. no ferry.',
             'caught a glimpse of galata between two buildings. walked back a few steps.',
             'someone sent me a photo of kadıköy. zoomed in to check on a cat.',
-            'the tea went cold somewhere off üsküdar. i know. i was holding it.'
+            'got off the ferry in karaköy. still felt the rocking when i got home.'
         ];
         let nextNote = 0;
         locationButton.addEventListener('click', () => {
