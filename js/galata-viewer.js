@@ -27,6 +27,84 @@
     };
   }
 
+  // Analytic fixture fields keep the small preview to one shadowed light. The
+  // irradiance uses the mapped surface normal, so mortar and seams catch light.
+  function architecturalLighting(group) {
+    const night = { value: 0 };
+    const materials = new Set();
+    group.traverse(object => {
+      if (!object.isMesh || /galleryPane|galleryGlass/.test(object.name)) return;
+      const candidates = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of candidates) {
+        if (!material.isMeshStandardMaterial || material.transparent || materials.has(material) ||
+          /galleryPane|galleryGlass/.test(material.name)) continue;
+        materials.add(material);
+        const compile = material.onBeforeCompile;
+        const programKey = material.customProgramCacheKey.bind(material);
+        const previousKey = programKey();
+        material.onBeforeCompile = function (shader, renderer) {
+          compile.call(this, shader, renderer);
+          shader.uniforms.galataNight = night;
+          shader.vertexShader = 'varying vec3 galataPosition;\n' + shader.vertexShader;
+          shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `
+            #include <project_vertex>
+            vec4 galataLocal = vec4(transformed, 1.0);
+            #ifdef USE_INSTANCING
+              galataLocal = instanceMatrix * galataLocal;
+            #endif
+            galataPosition = (modelMatrix * galataLocal).xyz;
+          `);
+          shader.fragmentShader = 'uniform float galataNight;\nvarying vec3 galataPosition;\n' + shader.fragmentShader;
+          shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', `
+            #include <aomap_fragment>
+            float galataY = galataPosition.y;
+            float galataRadius = length(galataPosition.xz);
+            vec2 galataRadial = galataPosition.xz / max(galataRadius, 0.01);
+            vec3 galataNormal = inverseTransformDirection(normal, viewMatrix);
+            float galataAngle = atan(galataPosition.x, galataPosition.z);
+            // Recesses and the balcony soffit retain ambient contact shadows.
+            float galataFacade = galataY > 40.15 ? 7.18 : 8.25;
+            float galataRecess = smoothstep(0.10, 0.78, galataFacade - galataRadius) *
+              (1.0 - smoothstep(44.85, 45.45, galataY));
+            float galataSoffit = smoothstep(38.6, 39.7, galataY) *
+              (1.0 - smoothstep(40.0, 40.2, galataY)) *
+              (1.0 - smoothstep(8.25, 8.95, galataRadius));
+            reflectedLight.indirectDiffuse *= (1.0 - 0.48 * galataRecess) * (1.0 - 0.38 * galataSoffit);
+            // Six ground washes, fourteen arcade uplights, and four roof lamps.
+            // Scallops spread with height as each real fixture's beam would.
+            float galataScallop = pow(0.5 + 0.5 * cos(galataAngle * 6.0), 3.0);
+            float galataSpread = smoothstep(1.0, 21.0, galataY);
+            float galataShaft = (0.22 + 0.78 * mix(galataScallop, 0.78, galataSpread)) *
+              exp(-max(galataY - 3.0, 0.0) / 18.0) * (1.0 - smoothstep(31.0, 33.0, galataY));
+            float galataArcade = pow(0.5 + 0.5 * cos((galataAngle - 0.07) * 14.0), 2.0) *
+              smoothstep(32.4, 33.2, galataY) * (1.0 - smoothstep(38.3, 40.0, galataY));
+            float galataRoom = smoothstep(40.15, 40.55, galataY) *
+              (1.0 - smoothstep(44.8, 45.25, galataY));
+            float galataEave = smoothstep(43.9, 44.65, galataY) *
+              (1.0 - smoothstep(45.3, 45.65, galataY));
+            // Roof and crown are outside the cylindrical wall's recess field.
+            // Broad overlaps avoid hard vertical or horizontal beam boundaries.
+            float galataCone = (0.30 + 0.70 * pow(0.5 + 0.5 * cos(galataAngle * 4.0), 1.6)) *
+              smoothstep(45.3, 46.0, galataY) * (1.0 - smoothstep(56.0, 60.35, galataY));
+            float galataCrown = smoothstep(59.5, 60.25, galataY);
+            float galataGraze = max(0.0, dot(galataNormal, normalize(vec3(galataRadial.x * 0.30, -0.954, galataRadial.y * 0.30))));
+            float galataRoofGraze = max(0.0, dot(galataNormal, normalize(vec3(galataRadial.x * 0.90, -0.436, galataRadial.y * 0.90))));
+            float galataWash = (galataShaft * 3.5 + galataArcade * 2.7 + galataRoom * 1.65) * galataGraze;
+            galataWash += galataEave * 1.0 * max(galataGraze, max(0.0, -galataNormal.y) * 0.65);
+            galataWash += galataCone * 2.65 * galataRoofGraze;
+            galataWash += galataCrown * 0.95 * (0.45 + 0.55 * galataRoofGraze);
+            galataWash *= 1.0 - 0.82 * galataRecess;
+            reflectedLight.directDiffuse += (material.diffuseColor + material.specularColor * 0.28) *
+              vec3(1.0, 0.72, 0.40) * galataWash * galataNight;
+          `);
+        };
+        material.customProgramCacheKey = () => previousKey + ':galata-uplight-v1';
+        material.needsUpdate = true;
+      }
+    });
+    return night;
+  }
+
   const edge = document.documentElement.classList.contains('edge');
   const container = document.getElementById('scene');
   const error = document.getElementById('error');
@@ -49,7 +127,7 @@
     if (!window.THREE || typeof window.createGalataModel !== 'function') throw new Error('Model unavailable');
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = !edge;
+    renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     container.appendChild(renderer.domElement);
@@ -74,6 +152,8 @@
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500);
     const target = new THREE.Vector3(0, edge ? 31 : 28, 0);
     const model = window.createGalataModel(() => render());
+    const windows = window.createGalataWindows(model, edge, render);
+    const uplighting = architecturalLighting(model.group);
     const istanbulCalendar = new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Europe/Istanbul', hourCycle: 'h23', year: 'numeric', month: 'numeric',
       day: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -97,12 +177,33 @@
       const sun = sunDirection(minutes, clock);
       const daylight = THREE.MathUtils.smoothstep(sun.y, -.07, .26);
       const shadow = THREE.MathUtils.smoothstep(sun.y, 0, .16);
-      sky.intensity = THREE.MathUtils.lerp(edge ? .26 : .66, edge ? .8 : .95, daylight);
-      light.intensity = THREE.MathUtils.lerp(edge ? .24 : .55, .9, daylight);
-      light.position.set(sun.x * 145, Math.max(0, sun.y) * 145, sun.z * 145);
-      if (sun.y < 0) light.position.lerp(nightLightPosition, 1 - THREE.MathUtils.smoothstep(sun.y, -.1, 0));
-      light.castShadow = !edge && shadow > 0;
-      ground.material.opacity = .23 * shadow;
+      if (!edge) {
+        const dusk = cutaway ? 0 : 1 - THREE.MathUtils.smoothstep(sun.y, -.105, .055);
+        main.style.setProperty('--dusk', dusk);
+        main.classList.toggle('is-dusk', dusk > .55);
+      }
+      uplighting.value = 1 - THREE.MathUtils.smoothstep(sun.y, -.08, .035);
+      windows.setLight(minutes / 60, sun);
+      sky.intensity = THREE.MathUtils.lerp(.13, .53, daylight);
+      sky.color.setHex(0xaab8cc).lerp(new THREE.Color(0xdce7ee), daylight);
+      sky.groundColor.setHex(0x777064);
+      light.intensity = 1.20 * shadow;
+      light.color.setHex(0xfff2dc).lerp(new THREE.Color(0xffd19b), 1 - THREE.MathUtils.smoothstep(sun.y, .02, .32));
+      light.position.set(sun.x * 145, sun.y * 145 + 29, sun.z * 145);
+      light.castShadow = shadow > 0;
+      ground.material.opacity = .32 * shadow;
+      // Section and collection views are displayed with steady museum lighting.
+      // Exterior solar darkness must not hide the floors or their exhibits.
+      if (cutaway) {
+        sky.intensity = .66;
+        sky.color.setHex(0xfaf8f1);
+        sky.groundColor.setHex(0xaaa398);
+        light.intensity = .9;
+        light.color.setHex(0xfff6e6);
+        light.position.set(-55, 100, 65);
+        light.castShadow = false;
+        ground.material.opacity = 0;
+      }
     }
     function setLiveSceneTime() {
       const clock = istanbulClock();
@@ -113,16 +214,20 @@
       if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; }
     });
 
-    const sky = new THREE.HemisphereLight(0xfaf8f1, 0xaaa398, 0.8);
+    const sky = new THREE.HemisphereLight(0xdce7ee, 0x777064, .46);
     scene.add(sky);
     const light = new THREE.DirectionalLight(0xfff6e6, 0.9);
-    const nightLightPosition = new THREE.Vector3(-55, 100, 65);
-    light.position.copy(nightLightPosition);
+    light.position.set(-55, 100, 65);
+    light.target.position.set(0, 29, 0);
+    scene.add(light.target);
     light.castShadow = true;
-    light.shadow.mapSize.set(2048, 2048);
-    Object.assign(light.shadow.camera, { left: -65, right: 65, top: 90, bottom: -50, near: 1, far: 460 });
+    const shadowSize = edge || window.innerWidth < 600 ? 1024 : 2048;
+    light.shadow.mapSize.set(shadowSize, shadowSize);
+    Object.assign(light.shadow.camera, { left: -35, right: 35, top: 36, bottom: -36, near: 90, far: 205 });
     light.shadow.camera.updateProjectionMatrix();
-    light.shadow.bias = -0.0002;
+    light.shadow.bias = -0.00012;
+    light.shadow.normalBias = .018;
+    light.shadow.radius = 1;
     scene.add(light);
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(500, 500),
@@ -144,7 +249,10 @@
     let selectedFloorId = '';
     const exhibitRay = new THREE.Raycaster();
     const inspectionScene = new THREE.Scene();
-    inspectionScene.add(sky.clone(), light.clone());
+    const inspectionSky = new THREE.HemisphereLight(0xfaf8f1, 0xaaa398, .66);
+    const inspectionLight = new THREE.DirectionalLight(0xfff6e6, .9);
+    inspectionLight.position.set(-55, 100, 65);
+    inspectionScene.add(inspectionSky, inspectionLight);
     const inspectionBackdrop = new THREE.Scene();
     const backdropCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
     backdropCamera.position.z = 1;
@@ -325,7 +433,7 @@
         if (contactRay.intersectObjects(solids, false).length) continue;
         const x = (rect.left + (projectedContact.x + 1) * rect.width / 2) / viewportWidth;
         const y = (rect.top + (1 - projectedContact.y) * rect.height / 2) / viewportHeight;
-        if (x >= 0 && x <= 1 && y >= 0 && y <= 1) visiblePerches.push(Object.freeze({ id: contact.id, kind: contact.kind, x, y, ...(contact.windowMaterial?.emissiveIntensity > .01 && !contact.windowMaterial.userData.crowFading ? { lit: true } : {}) }));
+        if (x >= 0 && x <= 1 && y >= 0 && y <= 1) visiblePerches.push(Object.freeze({ id: contact.id, kind: contact.kind, x, y, ...(contact.favorite ? { favorite: true } : {}), ...(contact.windowMaterial?.emissiveIntensity > .01 && !contact.windowMaterial.userData.crowFading ? { lit: true } : {}) }));
       }
       return (visiblePerches = Object.freeze(visiblePerches));
     }

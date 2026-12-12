@@ -605,7 +605,9 @@
             const freshKinds = kinds.filter(kind => (towerKinds.get(kind) || 0) === oldest);
             const kind = freshKinds[Math.floor(Math.random() * freshKinds.length)];
             const surfaces = available.filter(point => point.kind === kind);
-            approachPerch(towerCandidate(surfaces[Math.floor(Math.random() * surfaces.length)]));
+            const wornStone = surfaces.find(point => point.favorite);
+            const landing = wornStone && Math.random() < .4 ? wornStone : surfaces[Math.floor(Math.random() * surfaces.length)];
+            approachPerch(towerCandidate(landing));
         } else if (candidates.length) {
             approachPerch(candidates[Math.floor(Math.random() * candidates.length)]);
         }

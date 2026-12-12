@@ -26,6 +26,22 @@ a, button, input { touch-action: manipulation; }
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 44%, #f2efe7, #e9e6dd 76%);
 }
+.museum-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 54%, #302c28, #161718 68%, #131415);
+  opacity: var(--dusk, 0);
+  pointer-events: none;
+}
+.museum.is-dusk {
+  color-scheme: dark;
+  color: #f3ede2;
+  --muted: #c8c1b7;
+  --accent: #d6ad7c;
+}
+.is-dusk .choices button:is([aria-pressed='true'], :hover) { color: #fff9f0; }
+.is-dusk .camera-controls button:hover:not(:disabled) { background: #393532; }
 .stage-head, .stage-foot {
   position: absolute;
   z-index: 1;

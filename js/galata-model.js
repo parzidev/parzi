@@ -11,7 +11,7 @@
     roof.name = 'Conical roof'; terrace.name = '1875–1964 observation stages';
     group.add(common, roof, terrace);
     // Contacts share their construction coordinates with the visible architecture.
-    var perches = [], occluders = [];
+    var perches = [], occluders = [], readingWindows = [];
     function perch(parent, kind, x, y, z) {
       perches.push({id: kind + '-' + perches.length, kind: kind,
         position: new T.Vector3(x, y, z), parent: parent});
@@ -35,8 +35,8 @@
       stone: surfaces.stone,
       brick: surfaces.brick || new T.MeshStandardMaterial({color:0x916752,roughness:.97}),
       marble: surfaces.marble || new T.MeshStandardMaterial({color:0xd8d5c8,roughness:.82}),
-      trim: new T.MeshStandardMaterial({color: 0xc2b49b, roughness: .92}),
-      pale: new T.MeshStandardMaterial({color: 0xd7c9ac, roughness: .93}),
+      trim: surfaces.trim || new T.MeshStandardMaterial({color: 0xc2b49b, roughness: .92}),
+      pale: surfaces.pale || new T.MeshStandardMaterial({color: 0xd7c9ac, roughness: .93}),
       shadow: new T.MeshStandardMaterial({color: 0x282c2a, roughness: .95}),
       glass: new T.MeshStandardMaterial({color: 0x343d3b, metalness: .12, roughness: .36}),
       wood: new T.MeshStandardMaterial({color: 0x504a3e, roughness: .92}),
@@ -44,6 +44,13 @@
       lead: surfaces.lead,
       patina: new T.MeshStandardMaterial({color: 0xc4a457, metalness: .76, roughness: .35})
     };
+    // Independent glazing lets the south gallery reveal its interior without changing other rooms.
+    mats.galleryGlass = mats.shadow.clone();
+    mats.galleryGlass.emissiveIntensity = 0;
+    mats.galleryPane = mats.shadow.clone();
+    mats.wornStone = mats.trim.clone();
+    mats.wornStone.color.multiplyScalar(1.07);
+    mats.wornStone.roughness = .73;
     // Hours beyond 24 belong to the following morning.
     const roomLights = [
       { on: 17, off: 22.5, color: 0xffbc78, strength: 1.12 },
@@ -218,8 +225,9 @@
       } else s.absarc(0, h - r, r, 0, Math.PI, false);
       s.closePath(); return s;
     }
-    function archedWindow(parent, r, y, a, w, h, surround, pane, depth, rim, pointed) {
+    function archedWindow(parent, r, y, a, w, h, surround, pane, depth, rim, pointed, kind) {
       depth = depth || 0; rim = rim || 'trim';
+      if (kind) readingWindows.push({parent:parent,pane:mats[pane],angle:a,radius:r-depth,bottom:y,width:w,height:h,kind:kind});
       var shape = archShape(w, h, pointed);
       const opening = new T.ShapeBufferGeometry(shape, 12);
       const { position, uv } = opening.attributes;
@@ -434,22 +442,45 @@
     // Fourteen real cihannüma openings, deep brick arch soffits and stone piers.
     band(common,'trim',8.37,31.60,.22,8.60);
     band(common,'pale',8.60,31.82,.25,8.83);
-    band(common,'trim',8.83,32.07,.20,8.64);
+    band(common,'trim',8.64,32.07,.20);
     band(common,'pale',8.64,32.27,.33,8.22);
     perchRing(common, 'ledge', 8.79, 32.07, 28);
+    // A shallow, irregular polished patch follows the favorite south-facing ledge.
+    perches[perches.length - 28].favorite = true;
+    var wear = new T.Shape();
+    wear.moveTo(-.19,8.69);wear.lineTo(-.13,8.80);wear.lineTo(.06,8.82);
+    wear.lineTo(.18,8.78);wear.lineTo(.16,8.69);wear.lineTo(.04,8.65);wear.lineTo(-.11,8.66);wear.closePath();
+    var wearGeometry = new T.ShapeBufferGeometry(wear);
+    wearGeometry.rotateX(-Math.PI/2);
+    // Shape coordinates become +Z after the half turn below; its normal faces upwards.
+    wearGeometry.rotateY(Math.PI);
+    put(common,'wornStone',wearGeometry,0,32.073,0);
     var galleryRow={n:14,w:2.35,h:5.3,y:33.45,depth:.82,brickSoffit:true};
     wallBelt(common,'pale',8.22,32.6,39.45,galleryRow);
     for(var p=0;p<14;p++){
       var angle=p*Math.PI*2/14,between=angle+Math.PI/14;
       // Keep a few tall gallery windows illuminated on every side until morning.
-      var galleryPane = paneMaterial('shadow', p % 3 === 0, p % 3 === 0 ? p : undefined);
-      archedWindow(common,8.235,33.45,angle,2.35,5.3,.18,galleryPane,.74,'trim');
+      var galleryPane = paneMaterial('galleryGlass', p % 3 === 0, p % 3 === 0 ? p : undefined);
+      archedWindow(common,8.235,33.45,angle,2.35,5.3,.18,galleryPane,.74,'trim',false,'gallery');
       if (p % 3 === 0) {
         const lamp = lamps.find(room => room.material === mats[galleryPane]);
         lamp.contact = perches[perches.length - 1];
         lamp.contact.windowMaterial = lamp.material;
       }
       // Recessed timber glazing below the circular opening in the brick vault.
+      [-1,1].forEach(function(side){
+        var reveal=new T.BufferGeometry();
+        var outerX=side*1.17,innerX=side*.88;
+        var points=[outerX,33.48,8.20,innerX,33.48,7.51,innerX,37.50,7.51,
+          outerX,33.48,8.20,innerX,37.50,7.51,outerX,37.50,8.20];
+        if(side>0){for(var tri=0;tri<points.length;tri+=9){
+          for(var component=0;component<3;component++){var swap=points[tri+3+component];points[tri+3+component]=points[tri+6+component];points[tri+6+component]=swap;}
+        }}
+        reveal.setAttribute('position',new T.Float32BufferAttribute(points,3));
+        reveal.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,3,0,0,1,3,0,3],2));
+        reveal.computeVertexNormals();put(common,'brick',reveal,0,0,0,angle);
+        localBox(common,'wood',.09,3.52,.14,side*.88,35.24,7.56,angle);
+      });
       var oculusY=37.72;
       put(common,'shadow',new T.CircleBufferGeometry(.43,24),Math.sin(angle)*7.53,oculusY,Math.cos(angle)*7.53,angle);
       put(common,'trim',new T.TorusBufferGeometry(.46,.055,6,24),Math.sin(angle)*7.55,oculusY,Math.cos(angle)*7.55,angle);
@@ -473,25 +504,41 @@
     band(common,'trim',8.48,39.63,.16,8.77);
     band(common,'pale',8.77,39.79,.15,8.96);
     band(common,'trim',8.96,39.94,.18);
-    for(var bracket=0;bracket<42;bracket++){
-      var ba=bracket*Math.PI*2/42;
-      var corbel=new T.Shape();corbel.moveTo(-.20,-.50);corbel.lineTo(.04,-.50);corbel.bezierCurveTo(.05,-.23,.34,-.18,.47,.10);corbel.lineTo(.47,.22);corbel.lineTo(-.20,.22);corbel.closePath();
-      var cg=new T.ExtrudeBufferGeometry(corbel,{depth:.19,bevelEnabled:false,curveSegments:5});
-      // Profile is drawn in radius/height, then turned tangentially around the tower.
-      cg.rotateY(Math.PI/2);put(common,'trim',cg,Math.sin(ba)*8.37,39.40,Math.cos(ba)*8.37,ba);
-
-      box(common,'pale',.28,.18,.54,8.55,39.66,ba);
+    for(var bracket=0;bracket<84;bracket++){
+      var ba=bracket*Math.PI*2/84;
+      var corbel=new T.Shape();corbel.moveTo(-.15,-.20);corbel.lineTo(.08,-.20);corbel.bezierCurveTo(.12,-.04,.33,-.04,.43,.13);corbel.lineTo(.43,.22);corbel.lineTo(-.15,.22);corbel.closePath();
+      var cg=new T.ExtrudeBufferGeometry(corbel,{depth:.43,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.018,bevelThickness:.018,curveSegments:7});
+      // Positive profile X must project outwards (+local Z), with the wide head supporting the cornice.
+      cg.translate(0,0,-.215);cg.rotateY(-Math.PI/2);
+      put(common,'trim',cg,Math.sin(ba)*8.37,39.40,Math.cos(ba)*8.37,ba);
+      box(common,'pale',.48,.10,.65,8.55,39.65,ba);
+      box(common,'trim',.40,.07,.28,8.30,39.17,ba);
     }
     perchRing(common, 'ledge', 8.93, 40.12, 28);
     // Shared circular, pale upper room and open dark iron balcony.
     var upper={n:14,w:1.07,h:2,y:41.38,off:Math.PI/14,depth:.55};
     wallBelt(common,'pale',7.18,40.12,45.04,upper);
-    railing(common,8.67,40.20,70,1.13,false);
-    for(var u=0;u<14;u++)archedWindow(common,7.195,41.38,(u+.5)*Math.PI*2/14,1.07,2,.16,paneMaterial('shadow'),.46);
+    railing(common,8.67,40.20,35,1.13,false);
+    for(var u=0;u<14;u++)archedWindow(common,7.195,41.38,(u+.5)*Math.PI*2/14,1.07,2,.16,paneMaterial('galleryPane'),.46);
     for(var ornament=0;ornament<35;ornament++){
       var oa=ornament*Math.PI*2/35;
-      curve(common,'metal',[[-.22,-.22],[-.15,-.07],[-.28,.21],[-.24,.48],[-.08,.52],[0,.39],[.08,.52],[.24,.48],[.28,.21],[.15,-.07],[.22,-.22]],.025,8.67,40.54,oa,true);
-      box(common,'metal',.11,.09,.11,8.67,41.38,oa);
+      // Paired forged S scrolls sit between the uprights, with small collars at their joints.
+      [-1,1].forEach(function(side){
+        curve(common,'metal',[[side*.04,.01],[side*.19,.04],[side*.30,.15],[side*.28,.23],
+          [side*.15,.25],[side*.11,.20],[side*.19,.16],[side*.31,.20],[side*.37,.32],
+          [side*.30,.43],[side*.13,.46],[side*.07,.41]],.019,8.67,40.29,oa,false);
+        localBox(common,'metal',.095,.075,.085,side*.385,40.74,8.67,oa);
+      });
+      box(common,'metal',.035,.44,.045,8.67,40.50,oa);
+      box(common,'metal',.095,.07,.095,8.67,40.30,oa);
+      box(common,'metal',.095,.07,.095,8.67,41.31,oa);
+    }
+    for(var pilaster=0;pilaster<14;pilaster++){
+      var pa=pilaster*Math.PI*2/14;
+      box(common,'pale',.34,3.00,.18,7.22,43.10,pa);
+      box(common,'trim',.57,.13,.30,7.25,44.56,pa);
+      box(common,'pale',.70,.12,.36,7.25,44.69,pa);
+      box(common,'trim',.47,.14,.25,7.23,41.61,pa);
     }
     band(common,'trim',7.20,44.72,.15,7.45);
     band(common,'wood',7.45,44.87,.19,7.87);
@@ -502,14 +549,14 @@
     // Modern lead-clad cone: standing seams, slight projecting eave, metal finial.
     cylinder(roof, 'lead', .10, 8.03, 45.6, 14.55, 128);
     // Very fine raised radial seams catch grazing light without thick cartoon ribs.
-    for (var seam = 0; seam < 64; seam++) {
-      var sa = seam * Math.PI * 2 / 64;
+    for (var seam = 0; seam < 80; seam++) {
+      var sa = seam * Math.PI * 2 / 80;
       var start = new T.Vector3(Math.sin(sa) * 8.04, 45.63, Math.cos(sa) * 8.04);
       var end = new T.Vector3(Math.sin(sa) * .12, 60.12, Math.cos(sa) * .12);
       var v = end.clone().sub(start), mid = start.clone().add(end).multiplyScalar(.5);
-      var geo = new T.CylinderBufferGeometry(.022, .033, v.length(), 4);
+      var geo = new T.CylinderBufferGeometry(.014, .025, v.length(), 4);
       geo.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize())));
-      put(roof, 'metal', geo, mid.x, mid.y, mid.z);
+      put(roof, 'lead', geo, mid.x, mid.y, mid.z);
     }
     // Four small gabled dormers, matching the narrow rectangular fronts in the 2026 photo.
     // Their exact compass registration is not established by that single photograph.
@@ -527,11 +574,20 @@
       });
       localBox(roof,'metal',.84,.07,.09,0,dy+.12,front+.06,da);
       localBox(roof,'metal',.84,.055,.07,0,dy+1.57,front+.06,da);
+      // Folded lead apron, projecting sill drip and narrow ridge cap above each dormer.
+      localBox(roof,'lead',1.36,.055,.42,0,dy+.035,front+.05,da);
+      localBox(roof,'metal',1.23,.055,.08,0,dy+.09,front+.25,da);
+      localBox(roof,'lead',.095,.10,1.94,0,dy+2.01,front-.85,da);
+      localBox(roof,'metal',.045,1.35,.055,0,dy+.84,front+.058,da);
+      [-1,1].forEach(function(side){
+        var verge=new T.BoxBufferGeometry(.68,.055,.075);verge.rotateZ(-side*.52);
+        put(roof,'metal',verge,Math.sin(da)*(front+.20)+Math.cos(da)*side*.29,dy+1.82,Math.cos(da)*(front+.20)-Math.sin(da)*side*.29,da);
+      });
       radialPerch(roof,'eave',front-.86,dy+2.03,da);
     }
     for(var roofCourse=1;roofCourse<14;roofCourse++){
       var ry=45.6+roofCourse*1.02,rr=8.03-(ry-45.6)*7.93/14.55;
-      put(roof,'lead',new T.TorusBufferGeometry(rr+.025,.018,4,96),0,ry,0,0,Math.PI/2);
+      put(roof,'lead',new T.TorusBufferGeometry(rr+.012,.009,4,96),0,ry,0,0,Math.PI/2);
     }
     // Modern alem silhouette from the 2026 Commons close photograph:
     // File:Galata_Tower_01.jpg (photo proportions, not a measured restoration drawing).
@@ -541,6 +597,11 @@
       [.075,.81],[.20,.98],[.17,1.25],[.13,1.59],[.075,1.68],[.07,1.82],[.12,1.89],[.11,1.98],
       [.065,2.05],[.055,2.32],[.08,2.37],[.055,2.41],[.045,2.83],[.085,2.91],[.04,3.01],[0,3.11]];
     put(roof,'patina',new T.LatheBufferGeometry(finialProfile.map(function(p){return new T.Vector2(p[0],p[1]*.8);}),24),0,60.10,0);
+    // Slender lightning conductors flank the gold stem and remain below its tip.
+    [-1,1].forEach(function(side){
+      put(roof,'metal',new T.CylinderBufferGeometry(.012,.014,1.07,6),side*.14,62.04,0);
+      put(roof,'metal',new T.BoxBufferGeometry(.30,.025,.025),0,61.75,0);
+    });
     // The claws grip the rounded crown with the thin stem between them.
     perch(roof, 'finial', 0, 60.10 + 2.05 * .8, 0);
     var roofFinial = perches[perches.length - 1];
@@ -598,6 +659,7 @@
       merged.setAttribute('normal', new T.BufferAttribute(normal, 3));
       merged.setAttribute('uv', new T.BufferAttribute(uv, 2));
       merged.computeBoundingSphere();
+      mats[batch.key].name = batch.key;
       var mesh = new T.Mesh(merged, mats[batch.key]); mesh.name = batch.key;
       mesh.castShadow = true; mesh.receiveShadow = true; batch.parent.add(mesh);
     });
@@ -608,6 +670,6 @@
     }
     setRoof('roof');
     group.userData.dimensions = {bodyDiameter: 16.5, modernHeight: 62.59, terraceDeckHeight: 51.65};
-    return {group: group, setRoof: setRoof, setWindowLights: setWindowLights, fadeWindow: fadeWindow, updateWindowFades: updateWindowFades, roofFinial: roofFinial, perches: perches, perchOccluders: occluders};
+    return {group: group, setRoof: setRoof, setWindowLights: setWindowLights, fadeWindow: fadeWindow, updateWindowFades: updateWindowFades, roofFinial: roofFinial, readingWindows: readingWindows, perches: perches, perchOccluders: occluders};
   };
 }());
