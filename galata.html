@@ -5,14 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f6f2">
   <title>Galata Kulesi</title>
-  <link rel="stylesheet" href="css/galata.css?v=20261212-dusk">
+  <link rel="stylesheet" href="css/galata.css?v=20261212-clock3">
   <script defer src="boxinbox/three.r124.min.js"></script>
   <script defer src="js/galata-surfaces.js?v=20261212-stone"></script>
   <script defer src="js/galata-model.js?v=20261212-books"></script>
   <script defer src="js/galata-windows.js?v=20261212-shelf"></script>
   <script defer src="js/galata-interior-exhibits.js?v=20261207-survey"></script>
   <script defer src="js/galata-interior.js?v=20261207-survey"></script>
-  <script defer src="js/galata-viewer.js?v=20261212-books"></script>
+  <script defer src="js/galata-city.js?v=20261212-bosphorus2"></script>
+  <script defer src="js/galata-bird.js?v=20261212-rail2"></script>
+  <script defer src="js/galata-viewer.js?v=20261212-bosphorus2"></script>
+  <script defer src="js/galata-controls.js?v=20261212-clock3"></script>
   <script>
     if (window.self === window.top) {
       const logger = document.createElement('script');
@@ -37,15 +40,7 @@
 <main class="museum">
   <section class="museum-stage" aria-label="Üç boyutlu kule">
     <header class="stage-head">
-      <div class="stage-heading">
-        <a href="./" aria-label="Ana sayfa" title="Ana sayfa">←</a>
-        <h1>Galata Kulesi</h1>
-      </div>
-      <div class="choices" role="group" aria-label="Kule görünümü">
-        <button type="button" data-roof="roof" aria-pressed="true">Dış görünüm</button>
-        <button type="button" data-roof="interior" aria-pressed="false">Kesit</button>
-        <button type="button" data-roof="terrace" aria-pressed="false">Tarihî teras</button>
-      </div>
+      <a class="stage-back" href="./" aria-label="Ana sayfa" title="Ana sayfa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></a>
     </header>
 
     <div class="stage-display">
@@ -58,21 +53,26 @@
       <span class="period"></span>
     </div>
 
-    <img class="tower-photo" src="images/galata-photo.webp" width="300" height="400" loading="lazy" alt="Galata Kulesi’nin gece fotoğrafı">
-
     <div class="stage-foot">
-      <div class="camera-controls" role="group" aria-label="Model görünümü">
-        <button type="button" id="scene-zoom-out" aria-label="Uzaklaştır" title="Uzaklaştır" disabled>−</button>
-        <button type="button" id="scene-zoom-in" aria-label="Yakınlaştır" title="Yakınlaştır" disabled>+</button>
-        <button type="button" id="scene-reset" aria-label="Görünümü sıfırla" title="Görünümü sıfırla" disabled>↺</button>
-      </div>
-      <div class="clock">
-        <div class="clock-row">
-          <label for="scene-time">Işık saati</label>
+      <div class="instrument">
+        <button class="options-toggle" type="button" aria-label="Görünüm seçenekleri" aria-expanded="false" aria-controls="instrument-options" title="Görünüm seçenekleri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg></button>
+        <div class="instrument-options" id="instrument-options" hidden>
+          <div class="choices" role="group" aria-label="Kule görünümü">
+            <button type="button" data-roof="roof" aria-pressed="true">Dış görünüm</button>
+            <button type="button" data-roof="interior" aria-pressed="false">Kesit</button>
+            <button type="button" data-roof="terrace" aria-pressed="false">Tarihî teras</button>
+          </div>
+          <div class="camera-controls" role="group" aria-label="Model görünümü">
+            <button type="button" id="scene-zoom-out" aria-label="Uzaklaştır" title="Uzaklaştır" disabled>−</button>
+            <button type="button" id="scene-zoom-in" aria-label="Yakınlaştır" title="Yakınlaştır" disabled>+</button>
+            <button type="button" id="scene-reset" aria-label="Görünümü sıfırla" title="Görünümü sıfırla" disabled>↺</button>
+          </div>
+        </div>
+        <div class="clock">
           <output for="scene-time" id="time-display" aria-live="off"></output>
+          <div class="time-rail"><input type="range" id="scene-time" aria-label="İstanbul saati" min="0" max="1439" step="1" disabled></div>
           <button type="button" id="live-time" aria-label="İstanbul saatine dön" disabled>Şimdi</button>
         </div>
-        <input type="range" id="scene-time" min="0" max="1439" step="1" disabled>
       </div>
     </div>
 

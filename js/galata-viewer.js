@@ -148,10 +148,11 @@
 
     const scene = new THREE.Scene();
     scene.background = null;
-    scene.fog = edge ? new THREE.Fog(0xe9e6df, 130, 320) : new THREE.Fog(0xe9e6dd, 230, 450);
-    const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500);
+    scene.fog = edge ? new THREE.Fog(0xe9e6df, 130, 320) : new THREE.Fog(0xe9e6dd, 410, 950);
+    const camera = new THREE.PerspectiveCamera(35, 1, 0.1, edge ? 500 : 1800);
     const target = new THREE.Vector3(0, edge ? 31 : 28, 0);
     const model = window.createGalataModel(() => render());
+    const towerBird = edge ? null : window.createGalataBird?.(model, render);
     const windows = window.createGalataWindows(model, edge, render);
     const uplighting = architecturalLighting(model.group);
     const istanbulCalendar = new Intl.DateTimeFormat('en-GB', {
@@ -192,6 +193,7 @@
       light.position.set(sun.x * 145, sun.y * 145 + 29, sun.z * 145);
       light.castShadow = shadow > 0;
       ground.material.opacity = .32 * shadow;
+      if (city) city.setLight(sun);
       // Section and collection views are displayed with steady museum lighting.
       // Exterior solar darkness must not hide the floors or their exhibits.
       if (cutaway) {
@@ -236,7 +238,9 @@
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.05;
     ground.receiveShadow = true;
-    if (!edge) scene.add(ground);
+    const city = !edge && typeof window.createGalataCity === 'function'
+      ? window.createGalataCity({ container, scene, rendererCanvas: canvas }) : null;
+    if (!edge && !city) scene.add(ground);
 
     const initialAzimuth = 0.54;
     let azimuth = initialAzimuth;
@@ -514,7 +518,9 @@
       camera.position.set(target.x + Math.sin(azimuth) * horizontal, target.y + Math.sin(elevation) * distance, target.z + Math.cos(azimuth) * horizontal);
       camera.lookAt(target);
       camera.updateProjectionMatrix();
+      if (city) city.update(camera, { width, height, azimuth, elevation, visible: !cutaway && !inspection });
       if (!inspection) {
+        towerBird?.update(camera, !cutaway);
         renderer.render(scene, camera);
         return;
       }
