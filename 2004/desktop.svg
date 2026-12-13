@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#186bd4"/><stop offset=".42" stop-color="#65b5f3"/><stop offset=".76" stop-color="#c6e9fb"/><stop offset="1" stop-color="#e9f6f8"/></linearGradient>
+<linearGradient id="hill" x1=".2" y1="0" x2=".65" y2="1"><stop stop-color="#8bc72e"/><stop offset=".4" stop-color="#55a421"/><stop offset="1" stop-color="#277016"/></linearGradient>
+<linearGradient id="near" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a0d63b"/><stop offset=".3" stop-color="#5cae20"/><stop offset="1" stop-color="#2a7915"/></linearGradient>
+<filter id="soft" x="-.4" y="-.7" width="1.8" height="2.4"><feGaussianBlur stdDeviation="12"/></filter>
+<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".055 .12" numOctaves="3" seed="8" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .17"/></feComponentTransfer><feBlend in="SourceGraphic" mode="soft-light"/></filter>
+</defs>
+<path fill="url(#sky)" d="M0 0h1600v1000H0z"/>
+<g fill="#fff" filter="url(#soft)" opacity=".84"><path d="M-90 230Q-52 194 3 209Q25 175 72 190Q106 147 157 181Q205 163 231 200Q281 187 308 224Q335 248 307 262H-76Z"/><path d="M1120 133Q1147 108 1177 120Q1193 91 1232 106Q1266 78 1303 110Q1342 91 1367 120Q1402 106 1430 130Q1474 128 1492 159H1100Z"/><path d="M660 300q27-21 54-12q14-23 43-14q24-18 51-4q29-10 47 11q32-2 43 18z" opacity=".6"/></g>
+<g fill="#fff" opacity=".35"><path d="M-80 230Q5 203 62 207T181 199T318 235Q223 220 141 230T-80 244Z"/><path d="M1121 146q69-30 124-22t113 7q55-10 119 28-82-19-152-7t-204 1z"/></g>
+<path fill="#a2cf66" d="M0 638 Q270 545 524 607 Q714 647 905 583 Q1110 514 1301 574 Q1474 599 1600 545V1000H0Z"/>
+<path fill="url(#hill)" filter="url(#grain)" d="M0 690Q195 651 400 688Q600 728 796 634Q1065 500 1309 580Q1472 632 1600 583V1000H0Z"/>
+<path fill="url(#near)" filter="url(#grain)" d="M0 758Q153 664 320 685Q525 716 710 772Q918 842 1155 718Q1402 590 1600 657V1000H0Z"/>
+<path d="M0 760Q180 666 325 691T711 778" fill="none" stroke="#c1ea69" stroke-width="3" opacity=".3"/>
+</svg>

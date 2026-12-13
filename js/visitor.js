@@ -25,7 +25,6 @@ document.addEventListener('DOMContentLoaded', () => {
         'probing viewport...',
         'fingerprint cached',
         'network pulse found',
-        'gravity channel armed',
         'timezone locked',
         'session mapped'
     ];
@@ -33,16 +32,12 @@ document.addEventListener('DOMContentLoaded', () => {
         'trace --visitor --live',
         'resolve --node location',
         'scan --display --ratio',
-        'read --gravity x y z',
         'read --battery --network',
         'watch --session-clock'
     ];
     let receivedOrientationData = false;
-    let orientationListenerStarted = false;
-    let motionListenerStarted = false;
     let receivedMotionData = false;
     const gravity = { x: null, y: null, z: null };
-    const sensorButton = document.getElementById('visitor-sensor-permission');
 
     // --- OS Detection ---
     if (osElement) {
@@ -58,13 +53,8 @@ document.addEventListener('DOMContentLoaded', () => {
         deviceElement.textContent = detectDeviceType();
     }
 
-    const showPhoneHoldInfo = isMobileVisitor();
-    document.querySelectorAll('.phone-hold-row').forEach(row => {
-        if (showPhoneHoldInfo) row.classList.add('is-visible');
-        else row.remove();
-    });
     updateDisplayInfo();
-    if (showPhoneHoldInfo) setupMotionScan();
+    if (isMobileVisitor()) setupMotionScan();
     updateLocaleInfo();
     updateNetworkInfo();
     updateSessionInfo();
@@ -124,6 +114,8 @@ document.addEventListener('DOMContentLoaded', () => {
             return response.json();
         })
         .then(data => {
+            const countryCode = typeof data.location?.country_code === 'string' ? data.location.country_code.toUpperCase() : '';
+            window.dispatchEvent(new CustomEvent('parzi:visitor-country', { detail: /^[A-Z]{2}$/.test(countryCode) ? countryCode : '' }));
             if (isValidIP(data.ip)) {
                 window.dispatchEvent(new CustomEvent('parzi:visitor-ip', { detail: { ip: data.ip, vpn: data.is_vpn === true } }));
             }
@@ -255,60 +247,27 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function setupMotionScan() {
-        const orientation = window.DeviceOrientationEvent;
-        const motion = window.DeviceMotionEvent;
-        if (!orientation && !motion) {
-            updatePhoneFallback();
-            return;
-        }
-        if ((orientation && typeof orientation.requestPermission === 'function') ||
-            (motion && typeof motion.requestPermission === 'function')) {
-            updatePhoneFallback();
-            sensorButton.hidden = false;
-            sensorButton.addEventListener('click', requestSensors);
-            return;
-        }
-        startSensorListeners(Boolean(orientation), Boolean(motion));
-    }
+        phoneHoldRow?.classList.add('is-visible');
+        updatePhoneFallback();
+        window.addEventListener('resize', updatePhoneFallback);
+        screen.orientation?.addEventListener?.('change', updatePhoneFallback);
 
-    function requestSensors() {
+        // Only use events the browser provides without an explicit permission request.
         const orientation = window.DeviceOrientationEvent;
         const motion = window.DeviceMotionEvent;
-        // Both requests are initiated synchronously within the user gesture.
-        const request = sensor => {
-            if (!sensor) return Promise.resolve(false);
-            try {
-                return typeof sensor.requestPermission === 'function'
-                    ? Promise.resolve(sensor.requestPermission(true)).then(result => result === 'granted', () => false)
-                    : Promise.resolve(true);
-            } catch { return Promise.resolve(false); }
-        };
-        const orientationRequest = request(orientation);
-        const motionRequest = request(motion);
-        Promise.all([orientationRequest, motionRequest]).then(([allowOrientation, allowMotion]) => {
-            sensorButton.hidden = true;
-            if (allowOrientation || allowMotion) startSensorListeners(allowOrientation, allowMotion);
-            else if (postureElement) postureElement.textContent = 'Denied';
-        });
+        if (orientation && typeof orientation.requestPermission !== 'function') {
+            window.addEventListener('deviceorientation', handleOrientation, true);
+            window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+        }
+        if (motion && typeof motion.requestPermission !== 'function') {
+            window.addEventListener('devicemotion', handleMotion, true);
+        }
     }
 
     function updatePhoneFallback() {
         if (!postureElement || receivedMotionData || receivedOrientationData) return;
         const type = screen.orientation?.type || (window.innerWidth >= window.innerHeight ? 'landscape' : 'portrait');
         postureElement.textContent = type.startsWith('landscape') ? 'Screen landscape' : 'Screen portrait';
-    }
-
-    function startSensorListeners(orientation, motion) {
-        if (orientation && !orientationListenerStarted) {
-            orientationListenerStarted = true;
-            window.addEventListener('deviceorientation', handleOrientation, true);
-            window.addEventListener('deviceorientationabsolute', handleOrientation, true);
-        }
-        if (motion && !motionListenerStarted) {
-            motionListenerStarted = true;
-            window.addEventListener('devicemotion', handleMotion, true);
-        }
-        window.setTimeout(updatePhoneFallback, 2500);
     }
 
     function handleMotion(event) {
@@ -335,6 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const beta = event.beta;
             const gamma = event.gamma;
             if (tiltElement) {
+                tiltElement.closest('.phone-hold-row')?.classList.add('is-visible');
                 tiltElement.textContent = `${Math.round(beta)}° / ${Math.round(gamma)}°`;
                 tiltElement.title = 'Front/back / side tilt';
             }
@@ -354,13 +314,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const y = Math.cos(alpha) * Math.cos(beta);
             // Heading is undefined when the phone's top edge points vertically.
             if (Math.hypot(x, y) > 0.01) heading = Math.atan2(x, y) * 180 / Math.PI;
-            else if (facingElement) facingElement.textContent = '—';
+            else facingElement?.closest('.phone-hold-row')?.classList.remove('is-visible');
         }
         if (heading !== null) {
-            receivedOrientationData = true;
             heading = ((heading % 360) + 360) % 360;
             const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-            if (facingElement) facingElement.textContent = `${directions[Math.round(heading / 45) % 8]} ${Math.round(heading) % 360}°`;
+            if (facingElement) {
+                facingElement.closest('.phone-hold-row')?.classList.add('is-visible');
+                facingElement.textContent = `${directions[Math.round(heading / 45) % 8]} ${Math.round(heading) % 360}°`;
+            }
         }
     }
 

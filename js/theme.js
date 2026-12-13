@@ -16,7 +16,7 @@ const themeModule = (function() {
         },
         light: {
             favicon: 'images/code.png',
-            themeColor: '#ffffff'
+            themeColor: '#f2f3f4'
         }
     };
 

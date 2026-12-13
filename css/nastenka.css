@@ -1,0 +1,53 @@
+html[data-nastenka] {
+    --page-bg: #101113;
+    --text-color: #d5d2c9;
+    color-scheme: dark;
+    background: #101113;
+}
+html[data-nastenka] body {
+    background: #101113;
+    min-height: 100svh;
+    overflow: hidden;
+}
+html[data-nastenka] .page-container {
+    width: 100%;
+    padding: 0;
+    margin: 0;
+}
+html[data-nastenka] .site-header,
+html[data-nastenka] main > :not(.time-card),
+html[data-nastenka] .time-weather-container,
+html[data-nastenka] .lily-petal,
+html[data-nastenka] .wander-bot,
+html[data-nastenka] .visitor-cursor-label,
+html[data-nastenka] .remote-cursor,
+html[data-nastenka] .bosphorus-boat,
+html[data-nastenka] .ferry-perch { display: none !important; }
+html[data-nastenka] .time-card {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    outline: none;
+}
+html[data-nastenka] #bosphorus { inset: 0; }
+html[data-nastenka] .nastenka-tower {
+    position: fixed;
+    z-index: 2;
+    bottom: 20%;
+    left: 5%;
+    width: min(42vw, 520px);
+    height: 72vh;
+    border: 0;
+    background: #101113;
+    pointer-events: none;
+}
+@media (max-width: 600px) {
+    html[data-nastenka] .nastenka-tower {
+        left: -5%;
+        width: 57vw;
+        height: 63vh;
+    }
+}

@@ -1,0 +1,21 @@
+services:
+  presence:
+    build: .
+    container_name: parzi-presence
+    restart: unless-stopped
+    init: true
+    expose:
+      - "8080"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 128m
+    networks:
+      - nginx-proxy-manager
+
+networks:
+  nginx-proxy-manager:
+    external: true

@@ -105,7 +105,50 @@
     return night;
   }
 
+  // The isolated White Nights scene gives each gallery opening its own lamp.
+  // Main-page panes retain their original shared materials and daily schedules.
+  function separateNightPanes(model) {
+    const bays = model.readingWindows;
+    const sourcePanes = bays.map(bay => bay.pane);
+    const lampTexture = sourcePanes.find(material => material.emissiveMap)?.emissiveMap;
+    const panes = sourcePanes.map(material => {
+      const pane = material.clone();
+      pane.emissive.setHex(0xffb763).convertSRGBToLinear();
+      pane.emissiveMap = lampTexture || null;
+      pane.emissiveIntensity = 1.7;
+      return pane;
+    });
+    model.group.traverse(mesh => {
+      if (!mesh.isMesh || !/^galleryGlass/.test(mesh.name)) return;
+      const candidates = sourcePanes.map((pane, index) => pane === mesh.material ? index : -1).filter(index => index >= 0);
+      if (!candidates.length) return;
+      const geometry = mesh.geometry;
+      const positions = geometry.attributes.position;
+      geometry.clearGroups();
+      let groupStart = 0, previous = -1;
+      for (let vertex = 0; vertex < positions.count; vertex += 3) {
+        const angle = Math.atan2(positions.getX(vertex) + positions.getX(vertex + 1) + positions.getX(vertex + 2),
+          positions.getZ(vertex) + positions.getZ(vertex + 1) + positions.getZ(vertex + 2));
+        const selected = candidates.reduce((best, index) => {
+          const gap = Math.abs(Math.atan2(Math.sin(angle - bays[index].angle), Math.cos(angle - bays[index].angle)));
+          const bestGap = Math.abs(Math.atan2(Math.sin(angle - bays[best].angle), Math.cos(angle - bays[best].angle)));
+          return gap < bestGap ? index : best;
+        }, candidates[0]);
+        if (selected !== previous) {
+          if (previous >= 0) geometry.addGroup(groupStart, vertex - groupStart, previous);
+          groupStart = vertex;
+          previous = selected;
+        }
+      }
+      if (previous >= 0) geometry.addGroup(groupStart, positions.count - groupStart, previous);
+      mesh.material = panes;
+    });
+    bays.forEach((bay, index) => { bay.pane = panes[index]; });
+    return panes;
+  }
+
   const edge = document.documentElement.classList.contains('edge');
+  const nastenka = edge && new URLSearchParams(location.search).has('nastenka');
   const container = document.getElementById('scene');
   const error = document.getElementById('error');
   const buttons = document.querySelectorAll('[data-roof]');
@@ -133,7 +176,8 @@
     container.appendChild(renderer.domElement);
 
     const canvas = renderer.domElement;
-    canvas.tabIndex = 0;
+    canvas.tabIndex = nastenka ? -1 : 0;
+    if (nastenka) { canvas.style.pointerEvents = 'none'; canvas.setAttribute('aria-hidden', 'true'); }
     if (edge) {
       canvas.setAttribute('role', 'slider');
       canvas.setAttribute('aria-label', 'Galata Kulesi dönüş açısı');
@@ -148,10 +192,12 @@
 
     const scene = new THREE.Scene();
     scene.background = null;
-    scene.fog = edge ? new THREE.Fog(0xe9e6df, 130, 320) : new THREE.Fog(0xe9e6dd, 410, 950);
+    scene.fog = nastenka ? new THREE.Fog(0x101113, 140, 320)
+      : edge ? new THREE.Fog(0xe9e6df, 130, 320) : new THREE.Fog(0xe9e6dd, 410, 950);
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, edge ? 500 : 1800);
     const target = new THREE.Vector3(0, edge ? 31 : 28, 0);
     const model = window.createGalataModel(() => render());
+    const nightPanes = nastenka ? separateNightPanes(model) : null;
     const towerBird = edge ? null : window.createGalataBird?.(model, render);
     const windows = window.createGalataWindows(model, edge, render);
     const uplighting = architecturalLighting(model.group);
@@ -159,7 +205,7 @@
       timeZone: 'Europe/Istanbul', hourCycle: 'h23', year: 'numeric', month: 'numeric',
       day: 'numeric', hour: '2-digit', minute: '2-digit'
     });
-    let followClock = true;
+    let followClock = !nastenka;
     function istanbulClock(now = new Date()) {
       const { year, month, day, hour, minute } = Object.fromEntries(istanbulCalendar.formatToParts(now)
         .filter(part => part.type !== 'literal').map(part => [part.type, Number(part.value)]));
@@ -242,14 +288,14 @@
       ? window.createGalataCity({ container, scene, rendererCanvas: canvas }) : null;
     if (!edge && !city) scene.add(ground);
 
-    const initialAzimuth = 0.54;
+    const initialAzimuth = nastenka ? 0 : 0.54;
     let azimuth = initialAzimuth;
     let previewAngle = 0;
     let interior = null;
     let interiorBounds = null;
     let cutaway = false;
     let inspection = null;
-    let autoFrame = !edge;
+    let autoFrame = nastenka || !edge;
     let selectedFloorId = '';
     const exhibitRay = new THREE.Raycaster();
     const inspectionScene = new THREE.Scene();
@@ -268,7 +314,8 @@
     function frameCamera(viewCamera, viewWidth, viewHeight) {
       viewCamera.fov = !edge && viewWidth < 600 ? 42 : 35;
       viewCamera.aspect = viewWidth / Math.max(1, viewHeight);
-      if (edge) viewCamera.setViewOffset(viewWidth, viewHeight, viewWidth < 600 ? 0 : -viewWidth * .12, 0, viewWidth, viewHeight);
+      if (edge && !nastenka) viewCamera.setViewOffset(viewWidth, viewHeight, viewWidth < 600 ? 0 : -viewWidth * .12, 0, viewWidth, viewHeight);
+      else if (nastenka) viewCamera.setViewOffset(viewWidth, viewHeight, 0, -viewHeight * .04, viewWidth, viewHeight);
       else viewCamera.clearViewOffset();
       viewCamera.updateProjectionMatrix();
     }
@@ -390,7 +437,7 @@
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && inspection) { event.preventDefault(); closeExhibit(); }
     });
-    let elevation = 0.16;
+    let elevation = nastenka ? .07 : 0.16;
     let distance = edge ? 109 : 140;
     const pointers = new Map();
     let pinchDistance = null;
@@ -477,7 +524,9 @@
       const verticalScale = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const horizontalScale = verticalScale * camera.aspect;
       const level = cutaway && interior?.levels.find(item => item.id === selectedFloorId);
-      if (level) {
+      if (nastenka) {
+        distance = Math.max(33 / verticalScale / .94, 10 / horizontalScale / .92);
+      } else if (level) {
         distance = Math.max(30, 12 / horizontalScale / .82 + 5, 5 / verticalScale / .82 + 5);
       } else {
         const halfHeight = cutaway ? (interiorBounds.max.y - interiorBounds.min.y) / 2 : 33;
@@ -847,7 +896,7 @@
     document.getElementById('scene-reset')?.addEventListener('click', resetView);
     document.getElementById('scene-zoom-in')?.addEventListener('click', () => zoom(.85));
     document.getElementById('scene-zoom-out')?.addEventListener('click', () => zoom(1.15));
-    const weatherCard = edge && window.frameElement?.ownerDocument.querySelector('.time-card');
+    const weatherCard = edge && !nastenka && window.frameElement?.ownerDocument.querySelector('.time-card');
     if (weatherCard) {
       const updateRoof = () => {
         const { weatherPeriod, windSpeed } = weatherCard.dataset;
@@ -874,7 +923,31 @@
     });
     window.addEventListener('resize', resize);
     if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(container);
-    setLiveSceneTime();
+    if (nastenka) {
+      setSceneTime(0);
+      uplighting.value = .13;
+      sky.intensity = .15;
+      sky.color.setHex(0x9ba9c2);
+      model.group.traverse(mesh => {
+        if (!mesh.isMesh) return;
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const material of materials) {
+          if ('emissiveIntensity' in material && !nightPanes.includes(material)) material.emissiveIntensity = 0;
+        }
+      });
+      let previousCount = nightPanes.length;
+      window.setNastenkaTime = seconds => {
+        if (!Number.isFinite(seconds)) return;
+        const elapsed = Math.max(0, seconds);
+        const count = elapsed >= 15 ? 0 : elapsed >= 10 ? 1
+          : Math.max(1, nightPanes.length - Math.floor(elapsed / 10 * (nightPanes.length - 1)));
+        if (count === previousCount) return;
+        previousCount = count;
+        // Index zero is Beyaz Geceler. All other rooms close before it.
+        nightPanes.forEach((pane, index) => { pane.emissiveIntensity = index < count ? 1.7 : 0; });
+        render();
+      };
+    } else setLiveSceneTime();
     if (!edge) target.set(0, 30, 0);
     resize();
     updateSceneLabels();

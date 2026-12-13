@@ -10,6 +10,7 @@
     const speechQueue = [];
     const recentSpeech = new Map();
     let activeSpeech = null;
+    let secretSpeech = null;
     let speechReadyAt = 0;
     let ambientVersion = '';
     let speechSequence = 0;
@@ -138,6 +139,16 @@
         renderBot();
         detail.shown = activeSpeech?.text === detail.text && bubble.classList.contains('is-visible');
     });
+    window.addEventListener('parzi:secret-crow', event => {
+        const detail = event.detail;
+        if (!Number.isSafeInteger(detail?.token)) return;
+        if (detail.text === null) {
+            if (secretSpeech?.token === detail.token) secretSpeech = null;
+        } else if (typeof detail.text === 'string' && detail.text.length <= 500) {
+            secretSpeech = { token: detail.token, text: detail.text, kind: 'secret', lang: 'en' };
+        }
+        if (initialized && state) renderBot();
+    });
     let canvas = bot.querySelector('.wander-bot__crow');
     let context = null;
     let raven = null;
@@ -196,7 +207,7 @@
         [56,583,433,828], [495,583,871,828], [931,583,1306,828], [1352,583,1728,827]
     ];
     const textPerchSelectors = ['.name', '.visitor-heading'];
-    const edgePerchSelectors = ['.step-progress', '.album-cover-container'];
+    const edgePerchSelectors = ['.step-progress', '.album-cover-container', '.ferry-perch'];
     const perchSelectors = [...textPerchSelectors, ...edgePerchSelectors];
     const TOWER_REVISIT_DELAY = 30000;
     const PERCH_FOOT_X = 40.5;
@@ -210,6 +221,15 @@
     let textPerchCache = new WeakMap();
     let crowSize = BOT_SIZE;
     let lastDrawnFrame = '';
+    let lastFlightFrame = 0;
+    let approachSprite = null;
+
+    function stepSpriteFrame(from, target, steps) {
+        const forward = (target - from + 32) % 32;
+        const backward = (from - target + 32) % 32;
+        const direction = forward <= backward ? 1 : -1;
+        return (from + direction * Math.min(steps, forward, backward) + 32) % 32;
+    }
     let state = readState();
     let lastSharedState = JSON.stringify(state);
     let mouseX = -9999;
@@ -324,9 +344,15 @@
 
         if (state.perch) {
             const point = getPerchPoint(state.perch);
-            if (!point || (mouseDistance < 110 && state.motion !== 'perched' && !state.perch.towerId)) {
+            if (!point || (mouseDistance < 110 && state.motion !== 'perched' && !state.perch.towerId && !state.perch.called && !state.perch.meeting)) {
                 takeOff();
             } else {
+                // Close the final approach in the moving funnel's reference frame.
+                if (state.perch.selector === '.ferry-perch' && state.motion === 'approach'
+                    && distance(state.x, state.y, state.targetX, state.targetY) < 85) {
+                    state.x += point.x - state.targetX;
+                    state.y += point.y - state.targetY;
+                }
                 state.targetX = point.x;
                 state.targetY = point.y;
                 if (state.motion === 'landing' || state.motion === 'perched') {
@@ -372,7 +398,7 @@
         }
 
         const frames = Math.max(0, Math.min(100, time - state.updatedAt)) * 0.06;
-        if (mouseDistance < 120 && !state.perch?.towerId) {
+        if (mouseDistance < 120 && !state.perch?.towerId && !state.perch?.called && !state.perch?.meeting) {
             state.targetX += (state.x - mouseX) * 0.025 * frames;
             state.targetY += (state.y - mouseY) * 0.025 * frames;
             clampTarget();
@@ -404,7 +430,7 @@
             state.motion = 'landing';
             state.vx = state.vy = state.bank = 0;
             state.motionAt = time;
-            state.perchUntil = time + randomBetween(4500, 8500);
+            state.perchUntil = time + (state.perch.meeting ? 1500 : randomBetween(4500, 8500));
             if (state.perch.towerId) {
                 state.lastTowerLandingAt = time;
                 const surface = towerSurfaces.find(point => point.id === state.perch.towerId);
@@ -615,6 +641,7 @@
 
     function getPerchPoint(perch) {
         if (perch.windowId !== instanceId) return null;
+        if (perch.meeting) return { x: perch.x - crowSize / 2, y: perch.y - crowSize / 2 };
         if (perch.towerId) {
             const surface = towerSurfaces.find(point => point.id === perch.towerId);
             if (!surface) return null;
@@ -654,7 +681,7 @@
         if (!rect.width || !rect.height || style.visibility !== 'visible' || style.display === 'none' || Number(style.opacity) === 0) return null;
         if (element.checkVisibility && !element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return null;
         if (edgePerchSelectors.includes(selector)) {
-            if (rect.width < PERCH_FOOT_SPAN * crowSize / BOT_SIZE) return null;
+            if (selector !== '.ferry-perch' && rect.width < PERCH_FOOT_SPAN * crowSize / BOT_SIZE) return null;
             return { rect, points: [{ x: rect.width / 2, y: 0 }] };
         }
 
@@ -768,7 +795,14 @@
             const pose = `${state.motion}-${bot.dataset.direction}-${canvas.clientWidth}-${state.gesture?.kind || ''}`;
             if (reducedMotion.matches && pose === lastReducedPose) return;
             if (time - lastRavenDraw < 1000 / 30) return;
-            if (raven.draw({ motion: state.motion, time, motionAt: state.motionAt, direction: bot.dataset.direction, turn: state.turn, gesture: state.gesture, bank: state.bank, vx: state.vx, vy: state.vy, reducedMotion: reducedMotion.matches })) {
+            if (raven.draw({
+                motion: state.motion, time, motionAt: state.motionAt,
+                direction: bot.dataset.direction, turn: state.turn, gesture: state.gesture,
+                bank: state.bank, vx: state.vx, vy: state.vy,
+                distanceToPerch: state.motion === 'approach' && state.perch
+                    ? distance(state.x, state.y, state.targetX, state.targetY) : undefined,
+                reducedMotion: reducedMotion.matches
+            })) {
                 lastRavenDraw = time;
                 lastReducedPose = reducedMotion.matches ? pose : '';
             }
@@ -777,15 +811,46 @@
         const perching = ['landing', 'perched', 'takeoff'].includes(state.motion);
         const image = perching ? perchImage : flightImage;
         if (!context || !image.complete || !image.naturalWidth) return;
+        if (perching) approachSprite = null;
         let frame;
+        let lift = 0;
+        const elapsed = Math.max(0, time - (state.motionAt || time));
         if (reducedMotion.matches) frame = perching ? 4 : 3;
-        else if (state.motion === 'landing') frame = Math.min(3, Math.floor((time - state.motionAt) / 85));
-        else if (state.motion === 'takeoff') frame = Math.max(0, 3 - Math.floor((time - state.motionAt) / 70));
-        else if (state.motion === 'perched') frame = 4 + Math.floor((time - state.motionAt) / 900) % 4;
-        else frame = Math.floor(time / 28) % flightFrames.length;
+        else if (state.motion === 'landing') {
+            // Lower the still-airborne poses into contact before folding the wings.
+            frame = Math.min(4, Math.floor(elapsed / 68));
+            lift = [6, 3, 0, 0, 0][frame];
+        } else if (state.motion === 'takeoff') {
+            // Start at the resting pose, then open the wings and release the feet.
+            frame = elapsed < 45 ? 4 : Math.max(0, 3 - Math.floor((elapsed - 45) / 59));
+            lift = [6, 3, 0, 0, 0][frame];
+        } else if (state.motion === 'perched') {
+            // Rest between small changes in posture rather than pacing the atlas.
+            frame = [4, 4, 5, 4, 4, 6, 4, 7][Math.floor(elapsed / 1100) % 8];
+        } else {
+            const remaining = state.motion === 'approach' && state.perch
+                ? distance(state.x, state.y, state.targetX, state.targetY) : Infinity;
+            const cycle = time % 3152;
+            // Traverse adjacent atlas poses into and out of the held glide.
+            if (state.motion === 'approach' && state.perch) {
+                approachSprite ||= { frame: lastFlightFrame, at: time };
+                const steps = Math.floor(Math.max(0, time - approachSprite.at) / 20);
+                const target = remaining < 85 ? 0 : 10;
+                approachSprite.frame = stepSpriteFrame(approachSprite.frame, target, steps);
+                approachSprite.at += steps * 20;
+                frame = approachSprite.frame;
+            } else {
+                approachSprite = null;
+                if (cycle < 1152) frame = Math.floor(cycle / 36);
+                else if (cycle < 1512) frame = Math.floor((cycle - 1152) / 36);
+                else if (cycle < 2792) frame = 10;
+                else frame = Math.max(0, 10 - Math.floor((cycle - 2792) / 36));
+            }
+            lastFlightFrame = frame;
+        }
         bot.dataset.motion = state.motion || 'flight';
         bot.dataset.frame = String(frame);
-        const key = `${perching}-${frame}-${bot.dataset.direction}`;
+        const key = `${perching}-${frame}-${lift}-${bot.dataset.direction}`;
         if (key === lastDrawnFrame) return;
         lastDrawnFrame = key;
         const [left, top, right, bottom] = (perching ? perchFrames : flightFrames)[frame];
@@ -800,7 +865,7 @@
         context.setTransform(2, 0, 0, 2, 0, 0);
         context.clearRect(0, 0, 72, 72);
         if (bot.dataset.direction === 'left') { context.translate(72, 0); context.scale(-1, 1); }
-        context.drawImage(image, sourceX, sourceY, width, height, x, y, width * scale, height * scale);
+        context.drawImage(image, sourceX, sourceY, width, height, x, Math.max(0, y - lift), width * scale, height * scale);
     }
 
     function setRandomTarget() {
@@ -849,9 +914,10 @@
         }
         updateSpeech(time);
         // A local observation stays readable when the shared bird visits another window.
-        const onTower = state.perch?.towerId && state.perch.windowId === instanceId;
-        const anchor = !onTower && activeSpeech?.anchor?.getBoundingClientRect();
-        const local = !onTower && activeSpeech && activeSpeech.kind !== 'ambient';
+        const speech = secretSpeech || activeSpeech;
+        const onTower = !secretSpeech && state.perch?.towerId && state.perch.windowId === instanceId;
+        const anchor = !onTower && speech?.anchor?.getBoundingClientRect();
+        const local = !onTower && speech && speech.kind !== 'ambient';
         const localX = anchor ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, anchor.left + anchor.width / 2 - crowSize / 2)) : local ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, state.x - win.x)) : state.x - win.x;
         const localY = anchor ? Math.max(Math.min(150, window.innerHeight - crowSize - 16), Math.min(window.innerHeight - crowSize - 16, anchor.bottom + 12)) : local ? Math.max(Math.min(160, window.innerHeight / 2), Math.min(window.innerHeight - crowSize - 16, state.y - win.y)) : state.y - win.y;
         const isVisible = localX > -crowSize && localY > -crowSize && localX < window.innerWidth && localY < window.innerHeight;
@@ -877,9 +943,9 @@
             catch { useSprite(); }
         }
 
-        const line = activeSpeech?.text;
+        const line = speech?.text;
         if (line && isVisible && !document.hidden) {
-            bubble.lang = activeSpeech.lang || 'en';
+            bubble.lang = speech.lang || 'en';
             if (bubble.textContent !== line) bubble.textContent = line;
             bubble.classList.add('is-visible');
             bubble.style.marginLeft = '0px';
@@ -1078,6 +1144,7 @@
 
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
+            secretSpeech = null;
             if (activeSpeech?.kind === 'social' && Date.now() - activeSpeech.startedAt < 2000) {
                 recentSpeech.delete(activeSpeech.text);
             }
@@ -1101,7 +1168,7 @@
 
     window.addEventListener('scroll', () => {
         if (state?.ownerId !== instanceId || state.perch?.windowId !== instanceId || !['landing', 'approach'].includes(state.motion)) return;
-        if (state.perch.towerId) return;
+        if (state.perch.towerId || state.perch.selector === '.ferry-perch') return;
         const point = getPerchPoint(state.perch);
         if (point && distance(point.x, point.y, state.targetX, state.targetY) < 12) return;
         tryEvent('landingInterrupted');
@@ -1143,6 +1210,37 @@
             latestState.updatedAt = 0;
             writeState(latestState);
         }
+    });
+
+    window.addEventListener('parzi:ferry', () => {
+        if (!initialized || document.hidden) return;
+        state = readState() || state;
+        const perch = { windowId: instanceId, selector: '.ferry-perch', index: 0, ratio: 0.5,
+            direction: state.direction || 'right', called: true };
+        const point = getPerchPoint(perch);
+        if (!point) return;
+        perch.direction = point.x > state.x ? 'right' : 'left';
+        const candidate = { perch, point: getPerchPoint(perch) };
+        if (!candidate.point) return;
+        state.ownerId = instanceId;
+        state.windowId = instanceId;
+        state.updatedAt = Date.now();
+        if (state.perch?.windowId === instanceId && state.perch.selector === '.ferry-perch'
+            && ['landing', 'perched'].includes(state.motion)) takeOff();
+        else approachPerch(candidate);
+        writeState(state);
+    });
+
+    window.addEventListener('parzi:cursor-meeting', event => {
+        const point = event.detail;
+        if (!initialized || document.hidden || reducedMotion.matches || state.ownerId !== instanceId
+            || !Number.isFinite(point?.x) || !Number.isFinite(point?.y)) return;
+        state.motion ||= 'flight';
+        if (state.perch || state.motion !== 'flight') return;
+        const perch = { windowId: instanceId, meeting: true, x: point.x, y: point.y,
+            direction: point.x > state.x + crowSize / 2 ? 'right' : 'left' };
+        approachPerch({ perch, point: getPerchPoint(perch) });
+        writeState(state);
     });
 
     window.addEventListener('parzi:galata-perch-request', event => {

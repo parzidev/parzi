@@ -55,6 +55,71 @@
             return { goal, from: pose.facing, velocity: pose.velocity, startedAt: time };
         }
 
+        // Pure choreography; transition ages use the controller's existing timings.
+        static samplePose({ motion = 'perched', time = 0, motionAt = 0, flightAt = motionAt,
+            vx = 0, vy = 0, distanceToPerch, gesture, facing = 0, reducedMotion = false } = {}) {
+            const smooth = value => { const x = Math.max(0, Math.min(1, value)); return x * x * (3 - 2 * x); };
+            const age = Math.max(0, (time - motionAt) / 1000);
+            const airborne = ['flight', 'approach', 'takeoff'].includes(motion);
+            const flight = motion === 'takeoff' ? smooth(age / 0.28)
+                : motion === 'landing' ? 1 - smooth(age / 0.34) : airborne ? 1 : 0;
+            const speed = Math.hypot(vx, vy);
+            const brake = motion === 'landing' ? 1 : motion === 'approach'
+                ? Number.isFinite(distanceToPerch) ? 1 - smooth((distanceToPerch - 3) / 85)
+                    : 1 - smooth(speed / 120) : 0;
+            const gestureAge = gesture ? (time - gesture.at) / 1000 : -1;
+            const envelope = (duration, attack, release) => gestureAge < 0 ? 0
+                : smooth(gestureAge / attack) * (1 - smooth((gestureAge - duration + release) / release));
+            const reach = gesture?.kind === 'reach' ? envelope(0.9, 0.28, 0.4) : 0;
+            const look = gesture?.kind === 'look-up' ? envelope(1.6, 0.35, 0.45) : 0;
+            const watching = gesture?.kind === 'watch-window' ? envelope(1.6, 0.35, 0.45) : 0;
+            const peck = gesture?.kind === 'tap-window' ? envelope(0.6, 0.22, 0.32) : 0;
+            const elapsed = Math.max(0, (time - flightAt) / 1000);
+            // Three deliberate strokes, then a held glide. A faster power stroke
+            // and slower recovery avoid a metronomic sine-wave silhouette.
+            const cycle = elapsed % 4.8;
+            const beat = (elapsed / 0.62) % 1;
+            const stroke = beat < 0.38 ? smooth(beat / 0.38) : 1 - smooth((beat - 0.38) / 0.62);
+            const beating = 1 - smooth((cycle - 1.8) / 0.45) + smooth((cycle - 4.35) / 0.45);
+            const cruiseWing = (0.98 - 1.68 * stroke) * beating + 0.22 * (1 - beating);
+            const wing = flight * ((1 - brake) * cruiseWing + brake * 0.72);
+            const recovery = (1 - stroke) * beating * (1 - brake);
+            const idleAge = Math.max(0, age - (motion === 'landing' ? 0.34 : 0));
+            // One slow attention shift, a hold, then return; no constant head twitch.
+            const attentionAge = idleAge % 11.7;
+            const attention = smooth((attentionAge - 4.2) / 0.65) * (1 - smooth((attentionAge - 6.1) / 0.9));
+            const quiet = 1 - flight;
+            const explicit = reach || look || watching || peck;
+            // A single grooming phrase fits even the shortest ordinary perch.
+            // The landing timestamp selects alternate visits, never individual frames.
+            const groomEligible = motion === 'perched' && Math.floor(motionAt / 1000) % 2 === 0;
+            const gesturePriority = gesture && gesture.at >= motionAt && gestureAge >= 0
+                ? 1 - smooth(gestureAge / 0.16) : 1;
+            const groom = groomEligible ? smooth((age - 0.85) / 0.65)
+                * (1 - smooth((age - 2.65) / 0.7)) * gesturePriority : 0;
+            const groomWing = groomEligible ? smooth((age - 1.2) / 0.65)
+                * (1 - smooth((age - 2.55) / 0.55)) * gesturePriority : 0;
+            const brush = smooth((age - 1.85) / 0.25) * (1 - smooth((age - 2.2) / 0.3));
+            const nearSide = facing < 0.5 ? 1 : -1;
+            const compression = motion === 'landing' ? Math.sin(Math.PI * Math.min(1, age / 0.34)) ** 2 * 0.045 : 0;
+            const pose = {
+                flight, brake, wing, recovery,
+                tuck: flight * (1 - Math.max(brake, reach)),
+                pitch: -flight * 0.3 * (1 - brake),
+                lift: flight * 0.3 * (1 - brake),
+                head: flight * 0.19 * (1 - brake) + quiet * (look * 0.48 - peck * 0.56 + (explicit ? 0 : attention * 0.1) * (1 - groom)) - groom * (0.43 + brush * 0.12),
+                headYaw: quiet * (watching * 0.32 + (explicit ? 0 : attention * 0.18) * (1 - groom)) - nearSide * groom * (2.12 + brush * 0.12),
+                tail: flight * (0.12 + brake * 0.32 + reach * 0.18),
+                breath: quiet * Math.sin(time / 1000 * 2.2) * 0.004,
+                compression, groomWing, nearSide,
+            };
+            if (reducedMotion) return { flight: airborne ? 1 : 0, brake: 0,
+                wing: airborne ? 0.22 : 0, recovery: 0, tuck: airborne ? 1 : 0,
+                pitch: airborne ? -0.3 : 0, lift: airborne ? 0.3 : 0,
+                head: airborne ? 0.19 : 0, headYaw: 0, tail: airborne ? 0.12 : 0, breath: 0, compression: 0, groomWing: 0, nearSide };
+            return pose;
+        }
+
         constructor(canvas, { onFailure = () => {} } = {}) {
             this.canvas = canvas;
             this.onFailure = onFailure;
@@ -228,49 +293,25 @@
             vx = 0,
             vy = 0,
             gesture,
+            distanceToPerch,
             reducedMotion = false,
         } = {}) {
             if (!this.loaded || this.disposed) return false;
-            const gl = this.gl,
-                t = time / 1000;
+            const gl = this.gl;
             this.turn = turn || RavenRenderer.turnToward(this.turn, direction, time);
             const facing = reducedMotion ? this.turn.goal : RavenRenderer.sampleTurn(this.turn, time).facing;
             const yaw = 0.38 + facing * (Math.PI - 0.76);
-            const age = Math.max(0, (time - motionAt) / 1000);
-            let flight = ['flight', 'approach'].includes(motion)
-                ? 1
-                : motion === 'takeoff'
-                  ? Math.min(1, age / 0.28)
-                  : motion === 'landing'
-                    ? Math.max(0, 1 - age / 0.34)
-                    : 0;
-            if (reducedMotion) flight = ['flight', 'approach', 'takeoff'].includes(motion) ? 1 : 0;
-            const speed = Math.hypot(vx, vy);
-            const brake = motion === 'approach' ? Math.max(0, 1 - speed / 120)
-                : motion === 'landing' ? flight : 0;
+            if (motion === 'takeoff' && this.flightMotionAt !== motionAt) {
+                this.flightMotionAt = motionAt;
+                this.flightAt = motionAt;
+            }
+            if (this.flightAt === undefined || ['perched', 'landing'].includes(this.previousMotion))
+                this.flightAt = motionAt;
+            this.previousMotion = motion;
+            const pose = RavenRenderer.samplePose({ motion, time, motionAt, flightAt: this.flightAt,
+                vx, vy, gesture, facing, distanceToPerch, reducedMotion });
+            const { flight, wing } = pose;
             const roll = reducedMotion || !Number.isFinite(bank) ? 0 : Math.max(-1, Math.min(1, bank / 13));
-            const gestureAge = gesture ? (time - gesture.at) / 1000 : -1;
-            const reach = !reducedMotion && gesture?.kind === 'reach' && gestureAge >= 0 && gestureAge < 0.9
-                ? Math.sin(Math.PI * gestureAge / 0.9) : 0;
-            const look = !reducedMotion && gestureAge >= 0 && gestureAge < 1.6
-                ? Math.min(1, gestureAge / 0.3, (1.6 - gestureAge) / 0.3) : 0;
-            const watching = !reducedMotion && gesture?.kind === 'watch-window' && gestureAge >= 0 && gestureAge < 1.6
-                ? Math.min(1, gestureAge / 0.25, (1.6 - gestureAge) / 0.25) : 0;
-            const peck = !reducedMotion && gesture?.kind === 'tap-window' && gestureAge >= 0 && gestureAge < 0.6
-                ? Math.pow(Math.sin(Math.PI * gestureAge / 0.6), 4) : 0;
-            // A rounded beat envelope leaves a visible, quiet glide between bursts.
-            const cycle = ((t % 5.8) + 5.8) % 5.8;
-            const smooth = value => { const x = Math.max(0, Math.min(1, value)); return x * x * (3 - 2 * x); };
-            const beatWeight = motion === 'flight'
-                ? 1 - smooth((cycle - 2.5) / 0.45) + smooth((cycle - 5.1) / 0.7) : 1;
-            const flap = reducedMotion ? 0 : Math.sin(t * (motion === 'takeoff' ? 15 : 10.8));
-            const targetWing = flight * (reducedMotion ? 0.65
-                : (0.68 * (1 - beatWeight) + (0.3 + flap * 0.85) * beatWeight + brake * 0.32 + reach * 0.35));
-            const poseDt = this.poseAt === undefined ? 1 / 30 : Math.max(0, Math.min(0.1, (time - this.poseAt) / 1000));
-            this.poseAt = time;
-            this.wing = this.wing === undefined || reducedMotion ? targetWing
-                : this.wing + Math.max(-poseDt * 7, Math.min(poseDt * 7, targetWing - this.wing));
-            const wing = this.wing;
             const width = this.canvas.clientWidth || 72,
                 height = this.canvas.clientHeight || width;
             const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -299,9 +340,9 @@
             gl.uniformMatrix4fv(this.locations.projection, false, projection);
             const orientation = multiply(
                 rotation(0, 0.1),
-                multiply(rotation(1, yaw), rotation(2, -flight * 0.3)),
+                multiply(rotation(1, yaw), rotation(2, pose.pitch)),
             );
-            const root = multiply(multiply(trs([0, flight * 0.3, 0]), orientation), trs([-0.12, 0, 0]));
+            const root = multiply(multiply(trs([0, pose.lift, 0]), orientation), trs([-0.12, 0, 0]));
             const visit = (index, parent) => {
                 const node = this.model.nodes[index];
                 const openWing = node.name === 'FlightWingL' || node.name === 'FlightWingR';
@@ -314,15 +355,23 @@
                 let local = node.matrix
                     ? new Float32Array(node.matrix)
                     : trs(node.translation, node.rotation, nodeScale);
+                // Body settles over fixed talons; never translate the entire perched bird.
+                if (node.name === 'Body' || node.name === 'Head' || foldedWing || node.name === 'Tail')
+                    local = multiply(trs([0, pose.breath - pose.compression, 0]), local);
                 let axis = 0,
                     angle = 0;
                 if (openWing) {
                     const side = node.name === 'FlightWingL' ? -1 : 1;
                     angle = side * (wing + roll * side * flight * 0.22);
-                    local = multiply(local, rotation(1, roll * flight * 0.09));
+                    local = multiply(local, rotation(1, side * pose.recovery * 0.16 + roll * flight * 0.09));
                 }
                 if (node.name === 'WingL' || node.name === 'WingR') {
                     const side = node.name === 'WingL' ? 1 : -1;
+                    if (side === pose.nearSide) {
+                        local = multiply(trs([0, pose.groomWing * 0.025, 0]), local);
+                        local = multiply(local, multiply(rotation(0, -side * pose.groomWing * 0.42),
+                            rotation(2, -pose.groomWing * 0.24)));
+                    }
                     local = multiply(
                         local,
                         multiply(
@@ -334,26 +383,24 @@
                 }
                 if (node.name === 'ForewingL') {
                     axis = 1;
-                    angle = flight * (0.2 + Math.max(0, flap) * 0.35);
+                    angle = flight * 0.2;
                 }
                 if (node.name === 'ForewingR') {
                     axis = 1;
-                    angle = -flight * (0.2 + Math.max(0, flap) * 0.35);
+                    angle = -flight * 0.2;
                 }
                 if (node.name === 'Head') {
                     axis = 2;
-                    angle = flight * 0.2 + (reducedMotion ? 0 : (1 - flight) * Math.sin(t * 1.7) * 0.075);
-                    if (gesture?.kind === 'look-up') angle += (1 - flight) * look * 0.48;
-                    angle -= (1 - flight) * peck * 0.56;
-                    local = multiply(local, rotation(1, watching * 0.32));
+                    angle = pose.head;
+                    local = multiply(local, rotation(1, pose.headYaw));
                 }
                 if (node.name === 'LegL' || node.name === 'LegR') {
                     axis = 2;
-                    angle = motion === 'landing' ? 0 : flight * -2.3 * (1 - Math.max(brake, reach));
+                    angle = pose.tuck * -2.3;
                 }
                 if (node.name === 'Tail') {
                     axis = 2;
-                    angle = flight * (0.12 + brake * 0.32 + reach * 0.18);
+                    angle = pose.tail;
                     local = multiply(local, rotation(1, roll * flight * 0.16));
                 }
                 local = multiply(local, rotation(axis, angle));

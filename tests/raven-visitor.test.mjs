@@ -99,6 +99,38 @@ test('normal entry retains existing greeting without observations', async () => 
     assert.ok(app.bubble.classList.contains('is-visible'));
 });
 
+test('cursor meeting draws the local crow to the midpoint, perches briefly, then takes off', async () => {
+    const app = setup();
+    await app.ready();
+    const before = crowState(app);
+    const midpoint = { x: 600, y: 400 };
+    app.document.dispatchEvent({ type: 'mousemove', clientX: midpoint.x, clientY: midpoint.y });
+    app.window.dispatchEvent({ type: 'parzi:cursor-meeting', detail: midpoint });
+    assert.equal(crowState(app).perch?.meeting, true);
+    assert.equal(crowState(app).targetX, midpoint.x - 81 / 2);
+    assert.equal(crowState(app).targetY, midpoint.y - 81 / 2);
+    flyUntilLanded(app);
+    assert.equal(crowState(app).x, midpoint.x - 81 / 2);
+    assert.equal(crowState(app).y, midpoint.y - 81 / 2);
+    app.step(1600);
+    assert.equal(crowState(app).motion, 'takeoff');
+    assert.ok(before.ownerId === crowState(app).ownerId);
+});
+
+test('cursor meeting ignores hidden, reduced-motion, and other-tab-owned birds', async () => {
+    for (const options of [{ remote: true }, { reduced: true }, {}]) {
+        const app = setup(options);
+        await app.ready();
+        const before = crowState(app);
+        if (!options.remote && !options.reduced) app.document.hidden = true;
+        app.window.dispatchEvent({ type: 'parzi:cursor-meeting', detail: { x: 600, y: 400 } });
+        const after = crowState(app);
+        assert.equal(after.perch?.meeting, undefined);
+        assert.equal(after.motion, before.motion);
+        assert.equal(after.ownerId, before.ownerId);
+    }
+});
+
 
 test('social aside appears synchronously near an anchor and expires locally', async () => {
     const app = setup({ remote: true, mobile: true });
@@ -235,6 +267,75 @@ function flyUntilLanded(app) {
     for (let i = 0; i < 220 && crowState(app).motion !== 'perched'; i++) app.step(100);
     assert.equal(crowState(app).motion, 'perched');
 }
+
+function ferryFixture() {
+    const rect = { left: 490, top: 300, width: 14, height: 2 };
+    return { rect, getBoundingClientRect: () => rect };
+}
+
+for (const options of [{}, { flight: true }, { flight: true, mobile: true, reduced: true }]) {
+    test(`called ferry captures a moving funnel despite cursor and rides it ${JSON.stringify(options)}`, async () => {
+        const ferry = ferryFixture();
+        if (options.mobile) ferry.rect.left = 200;
+        const app = setup({ ...options, remote: true, perches: { '.ferry-perch': [ferry] } });
+        await app.ready();
+        app.document.dispatchEvent({ type: 'mousemove', clientX: ferry.rect.left + 7, clientY: ferry.rect.top });
+        app.window.dispatchEvent({ type: 'parzi:ferry' });
+        assert.notEqual(crowState(app).ownerId, 'other');
+        for (let i = 0; i < 600 && crowState(app).motion !== 'perched'; i++) {
+            ferry.rect.left += Math.cos(i / 20) * 1.5;
+            app.document.dispatchEvent({ type: 'mousemove', clientX: ferry.rect.left + 7, clientY: ferry.rect.top });
+            if (i === 20) {
+                ferry.rect.top -= 30;
+                app.window.dispatchEvent({ type: 'scroll' });
+            }
+            app.step(100);
+        }
+        const landed = crowState(app);
+        assert.equal(landed.motion, 'perched');
+        assert.equal(landed.perch.selector, '.ferry-perch');
+        ferry.rect.left += 12;
+        ferry.rect.top -= 8;
+        app.step(100);
+        const riding = crowState(app);
+        const scale = options.mobile ? 1 : 81 / 72;
+        const foot = riding.perch.direction === 'left' ? 31.5 : 40.5;
+        assert.ok(Math.abs(riding.x + foot * scale - (ferry.rect.left + 7)) < 1e-9);
+        assert.ok(Math.abs(riding.y + 67.75 * scale - ferry.rect.top) < 1e-9);
+        app.window.dispatchEvent({ type: 'parzi:ferry' });
+        assert.equal(crowState(app).motion, 'takeoff');
+        assert.equal(crowState(app).perch, null);
+        app.step(100);
+        assert.ok(Math.hypot(crowState(app).x - riding.x, crowState(app).y - riding.y) > 0);
+    });
+}
+
+test('ferry is an ordinary candidate and hidden requests or lost anchors are safe', async () => {
+    const ferry = ferryFixture();
+    const ring = { getBoundingClientRect: () => ({ left: 530, top: 300, width: 60, height: 60 }) };
+    const perches = { '.step-progress': [ring], '.ferry-perch': [ferry] };
+    let roll = 0;
+    const app = setup({ perches, random: () => roll });
+    await app.ready();
+    app.document.hidden = true;
+    app.window.dispatchEvent({ type: 'parzi:ferry' });
+    assert.equal(crowState(app).perch, undefined);
+    app.document.hidden = false;
+    app.step(100);
+    app.step(5000);
+    assert.equal(crowState(app).perch.selector, '.step-progress');
+    const state = crowState(app);
+    app.storage.set('wanderBotState', JSON.stringify({ ...state, perch: null, motion: 'flight', nextPerchAt: 1 }));
+    roll = 0.99;
+    app.step(100);
+    assert.equal(crowState(app).perch.selector, '.ferry-perch');
+    assert.equal(crowState(app).perch.called, undefined);
+    app.window.dispatchEvent({ type: 'parzi:ferry' });
+    perches['.ferry-perch'] = [];
+    app.step(100);
+    assert.equal(crowState(app).motion, 'takeoff');
+    assert.equal(crowState(app).perch, null);
+});
 
 test('a tower first revealed after initialization draws an autonomous arrival', async () => {
     const tower = towerFixture();
@@ -555,4 +656,28 @@ test('a watched window is remembered across midnight and preferred only on a lat
     assert.equal(chooseAt('2026-12-07T20:00:01+03:00', [lit, other]), other.id);
     // An unavailable remembered sill does not block a normal tower choice.
     assert.equal(chooseAt('2026-12-08T20:00:00+03:00', [other]), other.id);
+});
+
+test('secret crow cue preempts locally, revokes instantly and bypasses generic speech dedup', async () => {
+    const app = setup();
+    await app.ready();
+    app.send('Other visitor line.', 5);
+    app.step(2400);
+    assert.equal(app.bubble.textContent, 'Other visitor line.');
+    const cue = (token, text) => app.window.dispatchEvent({ type: 'parzi:secret-crow', detail: { token, text } });
+    cue(1, '');
+    assert.equal(app.bubble.classList.contains('is-visible'), false);
+    const line = 'we were rich for about thirty seconds back then.';
+    cue(1, line);
+    assert.equal(app.bubble.textContent, line);
+    assert.equal(app.bubble.classList.contains('is-visible'), true);
+    cue(1, null);
+    assert.equal(app.bubble.textContent, 'Other visitor line.');
+    cue(2, line);
+    assert.equal(app.bubble.textContent, line);
+    cue(1, null);
+    assert.equal(app.bubble.textContent, line);
+    cue(2, null);
+    assert.equal(app.bubble.textContent, 'Other visitor line.');
+    assert.ok(![...app.storage.values()].some(value => value.includes(line)));
 });

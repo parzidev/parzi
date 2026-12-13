@@ -10,7 +10,7 @@
     'use strict';
 
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const SPEED = 1.4;
+    const SPEED = 1.8;
     const palette = ['#db6545', '#9861cf', '#339b79', '#bd8c28', '#cd5e91', '#378e9b'];
     let current = null;
 
@@ -75,6 +75,7 @@
             this.mount();
             this.listen(window, 'keydown', event => {
                 if (event.key === 'Escape') this.skip();
+                if (event.key === 'Tab' && !this.complete) this.skip();
             }, true);
             this.listen(window, 'scroll', () => this.schedule(), { passive: true });
             const visitorDetails = document.querySelector('.visitor-details');
@@ -114,17 +115,11 @@
                 });
             }
             this.schedule();
-
-            await Promise.race([
-                document.fonts ? document.fonts.ready : Promise.resolve(),
-                new Promise(resolve => window.setTimeout(resolve, 650))
-            ]);
-            await new Promise(resolve => window.setTimeout(resolve, 350));
-            if (this.stopped || this.skipped) return;
             this.collect();
             this.restore(this.root, ['opacity']);
             this.prepared = true;
             window.clearTimeout(this.limit);
+            this.schedule();
         }
 
         mount() {
@@ -218,6 +213,11 @@
                 this.addTask(element, media ? 'media' : 'text', rect, ['opacity', 'clip-path']);
                 this.change(element, 'opacity', '0');
                 for (const child of element.querySelectorAll('*')) covered.add(child);
+            }
+            const firstImpression = element => element.matches(
+                '.name,.visitor-heading,.profile-image svg,.site-address');
+            for (const task of this.tasks) {
+                task.priority = firstImpression(task.element) ? 1 : 0;
             }
             this.tasks.sort((left, right) =>
                 left.rect.y - right.rect.y
@@ -316,6 +316,7 @@
                     && task.rect.y < window.scrollY + this.height;
                 const cost = Math.abs(task.rect.x - agent.x) * 0.25
                     + Math.abs(task.rect.y - agent.y) + (task.kind === 'box' ? -120 : 0)
+                    - task.priority * 3000
                     + (inViewport ? 0 : 1000);
                 if (cost < best) {
                     best = cost;
@@ -332,9 +333,9 @@
                 task: selected,
                 letters,
                 started: time,
-                travel: Math.min(700, 240 + distance * 0.24),
-                duration: selected.kind === 'text' ? Math.min(2600, 450 + letters.length * 22)
-                    : selected.kind === 'detail' ? 280 : 650,
+                travel: Math.min(420, 140 + distance * 0.13),
+                duration: selected.kind === 'text' ? Math.min(850, 260 + letters.length * 7)
+                    : selected.kind === 'detail' ? 220 : 380,
                 fromX: agent.x,
                 fromY: agent.y,
                 progress: 0,
@@ -446,6 +447,7 @@
                     this.host.shadowRoot.querySelector('button').hidden = true;
                     if (this.agents.every(agent => agent.parked)) return;
                 }
+                if (!busy && this.agents.every(agent => agent.parked)) return;
                 this.schedule();
             } catch (error) {
                 console.error('[swarm-rebuild]', error);

@@ -2,6 +2,13 @@
 const timeModule = (function() {
     // Özel değişkenler
     let timeUpdateInterval;
+    let preview = null;
+    const istanbulClock = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Europe/Istanbul',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+    });
     
     // Modül başlatma
     function init() {
@@ -16,13 +23,13 @@ const timeModule = (function() {
     
     // Saati gerçek zamanlı olarak güncelleme
     function updateTime() {
-        const now = new Date();
-        const hours = String(now.getHours()).padStart(2, '0');
-        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const parts = istanbulClock.formatToParts(new Date());
+        const hours = parts.find(part => part.type === 'hour').value;
+        const minutes = parts.find(part => part.type === 'minute').value;
         const timeElement = document.getElementById('current-time');
         
         if (timeElement) {
-            timeElement.textContent = `${hours}:${minutes}`;
+            timeElement.textContent = preview ?? `${hours}:${minutes}`;
         }
     }
     
@@ -36,7 +43,11 @@ const timeModule = (function() {
     // Public API
     return {
         init: init,
-        cleanup: cleanup
+        cleanup: cleanup,
+        previewTime(time) {
+            preview = time;
+            updateTime();
+        }
     };
     
-})(); 
+})();

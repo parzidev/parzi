@@ -14,7 +14,7 @@
   <script defer src="js/galata-interior.js?v=20261207-survey"></script>
   <script defer src="js/galata-city.js?v=20261212-bosphorus2"></script>
   <script defer src="js/galata-bird.js?v=20261212-rail2"></script>
-  <script defer src="js/galata-viewer.js?v=20261212-bosphorus2"></script>
+  <script defer src="js/galata-viewer.js?v=20261213-nastenka2"></script>
   <script defer src="js/galata-controls.js?v=20261212-clock3"></script>
   <script>
     if (window.self === window.top) {
@@ -28,10 +28,11 @@
       const portfolio = window.frameElement?.ownerDocument.documentElement;
       if (portfolio) {
         const matchBackground = () => {
-          document.documentElement.style.setProperty('--edge-background', getComputedStyle(portfolio).getPropertyValue('--page-bg'));
+          document.documentElement.style.setProperty('--edge-background', new URLSearchParams(location.search).has('nastenka')
+            ? '#101113' : getComputedStyle(portfolio).getPropertyValue('--page-bg'));
         };
         matchBackground();
-        new MutationObserver(matchBackground).observe(portfolio, { attributes: true, attributeFilter: ['data-theme'] });
+        new MutationObserver(matchBackground).observe(portfolio, { attributes: true, attributeFilter: ['data-theme', 'data-retro', 'data-nastenka'] });
       }
     }
   </script>

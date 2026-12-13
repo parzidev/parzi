@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="blue" x2="0" y2="1"><stop stop-color="#c7eaff"/><stop offset=".45" stop-color="#67b9eb"/><stop offset="1" stop-color="#1768b6"/></linearGradient>
+<linearGradient id="green" x2="0" y2="1"><stop stop-color="#d4f9a8"/><stop offset=".48" stop-color="#78cf3b"/><stop offset="1" stop-color="#328d20"/></linearGradient>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff8a5"/><stop offset=".45" stop-color="#ffd24a"/><stop offset="1" stop-color="#d78d16"/></linearGradient>
+<linearGradient id="red" x2="0" y2="1"><stop stop-color="#ffc7a6"/><stop offset=".45" stop-color="#ed6651"/><stop offset="1" stop-color="#aa1e20"/></linearGradient>
+</defs>
+<symbol id="back" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="url(#green)" stroke="#367127"/><path d="M13 6 7 12l6 6v-4h5v-4h-5z" fill="#fff" stroke="#fff" stroke-linejoin="round"/></symbol>
+<symbol id="forward" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="url(#green)" stroke="#367127"/><path d="m11 6 6 6-6 6v-4H6v-4h5z" fill="#fff" stroke="#fff" stroke-linejoin="round"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><path d="M7 2h10l5 5v10l-5 5H7l-5-5V7z" fill="url(#red)" stroke="#872d21"/><path d="m8 8 8 8m0-8-8 8" stroke="#fff" stroke-width="3"/></symbol>
+<symbol id="refresh" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f7faf4" stroke="#9daba7"/><path d="M6 10a6 6 0 0 1 10-3l2 2V5l3 5h-6l2-2M18 14a6 6 0 0 1-10 3l-2-2v4l-3-5h6l-2 2" fill="url(#green)" stroke="#378337" stroke-linejoin="round"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9h-2v10H4V11z" fill="url(#gold)" stroke="#925b19"/><path d="M2 11 12 2l10 9" fill="none" stroke="#ac3d2d" stroke-width="3" stroke-linejoin="round"/><path fill="#8d512e" d="M10 14h4v7h-4z"/><path fill="#c8eeff" stroke="#4591bf" d="M6 12h3v3H6zm9 0h3v3h-3z"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path fill="url(#green)" stroke="#287521" d="M2 8h11V3l9 9-9 9v-5H2z"/><path fill="none" stroke="#e6ffca" d="M3 9h11V6l6 6"/></symbol>
+<symbol id="web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="url(#blue)" stroke="#225f99"/><path d="M8 3Q3 12 8 21M16 3q5 9 0 18M3 9h18M3 15h18" fill="none" stroke="#e7fbff" stroke-width="1" opacity=".9"/></symbol>
+<symbol id="msn" viewBox="0 0 24 24"><path d="M11 10c-4 0-6 4-6 10h10c0-6-1-10-4-10z" fill="url(#green)" stroke="#4f8e25"/><circle cx="10" cy="6" r="4" fill="#b9e278" stroke="#63953e"/><path d="M17 12c-2 0-3 3-3 8h7c0-4-1-8-4-8z" fill="url(#blue)" stroke="#4687ad"/><circle cx="17" cy="9" r="3" fill="#a7d9ef" stroke="#6ca5c4"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M2 5h8l2 2h10v12H2z" fill="url(#gold)" stroke="#a46e1b"/><path d="M2 10h21l-3 9H2z" fill="#ffd866" stroke="#b47b1c"/><path d="M4 11h16" stroke="#fff3ad"/></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="1" fill="#fff9df" stroke="#8c9ca1"/><path d="m3 6 9 7 9-7" fill="#d8e9ed" stroke="#91a7ad"/><path d="m3 18 7-6m11 6-7-6" stroke="#c5d1ce"/></symbol>
+<symbol id="music" viewBox="0 0 24 24"><path fill="url(#blue)" stroke="#245d89" d="M11 4 21 2v14c0 2-2 4-5 4-2 0-3-1-3-2s1-3 4-3h1V7l-6 1v10c0 2-2 4-5 4-2 0-3-1-3-2s1-3 4-3h1z"/></symbol>
+<symbol id="computer" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="1" fill="#c9d2d3" stroke="#737f85"/><rect x="4" y="5" width="16" height="10" fill="url(#blue)"/><path d="M9 18v2H6v2h12v-2h-3v-2z" fill="#bec7c9" stroke="#77858b"/></symbol>
+</svg>
