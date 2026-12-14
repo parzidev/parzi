@@ -8,9 +8,9 @@
 <meta name="description" content="Game Test yama notları: 14 Aralık 2026 güncellemeleri, 123 eşya, karakterler, silahlar, bosslar ve taretler.">
 <link rel="canonical" href="https://parzi.dev/roguelike/">
 <link rel="stylesheet" href="style.css?v=dec03">
-<script defer src="catalog.js?v=20261214c"></script>
-<script defer src="systems.js?v=20261214c"></script>
-<script defer src="app.js?v=20261214c"></script>
+<script defer src="catalog.js?v=20261214d"></script>
+<script defer src="systems.js?v=20261214d"></script>
+<script defer src="app.js?v=20261214d"></script>
 <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=roguelike"></script>
 </head>
 <body>
@@ -18,7 +18,7 @@
 <main id="baslangic">
 <section class="intro"><div class="intro-copy"><div class="eyebrow">OYUN GÜNCELLEMESİ <span>·</span> 14 ARALIK 2026</div><h1>Yama<br><em>Notları</em><span class="period">.</span></h1><a class="intro-link" href="#guncel">Güncel notları incele</a></div><div class="intro-art"><div class="art-circle"></div><img src="media/mutant-migfer.webp" alt="Mutant’ın iki başında da görünen miğfer"></div></section>
 <section id="guncel" class="section">
-  <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Kahraman rünleri, kurtulma ve silah yükseltme<span class="dot">.</span></h2><p>Mühendis’in iki lazer taretini birleştirirsen patlayıcı taretin olur. Ayrı tutup Bahçe ile Yankı’yı birleştirirsen iki taretin arasından geçen düşmanlara her saniye hasar verirsin.</p><p>15 kahramanın her biri farklı bir Prime açıyor. Aynı koşuda bunun yerine üç tohumla kurtulma hakkını yenileyebilir veya silah yükseltmeye uygun kahramanlarda her onuncu denemeyi garantiye alabilirsin.</p><a class="intro-link" href="#run-yollari">15 kahramanın rünleri ve yükseltme ücretleri →</a></div></div>
+  <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Taret aynası, boss için saklanan haklar ve geçici silahlar<span class="dot">.</span></h2><p>Mühendis iki lazeri birleştirdiğinde eski taretin yerinde bir ayna bırakabilir. Patlayıcı taretin bombası aynadan geçen ilk hedefe yönelir.</p><p>Diğer iki yeni yoldan biriyle iki kurtulma hakkını aynı boss savaşında harcayabilirsin. Ötekinde, başarısız bir yükseltmeden sonra silahı seçtiğin kademede bir dalga kullanırsın.</p><a class="intro-link" href="#prime-secenekleri">Yeni rünlerin koşulları ve sınırları →</a></div></div>
 </section>
 <section id="taret-kararlari" class="section">
   <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Taretler, kahramanlar ve sonsuz mod<span class="dot">.</span></h2><p>İki lazer taretini birleştirirsen bir patlayıcı taret kurarsın. Barut Kabağı bu tareti mühendislikle güçlendirir. Patlak Mısır’la ilk patlamada ölen normal düşmanlar zinciri sürdürür.</p><p>Yenilgide ulaştığın dalgayı ve bir sonraki koşuda deneyebileceğin bir seçeneği görürsün. Sonsuz modda 40. dalgaya ulaşırsan beş farklı boss aynı anda gelir.</p><a class="intro-link" href="#kararlar">Kahraman değişiklikleri ve sayısal etkiler →</a></div></div>
@@ -86,6 +86,27 @@
 <section id="gecmis" class="history">
   <div class="eyebrow">GÜNCELLEME GEÇMİŞİ</div>
   <h2>Yama notları<span class="dot">.</span></h2>
+  <article class="history-row" id="prime-secenekleri"><time datetime="2026-12-14">14 ARALIK 2026</time><div><h3>Taret aynası, boss için saklanan haklar ve geçici silahlar</h3>
+    <h4>Mühendis · Taret aynası</h4><ul>
+      <li>Bahçe ve Yankı’yı açtıktan sonra taretleri ışınla bağlayabilir veya Taret aynası’nı seçebilirsin. Ayna için dükkânda iki III. kademe İngiliz Anahtarı’nı elle birleştirmen gerekiyor. Dükkândan doğrudan patlayıcı taret almak veya tek anahtarı ücretle yükseltmek ayna oluşturmaz.</li>
+      <li>Silinen lazer taretinin yerinde 18 birim yarıçaplı bir ayna kalır. Kendi başına ateş etmez. Üzerinden geçen ilk canlı hedefe, birleşmeden çıkan IV. kademe taretin bir sonraki bombası öncelik verir. Hedef menzilde kaldıkça bomba ona doğru döner. Taret uzaktaki hedefi beklerken normal atışını sürdürür.</li>
+      <li>Taşıma Kayışı ile lazer taretini taşıdıysan ayna, tareti en son bıraktığın yerde oluşur. Yalnızca son uygun birleşmenin aynası çalışır. Rünü sonradan alırsan aynı koşudaki son uygun birleşme de sayılır. Bağlı İngiliz Anahtarı elden çıkarsa ayna kaybolur.</li>
+    </ul>
+    <h4>Kurtulma · Boss için sakla</h4><ul>
+      <li>Bir kez kurtul ile Tohum koruması’nı alınca Üç tohumla yenile ve Boss için sakla arasında seçim yaparsın. Boss için sakla’yı seçtiğinde olağan tek kurtuluşun yerini boss hakları alır. Normal dalgalarda ve mini bosslara karşı bu rün seni kurtarmaz.</li>
+      <li>Her ana boss dalgasında 1 hak kazanırsın. Kullanmadığın hak sonraki ana boss savaşına taşınır. En çok 2 hak birikir. Örneğin 10. dalgada hakkını kullanmadıysan 15. dalgaya 2 hakla girersin. 20. dalgada iki boss gelmesi yalnız 1 hak ekler. Aynı kural sonsuz moddaki çoklu boss savaşlarında da geçerlidir.</li>
+      <li>En az bir ana boss hayattayken ölümcül darbe 1 hak harcar. 1 canla kalıp 1,5 saniye korunursun. Koruma bittiğinde ikinci hakkı aynı savaşta kullanabilirsin. Son boss öldüğünde haklar sonraki ana boss savaşına kadar bekler.</li>
+    </ul>
+    <h4>Silah yükseltme · Bir dalga kullan</h4><ul>
+      <li>Ücretsiz yenileme ve Tam fiyatına sat rünlerinden sonra Onuncu deneme veya Bir dalga kullan seçilebilir. Bir dalga kullan başarı ihtimalini ve ücreti değiştirmez. Başarılı yükseltme kalıcıdır. Başarısızlıkta ücret gider, silahı seçtiğin kademede sonraki dalga boyunca kullanırsın. Dalga bittiğinde silah envanterden çıkar.</li>
+      <li>Örneğin 19. dalganın dükkânında I. kademeden IV’e geçmeyi denersen başarısız olsan bile iki boss karşısında IV. kademeyi kullanırsın. Sonsuz moda devam ettiğinde o silahı dükkânda bulamazsın.</li>
+      <li>Geçici silah yuva kaplar. Satılamaz, başka bir silahla birleştirilemez, ipotek edilemez ve tekrar yükseltilemez. Kayıpta ücretsiz yenileme hakkı geçerlidir. Kumarbazın Çekirdeği varsa aynı başlangıç kademesindeki ikinci silahı kaybetme riski sürer.</li>
+    </ul>
+    <h4>Rün ağacı ve yenilgi ekranı</h4><ul>
+      <li>Bu ana yollardan koşu başına birini seçersin. Eski dallardaki diğer Prime’lar kendi kurallarını korur. Mühendis’te 6 ana seçenek ve toplam 69 düğüm var. Boğa ve Dunpy’de silah yükseltme yolları bulunmadığından 3 ana seçenek ve 64 düğüm var. Diğer kahramanlarda 5 ana seçenek ve 68 düğüm var.</li>
+      <li>Yeni yolların her biri aynı daldaki alternatifinin önkoşullarını ve bedelini paylaşır. Rün ağacında seçimin kaç yolu kapatacağını, savaşta saklanan hakları ve dükkânda hangi silahın geçici olduğunu görebilirsin. Yenilgide seçtiğin yolla birlikte bir alternatif gösterilir.</li>
+    </ul>
+  </div></article>
   <article class="history-row" id="run-yollari"><time datetime="2026-12-14">14 ARALIK 2026</time><div><h3>Kahraman rünleri, kurtulma ve silah yükseltme</h3>
     <h4>Hangi yolu seçebilirsin?</h4><ul>
       <li>Kahramanının iki başlangıç dalını birleştirerek ona özgü bir Prime açabilirsin. Diğer iki seçenek kurtulma hakkını yenilemek ve her onuncu silah yükseltmesini garantiye almak. Bu üç yeni Prime’dan yalnız birini seçebilirsin. Alt rünler birlikte alınabilir. Önceden var olan Prime’ların kuralları değişmedi.</li>
