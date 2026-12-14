@@ -8,8 +8,8 @@
 <meta name="description" content="Game Test yama notları: 14 Aralık 2026 güncellemeleri, 123 eşya, karakterler, silahlar, bosslar ve taretler.">
 <link rel="canonical" href="https://parzi.dev/roguelike/">
 <link rel="stylesheet" href="style.css?v=dec14ui">
-<script defer src="catalog.js?v=20261214d"></script>
-<script defer src="systems.js?v=20261214e"></script>
+<script defer src="catalog.js?v=20261214f"></script>
+<script defer src="systems.js?v=20261214f"></script>
 <script defer src="app.js?v=20261214d"></script>
 <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=roguelike"></script>
 </head>
@@ -18,10 +18,10 @@
 <main id="baslangic">
 <section class="intro"><div class="intro-copy"><div class="eyebrow">OYUN GÜNCELLEMESİ <span>·</span> 14 ARALIK 2026</div><h1>Yama<br><em>Notları</em><span class="period">.</span></h1><a class="intro-link" href="#guncel">Güncel notları incele</a></div><div class="intro-art"><div class="art-circle"></div><img src="media/mutant-migfer.webp" alt="Mutant’ın iki başında da görünen miğfer"></div></section>
 <section id="guncel" class="section">
-  <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Savaş ekranı ve karakter seçimi<span class="dot">.</span></h2><p>Can ve deneyim kahramanın yanında, süre ortada, malzeme ve devreden para sağda. Boss geldiğinde sayaç küçülüyor ve altında bossun canı görünüyor.</p><a class="intro-link" href="#arayuz">Arayüz değişiklikleri →</a></div></div>
+  <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Düşman saldırıları, taret dengesi ve ilk dükkân<span class="dot">.</span></h2><p>Hızlı düşmanlar hamle yönünü, menzilliler iki merminin yolunu gösteriyor. Patlayıcı taret artık kalabalık grupları hedefliyor. Dükkânda satın almadan önce elinde ne kadar para kalacağını görebilirsin.</p><a class="intro-link" href="#savas-dengesi">Saldırı süreleri ve taret karşılaştırması →</a></div></div>
   <div class="game-screens">
-    <a href="media/suru-dalgasi.png"><img src="media/suru-dalgasi.png" width="1080" height="640" alt="Mühendis, dört taretle beşinci sürü dalgasında"></a>
-    <a href="media/kahraman-secimi.png"><img src="media/kahraman-secimi.png" width="1080" height="640" alt="Karakter seçiminde Mühendis ve İngiliz Anahtarı"></a>
+    <a href="media/bahce-surusu.png"><img src="media/bahce-surusu.png" width="1080" height="640" alt="Bahçede beşinci dalga ve devreden paralar"></a>
+    <a href="media/ilk-dukkan.png"><img src="media/ilk-dukkan.png" width="1080" height="640" alt="İlk koşuda Kalp alındığında kalan 82 malzemenin önizlemesi"></a>
   </div>
 </section>
 <section id="taret-kararlari" class="section">
@@ -77,7 +77,7 @@
       <img class="turret-art" src="media/item-117.webp?v=20261209items" alt="" width="96" height="96" loading="lazy">
       <h3>IV · Patlayıcı Taret</h3>
       <p class="meta">90 malzeme · 420 menzil</p>
-      <p>Mancınık yavaş, fitilli bir bomba fırlatır. Bomba ilk temasta veya menzilinin sonunda patlar ve çevredeki hedeflere hasar verir. Barut Kabağı her pozitif mühendislik puanı için bu hasarı %4 artırır.</p>
+      <p>Mancınık en kalabalık gruba fitilli bir bomba fırlatır. Bomba ilk temasta veya menzilinin sonunda 125 birim yarıçapta patlar. Barut Kabağı her pozitif mühendislik puanı için bu hasarı %4 artırır.</p>
       <picture class="turret-preview">
         <source media="(prefers-reduced-motion: no-preference)" srcset="media/taret-bomb-animasyon.webp" type="image/webp">
         <img class="turret-attack" src="media/taret-bomb-atis.webp" alt="Havada ilerleyen kırmızı fitilli bomba" loading="lazy">
@@ -90,6 +90,31 @@
 <section id="gecmis" class="history">
   <div class="eyebrow">GÜNCELLEME GEÇMİŞİ</div>
   <h2>Yama notları<span class="dot">.</span></h2>
+  <article class="history-row" id="savas-dengesi"><time datetime="2026-12-14">14 ARALIK 2026</time><div><h3>Düşman saldırıları, taret dengesi ve ilk dükkân</h3>
+    <h4>Düşmanların hareketleri</h4>
+    <ul>
+      <li>İlk üç dalganın hareket düzeni korunuyor. Dördüncü dalgadan itibaren her üç takipçiden biri 110–340 birim uzaktayken yandan yaklaşabiliyor. Yakına gelince doğrudan sana dönüyor.</li>
+      <li>Beşinci dalgadan itibaren bazı hızlı takipçiler 65–280 birim mesafede durup hamle yönünü 0,65 saniye gösteriyor. Yön sabitlenince 0,55 saniye boyunca 2,15 kat hızla atılıyorlar. Sonraki 0,8 saniyede normal hızlarının beşte birine düşüyorlar.</li>
+      <li>Dördüncü dalgadan itibaren menzilli düşmanlar atıştan önce 0,6 saniye duruyor. İki çizgi mermilerin izleyeceği yönleri gösteriyor. Atışın ardından 0,45 saniye yerlerinde kalıyorlar. Sürü grupları, elitler ve zırhlı düşmanlar kendi saldırılarını koruyor.</li>
+    </ul>
+    <h4>Lazer ve patlayıcı taretler</h4>
+    <ul>
+      <li>III. kademe lazerin delici ışını korunuyor. IV. kademe taret, menzilde en çok düşmanı aynı patlamaya alabilecek hedefi seçiyor. Eşitlikte yakın hedefi seçiyor. Taret aynasının işaretlediği düşman öncelikli.</li>
+      <li>Patlayıcı taretin bomba gücü 1,6 katına çıktı. Patlama yarıçapı 70 birimden 125’e yükseldi. Değişiklik hem İngiliz Anahtarı ile kurulan hem dükkândan alınan IV. kademe taretler için geçerli. Barut Kabağı’nın mühendislik çarpanı zincirde ikinci kez uygulanmıyor.</li>
+      <li>Kontrollü denemede Mühendis, 25 mühendislik ve dört III. kademe İngiliz Anahtarı ile başladı. Her biri 600 canlı 20 hedefi dört lazer 53,82 saniyede temizledi. Anahtarları birleştirince iki patlayıcı taret aynı grubu 26,78 saniyede temizledi. 6.000 canlı tek sabit boss hedefinde dört lazer 33,82 saniyede, iki patlayıcı 57,35 saniyede bitirdi. Bu ölçümlerde hedefler saldırmadı.</li>
+    </ul>
+    <h4>Bahçe, ganimet ve vuruşlar</h4>
+    <ul>
+      <li>İki bahçe zemini beşer dalgada bir değişiyor. Oynanabilir alan aynı kaldı. Birbirine 23 birimden yakın paralar tek yığında gösteriliyor. Toplama mesafesi, deneyim, Dunpy’nin yerde bıraktığı para ve sonraki dalgaya devir hesabı korunuyor.</li>
+      <li>Tamamı iki katına çıkan yığınlarda 2×, kısmi devirde eklenen miktar görünüyor. Sandık ve iyileştiren tohumlar paraların üstüne çiziliyor.</li>
+      <li>Darbe izinin boyutu ve süresi saldırı gücüyle artıyor. Öldüren vuruşun parçacıkları ve sesi ayrışıyor. Birbirine yakın izlerde güçlü olan kalıyor. Aynı anda en fazla 18 iz, düşük efekt ayarında 6 iz görünüyor.</li>
+    </ul>
+    <h4>İlk koşu ve alışveriş</h4>
+    <ul>
+      <li>İlk koşuda istatistikler, ücretli yükseltme ve zırhlı düşman sözleşmesi Daha Fazla düğmesinden açılıyor. Seviye ödülü seçerken istatistikler doğrudan erişilebilir. Sonraki koşularda düğmeler açık geliyor.</li>
+      <li>Teklifte ilgili değerlerin alışveriş öncesi ve sonrası gösteriliyor. Satın alma düğmesine gelince kalan veya eksik malzeme görünüyor. İblis için hesap azami can üzerinden yapılıyor ve satın alınan eşyanın can etkisini de içeriyor. Kilitli tekliflerde satın alma önizlemesi gösterilmiyor.</li>
+    </ul>
+  </div></article>
   <article class="history-row" id="arayuz"><time datetime="2026-12-14">14 ARALIK 2026</time><div><h3>Savaş ekranı ve karakter seçimi</h3>
     <h4>Savaş ekranı</h4><ul>
       <li>Kahramanın portresi sol üstte. Kırmızı çubuk kalan canı, filiz simgeli yeşil çubuk bir sonraki seviyeye kadar biriken deneyimi gösteriyor. Kalkan ve sabit durma bilgileri yalnızca etkinken görünüyor.</li>
