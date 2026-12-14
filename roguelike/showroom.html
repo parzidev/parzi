@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f0e0">
+<title>Giyilebilir eşya showroomu</title>
+<link rel="stylesheet" href="showroom.css">
+<script defer src="showroom-data.js"></script>
+<script defer src="showroom.js"></script>
+<script defer src="https://log.parzi.dev/__parzi/auto.js?ref=roguelike"></script>
+</head>
+<body>
+<header class="top"><a class="wordmark" href="./"><span aria-hidden="true">✳</span> GAME TEST</a><a class="back" href="./">← Yama notlarına dön</a></header>
+<main>
+  <div class="heading"><div><p class="eyebrow">KARAKTERLER &amp; EŞYALAR</p><h1>Giyilebilir eşya <em>showroomu</em><span>.</span></h1></div><p class="count">15 karakter <i>·</i> 30 giyilebilir eşya</p></div>
+  <div class="workspace">
+    <section class="character" aria-labelledby="character-title">
+      <div class="section-title"><div><p class="eyebrow">01 / KARAKTER</p><h2 id="character-title">Karakter seç</h2></div><span id="hero-number" class="number"></span></div>
+      <div class="stage"><div class="stage-circle"></div><div class="branch branch-one" aria-hidden="true">✳</div><div class="branch branch-two" aria-hidden="true">✳</div><div id="preview" class="preview" role="img"></div><div class="stage-label"><span>SEÇİLİ KARAKTER</span><strong id="hero-name"></strong></div></div>
+      <div id="heroes" class="heroes" aria-label="Karakterler"></div>
+    </section>
+    <div id="compact-preview" class="compact-preview" hidden aria-hidden="true"><div id="compact-art" class="compact-art"></div><div><span>SEÇİLİ KARAKTER</span><strong id="compact-name"></strong></div></div>
+    <section class="wardrobe" aria-labelledby="wardrobe-title">
+      <div class="section-title wardrobe-title"><div><p class="eyebrow">02 / GÖRÜNÜM</p><h2 id="wardrobe-title">Eşyalar</h2></div><button id="reset" class="reset" type="button">Tümünü çıkar <span aria-hidden="true">↗</span></button></div>
+      <div id="slots"></div>
+    </section>
+  </div>
+</main>
+<footer><span>GAME TEST</span><a href="./">Yama notları ↗</a></footer>
+</body>
+</html>
