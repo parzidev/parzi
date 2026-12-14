@@ -9,7 +9,7 @@
 <link rel="canonical" href="https://parzi.dev/roguelike/">
 <link rel="stylesheet" href="style.css?v=dec03">
 <script defer src="catalog.js?v=20261214d"></script>
-<script defer src="systems.js?v=20261214d"></script>
+<script defer src="systems.js?v=20261214e"></script>
 <script defer src="app.js?v=20261214d"></script>
 <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=roguelike"></script>
 </head>
@@ -18,7 +18,7 @@
 <main id="baslangic">
 <section class="intro"><div class="intro-copy"><div class="eyebrow">OYUN GÜNCELLEMESİ <span>·</span> 14 ARALIK 2026</div><h1>Yama<br><em>Notları</em><span class="period">.</span></h1><a class="intro-link" href="#guncel">Güncel notları incele</a></div><div class="intro-art"><div class="art-circle"></div><img src="media/mutant-migfer.webp" alt="Mutant’ın iki başında da görünen miğfer"></div></section>
 <section id="guncel" class="section">
-  <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Taret aynası, boss için saklanan haklar ve geçici silahlar<span class="dot">.</span></h2><p>Mühendis iki lazeri birleştirdiğinde eski taretin yerinde bir ayna bırakabilir. Patlayıcı taretin bombası aynadan geçen ilk hedefe yönelir.</p><p>Diğer iki yeni yoldan biriyle iki kurtulma hakkını aynı boss savaşında harcayabilirsin. Ötekinde, başarısız bir yükseltmeden sonra silahı seçtiğin kademede bir dalga kullanırsın.</p><a class="intro-link" href="#prime-secenekleri">Yeni rünlerin koşulları ve sınırları →</a></div></div>
+  <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Savaş raporu<span class="dot">.</span></h2><p>İki lazeri birleştirdikten sonra patlayıcı taret ne kadar hasar verdi? Patlak Mısır kaç düşmanı öldürdü? Dükkândaki Dalga DPS düğmesinden bu dalgayı öncekiyle karşılaştırabilirsin.</p><p>Vuruşların sesi ve izi hasara göre değişiyor. Normal dalgaların ortasında düşmanlar seyrekleşiyor, son bölümde yeniden sıklaşıyor.</p><a class="intro-link" href="#savas-raporu">Savaş raporu ve dalga değişiklikleri →</a></div></div>
 </section>
 <section id="taret-kararlari" class="section">
   <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Taretler, kahramanlar ve sonsuz mod<span class="dot">.</span></h2><p>İki lazer taretini birleştirirsen bir patlayıcı taret kurarsın. Barut Kabağı bu tareti mühendislikle güçlendirir. Patlak Mısır’la ilk patlamada ölen normal düşmanlar zinciri sürdürür.</p><p>Yenilgide ulaştığın dalgayı ve bir sonraki koşuda deneyebileceğin bir seçeneği görürsün. Sonsuz modda 40. dalgaya ulaşırsan beş farklı boss aynı anda gelir.</p><a class="intro-link" href="#kararlar">Kahraman değişiklikleri ve sayısal etkiler →</a></div></div>
@@ -86,6 +86,27 @@
 <section id="gecmis" class="history">
   <div class="eyebrow">GÜNCELLEME GEÇMİŞİ</div>
   <h2>Yama notları<span class="dot">.</span></h2>
+  <article class="history-row" id="savas-raporu"><time datetime="2026-12-14">14 ARALIK 2026</time><div><h3>Savaş raporu, vuruşlar ve dalga temposu</h3>
+    <h4>Dalga ve koşu karşılaştırması</h4><ul>
+      <li>Dükkândaki Dalga DPS düğmesi, son dalgada saniyede verdiğin ortalama hasarı gösterir. İkinci dalgadan itibaren yanında önceki dalgaya göre farkı da görürsün. Düğmeye basarak savaş raporunu açabilirsin. Rapora Esc menüsünden ve koşu sonunda da ulaşabilirsin.</li>
+      <li>Raporda mevcut dalga, önceki dalga ve koşunun tamamı arasında geçiş yapabilirsin. Kaynaklar hasara göre sıralanır. Her satırda hasar, toplamdaki pay, saniye başına hasar ve öldürme sayısı yer alır.</li>
+      <li>Düşmanın 8 canı kaldığında 100 hasarlık bir vuruş rapora 8 hasar ekler. Ağaçlar ve pratik hedefleri sayılmaz. Dükkânda ve duraklatma menüsünde geçen süre DPS hesabına girmez.</li>
+    </ul>
+    <h4>Taret, eşya ve rün katkısı</h4><ul>
+      <li>Ağaç, tohum, alev, lazer ve patlayıcı taretlerin hasarı ayrı satırlarda görünür. Aynı türden birden fazla taretin katkısı toplanır. Böylece iki lazeri birleştirdiğinde kalan lazerlerle yeni patlayıcı tareti karşılaştırabilirsin.</li>
+      <li>Patlak Mısır’ın zincirleme patlamaları ve taretler arasındaki bağlantı kendi satırlarında görünür. Bir saldırıyı güçlendiren pasif bonusun katkısı o saldırının hasarına dahildir. Bazı yardımcı etkiler ortak satırda toplanır.</li>
+      <li>Yankı dalında biriken isabetlerin patlaması seçimine göre Vuruş Biriktir veya Birikim olarak görünür. Hasat dalında süresi dolan paranın patlaması Son Yörünge olarak kaydedilir.</li>
+    </ul>
+    <h4>Vuruş ve öldürme</h4><ul>
+      <li>İsabetin sesi ve izi, düşmanın kaybettiği cana ve bunun toplam canına oranına göre dört kademede değişir. Öldürücü vuruşta tek bir ölüm sesi çalar ve parçalar darbenin yönünde dağılır.</li>
+      <li>Birbirine 24 pikselden yakın izler birleşir. Aynı anda en fazla 18 iz, düşük efekt ayarında 6 iz görünür. Bu sınırlar atış hızını ve hasarı etkilemez.</li>
+    </ul>
+    <h4>Normal dalgaların temposu</h4><ul>
+      <li>İlk dalganın ilk normal düşmanı arenanın üst kenarından gelir. Sonraki düşmanların geliş yönü değişebilir.</li>
+      <li>Normal dalgalarda iki düşmanın gelişi arasındaki süre ilk %8’lik bölümde taban sürenin 0,72 katı, ardından dalganın %45’ine kadar 0,95 katıdır. %45 ile %60 arasında süre 1,62 katına çıkar. Son bölümde 0,85 katına iner.</li>
+      <li>Son 1,5 saniyede yeni normal düşman gelmez. Sahadakiler saldırmaya devam eder. Dalga süreleri değişmedi. Sürü, mini boss, boss, pratik ve sonsuz mod karşılaşmaları kendi düzenini korur.</li>
+    </ul>
+  </div></article>
   <article class="history-row" id="prime-secenekleri"><time datetime="2026-12-14">14 ARALIK 2026</time><div><h3>Taret aynası, boss için saklanan haklar ve geçici silahlar</h3>
     <h4>Mühendis · Taret aynası</h4><ul>
       <li>Bahçe ve Yankı’yı açtıktan sonra taretleri ışınla bağlayabilir veya Taret aynası’nı seçebilirsin. Ayna için dükkânda iki III. kademe İngiliz Anahtarı’nı elle birleştirmen gerekiyor. Dükkândan doğrudan patlayıcı taret almak veya tek anahtarı ücretle yükseltmek ayna oluşturmaz.</li>
