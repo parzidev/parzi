@@ -7,7 +7,7 @@
 <title>Game Test · Yama Notları</title>
 <meta name="description" content="Game Test yama notları: 14 Aralık 2026 güncellemeleri, 123 eşya, karakterler, silahlar, bosslar ve taretler.">
 <link rel="canonical" href="https://parzi.dev/roguelike/">
-<link rel="stylesheet" href="style.css?v=dec03">
+<link rel="stylesheet" href="style.css?v=dec14ui">
 <script defer src="catalog.js?v=20261214d"></script>
 <script defer src="systems.js?v=20261214e"></script>
 <script defer src="app.js?v=20261214d"></script>
@@ -18,7 +18,11 @@
 <main id="baslangic">
 <section class="intro"><div class="intro-copy"><div class="eyebrow">OYUN GÜNCELLEMESİ <span>·</span> 14 ARALIK 2026</div><h1>Yama<br><em>Notları</em><span class="period">.</span></h1><a class="intro-link" href="#guncel">Güncel notları incele</a></div><div class="intro-art"><div class="art-circle"></div><img src="media/mutant-migfer.webp" alt="Mutant’ın iki başında da görünen miğfer"></div></section>
 <section id="guncel" class="section">
-  <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Savaş raporu<span class="dot">.</span></h2><p>İki lazeri birleştirdikten sonra patlayıcı taret ne kadar hasar verdi? Patlak Mısır kaç düşmanı öldürdü? Dükkândaki Dalga DPS düğmesinden bu dalgayı öncekiyle karşılaştırabilirsin.</p><p>Vuruşların sesi ve izi hasara göre değişiyor. Normal dalgaların ortasında düşmanlar seyrekleşiyor, son bölümde yeniden sıklaşıyor.</p><a class="intro-link" href="#savas-raporu">Savaş raporu ve dalga değişiklikleri →</a></div></div>
+  <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Savaş ekranı ve karakter seçimi<span class="dot">.</span></h2><p>Can ve deneyim kahramanın yanında, süre ortada, malzeme ve devreden para sağda. Boss geldiğinde sayaç küçülüyor ve altında bossun canı görünüyor.</p><a class="intro-link" href="#arayuz">Arayüz değişiklikleri →</a></div></div>
+  <div class="game-screens">
+    <a href="media/suru-dalgasi.png"><img src="media/suru-dalgasi.png" width="1080" height="640" alt="Mühendis, dört taretle beşinci sürü dalgasında"></a>
+    <a href="media/kahraman-secimi.png"><img src="media/kahraman-secimi.png" width="1080" height="640" alt="Karakter seçiminde Mühendis ve İngiliz Anahtarı"></a>
+  </div>
 </section>
 <section id="taret-kararlari" class="section">
   <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Taretler, kahramanlar ve sonsuz mod<span class="dot">.</span></h2><p>İki lazer taretini birleştirirsen bir patlayıcı taret kurarsın. Barut Kabağı bu tareti mühendislikle güçlendirir. Patlak Mısır’la ilk patlamada ölen normal düşmanlar zinciri sürdürür.</p><p>Yenilgide ulaştığın dalgayı ve bir sonraki koşuda deneyebileceğin bir seçeneği görürsün. Sonsuz modda 40. dalgaya ulaşırsan beş farklı boss aynı anda gelir.</p><a class="intro-link" href="#kararlar">Kahraman değişiklikleri ve sayısal etkiler →</a></div></div>
@@ -86,6 +90,22 @@
 <section id="gecmis" class="history">
   <div class="eyebrow">GÜNCELLEME GEÇMİŞİ</div>
   <h2>Yama notları<span class="dot">.</span></h2>
+  <article class="history-row" id="arayuz"><time datetime="2026-12-14">14 ARALIK 2026</time><div><h3>Savaş ekranı ve karakter seçimi</h3>
+    <h4>Savaş ekranı</h4><ul>
+      <li>Kahramanın portresi sol üstte. Kırmızı çubuk kalan canı, filiz simgeli yeşil çubuk bir sonraki seviyeye kadar biriken deneyimi gösteriyor. Kalkan ve sabit durma bilgileri yalnızca etkinken görünüyor.</li>
+      <li>Dalga ve süre üst ortaya taşındı. Son 5 saniyede sayacın rengi değişiyor. Boss geldiğinde sayaç daralıyor ve altında boss adı, evresi, güncel canı ve can çubuğu açılıyor. Sürü dalgalarında Baskı ve Toparlanma bilgisi sayacın yanında görünüyor.</li>
+      <li>Malzeme ve önceki dalgadan devreden tutar sağ üstte. Malzeme artınca para simgesi kısa süreliğine büyüyor. Düşük efekt açıkken bu hareket kapalı. Dunpy’nin ekranında devreden para yerine Poro’nun durumu ve yerdeki paranın sağlayacağı seviye artışı gösteriliyor.</li>
+    </ul>
+    <h4>Arena ve karakter görselleri</h4><ul>
+      <li>Zeminin turuncu tonu azaltıldı. Ahşap kenarlar ve köşe yaprakları korundu. Ağaçların, ganimetlerin, taretlerin, kahramanın ve düşmanların altına yumuşak gölgeler eklendi.</li>
+      <li>İlk 10 kahraman, 14 silah ve Mühendis’in elinde görünen üç özel silah görseli küçük boyutlarda daha düzgün çiziliyor. Karakter çizimleri, hareket, menzil ve hasar değerleri değişmedi.</li>
+    </ul>
+    <h4>Seçim, dükkân ve duraklatma</h4><ul>
+      <li>15 kahraman arasından seçtiğin karakter daha büyük bir portreyle ortada görünüyor. Başlangıç silahı ve özellikleri sağda. Dunpy’nin uzun açıklaması için yazı boyutu ayarlandı. Çeşnici Sarımsak’ın iki başlangıç silahı birlikte gösteriliyor.</li>
+      <li>Dükkân teklifleri ve seviye yükseltmelerindeki simgeler 40 pikselden 60 piksele çıktı. Seçili, odaklanmış ve kullanılamayan düğmeler farklı görünüyor.</li>
+      <li>Esc ve Tab ile açılan duraklatma ekranına kahramanın portresi eklendi. İstatistikler iki sütunda, değerler sağa hizalı. Savaş raporunda başlıklar, dönem seçimi ve sayısal sütunlar yeniden düzenlendi.</li>
+    </ul>
+  </div></article>
   <article class="history-row" id="savas-raporu"><time datetime="2026-12-14">14 ARALIK 2026</time><div><h3>Savaş raporu, vuruşlar ve dalga temposu</h3>
     <h4>Dalga ve koşu karşılaştırması</h4><ul>
       <li>Dükkândaki Dalga DPS düğmesi, son dalgada saniyede verdiğin ortalama hasarı gösterir. İkinci dalgadan itibaren yanında önceki dalgaya göre farkı da görürsün. Düğmeye basarak savaş raporunu açabilirsin. Rapora Esc menüsünden ve koşu sonunda da ulaşabilirsin.</li>
