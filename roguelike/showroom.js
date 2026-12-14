@@ -61,11 +61,15 @@
     layers.push(outfit.head ? outfit.head.key : 'base');
     const order = outfit.held?.key === 'item_29' ? data.shieldOrder : data.order;
     order.forEach(slot => {
+      if (slot === 'hands' && hero.id === 6 && outfit.held) {
+        layers.push('grip_' + (outfit.hands?.key || 'bare'));
+        return;
+      }
       if (!outfit[slot] || slot === 'head') return;
       layers.push(outfit[slot].key + (slot === 'back' ? '__front' : ''));
     });
     layers.forEach(file => {
-      const image = document.createElement('img'); image.src = `media/showroom/${hero.id}/${file}.webp`; image.alt = ''; image.draggable = false; preview.append(image); compactArt.append(image.cloneNode());
+      const image = document.createElement('img'); image.src = `media/showroom/${hero.id}/${file}.webp?v=20261214fit2`; image.alt = ''; image.draggable = false; preview.append(image); compactArt.append(image.cloneNode());
     });
   }
   if ('IntersectionObserver' in window) {
