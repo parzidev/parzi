@@ -8,9 +8,9 @@
 <meta name="description" content="Game Test yama notları: 14 Aralık 2026 güncellemeleri, 123 eşya, karakterler, silahlar, bosslar ve taretler.">
 <link rel="canonical" href="https://parzi.dev/roguelike/">
 <link rel="stylesheet" href="style.css?v=dec03">
-<script defer src="catalog.js?v=20261214b"></script>
-<script defer src="systems.js?v=20261214b"></script>
-<script defer src="app.js?v=dec09"></script>
+<script defer src="catalog.js?v=20261214c"></script>
+<script defer src="systems.js?v=20261214c"></script>
+<script defer src="app.js?v=20261214c"></script>
 <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=roguelike"></script>
 </head>
 <body>
@@ -18,6 +18,9 @@
 <main id="baslangic">
 <section class="intro"><div class="intro-copy"><div class="eyebrow">OYUN GÜNCELLEMESİ <span>·</span> 14 ARALIK 2026</div><h1>Yama<br><em>Notları</em><span class="period">.</span></h1><a class="intro-link" href="#guncel">Güncel notları incele</a></div><div class="intro-art"><div class="art-circle"></div><img src="media/mutant-migfer.webp" alt="Mutant’ın iki başında da görünen miğfer"></div></section>
 <section id="guncel" class="section">
+  <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Kahraman rünleri, kurtulma ve silah yükseltme<span class="dot">.</span></h2><p>Mühendis’in iki lazer taretini birleştirirsen patlayıcı taretin olur. Ayrı tutup Bahçe ile Yankı’yı birleştirirsen iki taretin arasından geçen düşmanlara her saniye hasar verirsin.</p><p>15 kahramanın her biri farklı bir Prime açıyor. Aynı koşuda bunun yerine üç tohumla kurtulma hakkını yenileyebilir veya silah yükseltmeye uygun kahramanlarda her onuncu denemeyi garantiye alabilirsin.</p><a class="intro-link" href="#run-yollari">15 kahramanın rünleri ve yükseltme ücretleri →</a></div></div>
+</section>
+<section id="taret-kararlari" class="section">
   <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Taretler, kahramanlar ve sonsuz mod<span class="dot">.</span></h2><p>İki lazer taretini birleştirirsen bir patlayıcı taret kurarsın. Barut Kabağı bu tareti mühendislikle güçlendirir. Patlak Mısır’la ilk patlamada ölen normal düşmanlar zinciri sürdürür.</p><p>Yenilgide ulaştığın dalgayı ve bir sonraki koşuda deneyebileceğin bir seçeneği görürsün. Sonsuz modda 40. dalgaya ulaşırsan beş farklı boss aynı anda gelir.</p><a class="intro-link" href="#kararlar">Kahraman değişiklikleri ve sayısal etkiler →</a></div></div>
 </section>
 <section id="gorunumler" class="section">
@@ -83,6 +86,44 @@
 <section id="gecmis" class="history">
   <div class="eyebrow">GÜNCELLEME GEÇMİŞİ</div>
   <h2>Yama notları<span class="dot">.</span></h2>
+  <article class="history-row" id="run-yollari"><time datetime="2026-12-14">14 ARALIK 2026</time><div><h3>Kahraman rünleri, kurtulma ve silah yükseltme</h3>
+    <h4>Hangi yolu seçebilirsin?</h4><ul>
+      <li>Kahramanının iki başlangıç dalını birleştirerek ona özgü bir Prime açabilirsin. Diğer iki seçenek kurtulma hakkını yenilemek ve her onuncu silah yükseltmesini garantiye almak. Bu üç yeni Prime’dan yalnız birini seçebilirsin. Alt rünler birlikte alınabilir. Önceden var olan Prime’ların kuralları değişmedi.</li>
+      <li>Boğa ve Dunpy ücretli silah yükseltemediği için ağaçlarında bu yol yok. Onlarda 63, diğer kahramanlarda 66 düğüm var.</li>
+      <li>Yeni Prime’ların her biri için en az 5. rün seviyesi, bir mini boss veya boss zaferi, bağlı düğümler, 1 puan ve 2 mühür gerekiyor. Başlangıçtan itibaren toplam maliyet kahraman yolunda 3 puan ve 4 mühür, yükseltmede 5 puan ve 6 mühür, kurtulmada 6 puan ve 7 mühür. Kurtulmanın bütün düğümlerine puan ancak 6. seviyede yetiyor.</li>
+      <li>Yeni Prime’lardan birini seçtiysen yenilgi ekranında başka bir yoldan ne elde edebileceğini görürsün. Örneğin dokuz ücretli deneme yaptıysan onuncu denemenin hangi koşulda garanti olacağı gösterilir.</li>
+    </ul>
+    <h4>Ölümcül darbeyi durdurma</h4><ul>
+      <li>Can ve Yankı’yı alıp 3. rün seviyesine geldiğinde Bir kez kurtul açılır. Ölümcül darbede 1 canla kalır, 1,5 saniye hasar almazsın. Bu hak ücretli dirilmeden önce kullanılır. Başka bir Prime seçsen bile bu tek hakkı alabilirsin.</li>
+      <li>Tohum dalındaki Tohum koruması her dalgada yerden aldığın ilk iyileştirme tohumuyla 140 birim içindeki normal düşmanları iter ve 2 saniye kökler.</li>
+      <li>Bu iki rünü birleştirip Üç tohumla yenile’yi seçersen kurtulduktan sonra topladığın üç iyileştirme tohumu, hakkını sonraki dalga başında yeniler. Eksik tohum sayısı dalgalar arasında korunur. Canın doluyken de yerden aldığın tohum sayılır. Aynı dalgada ikinci kez kurtulamazsın.</li>
+    </ul>
+    <h4>Ücretli silah yükseltme</h4><ul>
+      <li>Bir, iki ve üç kademe atlama ihtimali sırasıyla %50, %25 ve %10. Ücret her sonuçta ödenir. Başarısız olursan seçtiğin silahı da kaybedersin. Kumarbazın Çekirdeği olasılıkları %100 sınırıyla ikiye katlar. Kaybedersen varsa aynı kademeden bir silah daha gider. Aynı silahın eşit kademedeki iki kopyasını normal biçimde birleştirme seçeneği korunur.</li>
+      <li>Ücret silahın temel fiyatına, mevcut kademesine, hedefe, dalgaya ve o dükkânda yaptığın ücretli deneme sayısına bağlı. İlk üç denemenin çarpanları 1, 1,7 ve 2,8. Dalga zammı 10. dalgadan sonra hızlanır. Yeni dükkânda deneme zammı sıfırlanır. Teklifleri yenilemek zammı silmez. Tutumlu %50 fazla öder.</li>
+      <li>Düz Tohum’u I’den II’ye yükseltmenin ilk denemesi 1. dalgada 6, 10. dalgada 10, 20. dalgada 31, 30. dalgada 104 ve 50. dalgada 536 malzeme. 50. dalgada üç ayrı I. kademe Balkabağı Havanı’nı IV’e çıkarmayı aynı dükkânda denersen sırasıyla 2.000, 3.399 ve 5.598 malzeme ödersin.</li>
+      <li>Hasat yolunda Ücretsiz yenileme alırsan başarısız deneme bu dükkânda bir normal yenileme verir. Haklar üst üste birikmez. Yankı yolunda Tam fiyatına sat alırsan yükselttiğin silahı tutabilir veya aynı dükkânda güncel alış bedeline satabilirsin. Satış İblis’e de malzeme verir. Kullanılmamış haklar dükkân kapanınca biter.</li>
+      <li>İkisini birleştiren Onuncu deneme, koşunun 10., 20., 30. ve sonraki her onuncu ücretli denemesinde seçtiğin kademeyi verir. Prime’ı almadan önceki denemeler de sayılır. Geçmiş denemelerin sonucu değişmez. Başarı ve kayıp sayacı sıfırlamaz. Ücreti ödeyemediğin veya iptal ettiğin işlemler sayılmaz.</li>
+    </ul>
+    <h4>Kahramana göre değişen Prime’lar</h4><ul>
+      <li>Bu etkilerde bir birim rün hasarı 8 + 2 × dalga sayısıdır. Örneğin 20. dalgada 48’dir.</li>
+      <li><strong>Gürültücü · Hasat + Bahçe</strong> — Hasat negatifken silahla öldürdüğün her üçüncü düşman 140 birimlik alanda patlar. Patlama 2 kat rün hasarıyla başlar. Sıfırın altındaki her 3 hasat için 1 kat artar, 8 katta durur.</li>
+      <li><strong>Şanslı · Hasat + Yankı</strong> — Malzeme topladığında şanslı vuruş tetiklenirse vurulan noktanın en yakınındaki üç hedefin her birinde 90 birimlik alana birer rün hasarı yayılır.</li>
+      <li><strong>Çok İşli · Yankı + Adım</strong> — Art arda üç farklı silah türüyle saldırırsan 0,4 saniye sonra üçüncü saldırının yönünde, o saldırının gücünün %150’siyle bir alan vuruşu oluşur.</li>
+      <li><strong>Balıkçı · Tohum + Hasat</strong> — Silahla öldürdüğün özel yem düşmanı 6 saniyelik tuzak bırakır. Tuzak saniyede bir 90 birimlik alana 2 kat rün hasarı verir. Aynı anda en fazla 6 tuzak kalır.</li>
+      <li><strong>İblis · Can + Yankı</strong> — Dükkânda koşu boyunca harcadığın her 3 can için her dalgaya bir patlama hakkıyla başlarsın. İlk saldırıların bu hakları tek tek harcar. Her patlama 160 birimlik alana 3 kat rün hasarı verir. Dalga başına sınır 10.</li>
+      <li><strong>Boğa · Can + Bahçe</strong> — Darbe aldığın yerde 0,6 saniye sonra ikinci bir patlama olur. 125 birimlik alanda patlama hasarının %150’sini verir. Sen uzaklaşsan bile patlama yerinde kalır.</li>
+      <li><strong>Barışçı · Bahçe + Adım</strong> — Her 2 saniyede bir, 180 birim yakınında en az 5 düşman varsa onları 1 saniye köklersin. En yakın boss, sayılan her düşman için bir rün hasarı alır. En fazla 12 düşman sayılır.</li>
+      <li><strong>Mazoşist · Can + Yankı</strong> — En az üç darbe aldıktan sonraki ilk silah saldırın, biriken can kaybının 4 katını 170 birimlik alana verir. Sonra birikim sıfırlanır.</li>
+      <li><strong>Mutant · Tohum + Yankı</strong> — Dalga içinde her seviye atladığında sekiz yöne delici mermi atarsın. Her mermi 2 kat rün hasarı verir.</li>
+      <li><strong>Tutumlu · Hasat + Bahçe</strong> — Elindeki her 50 malzeme için etrafında bir para döner. Her biri 0,8 saniyede bir 30 birimlik alana 2 kat rün hasarı verir. 400 malzemede 8 paraya ulaşırsın. Harcadığında sayı düşer.</li>
+      <li><strong>Mühendis · Bahçe + Yankı</strong> — Aralarında en fazla 160 birim olan taret çiftleri saniyede bir aralarından geçen hedeflere 2 kat rün hasarı verir. En fazla 12 bağlantı çalışır. İki tareti birleştirdiğinde aralarındaki ışını kaybedersin.</li>
+      <li><strong>Dunpy · Hasat + Adım</strong> — Yerdeki her 10 malzeme Mandalina Dilimi’ne, saldırının %75 gücünde bir delici mermi ekler. 40 malzemede 4 ek mermiye ulaşırsın. Malzemeyi toplarsan atış sayısı düşer.</li>
+      <li><strong>Sarmaşık Salatalık · Adım + Tohum</strong> — Halkayı kapattığında köklenen ilk 12 düşmanın bulunduğu noktalar 0,1 saniye arayla patlar. Her patlama 90 birimlik alana 3 kat rün hasarı verir.</li>
+      <li><strong>Çeşnici Sarımsak · Yankı + Tohum</strong> — Tarif tamamlandığında 100 birimlik alana 2 kat rün hasarı verirsin. 180 birim içindeki en fazla 3 başka hedefte son silah ailesi 3 saniye hazır kalır. Başka bir aileyle devam edebilirsin.</li>
+      <li><strong>Kilerci Bal Kabağı · Hasat + Can</strong> — İlk sandığı sakladıktan sonra aynı dalgada 15 ayrı malzeme yığını toplarsan sandığın asıl eşyasını da alırsın. Dükkândaki seçim ve %25 toplama kesintisi sürer. Eşyanın kopya sınırı geçerliyse aşılmaz.</li>
+    </ul>
+  </div></article>
   <article class="history-row" id="kararlar"><time datetime="2026-12-14">14 ARALIK 2026</time><div><h3>Taretler, kahramanlar ve sonsuz mod</h3>
     <h4>İngiliz Anahtarı ve patlamalar</h4>
     <ul>

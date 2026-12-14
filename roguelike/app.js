@@ -70,6 +70,7 @@
   for (const hero of data.heroes) {
     const card = el('article', 'hero'), content = el('div');
     content.append(el('h3', '', hero.name), el('p', '', hero.desc));
+    note(content, hero.prime, 'Prime ·');
     card.append(picture(hero.icon, ''), content);
     document.querySelector('#hero-grid').append(card);
   }
