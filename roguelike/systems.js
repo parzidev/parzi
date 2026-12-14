@@ -4,7 +4,7 @@ window.ROGUELIKE_SYSTEMS = [
     entries: [
       {title: "20 dalgalık koşu", text: "Hareketi WASD veya ok tuşlarıyla yönetirsin. Silahlar menzile giren hedeflere otomatik saldırır. Dalgalar arasında malzemeyle silah ve eşya alır, seviye yükseltmesi seçersin. Esc veya Tab ile oyunu durdurup istatistiklerine ve envanterine bakabilirsin."},
       {title: "Rastgele bosslar ve ikili final", text: "10. ve 15. dalgada on boss arasından birer boss, 20. dalgada birbirinden farklı iki boss çıkar. İkinci boss düştüğünde zafer hemen gelir. Süre dolduğunda canlı bossla savaş sürer ve normal düşman üretimi durur. 3, 6, 12 ve 18. dalgalarda mini boss karşılaşmaları var. 5, 9, 13 ve 17. dalgalar boss içermeyen sürü dalgalarıdır; 7 saniyelik baskıyı 3 saniyelik toparlanma izler ve geçit yön değiştirir."},
-      {title: "Tehlike, sonsuz mod ve pratik", text: "Tehlike 0–5 arası seçilir. 20. dalgadan sonra sonsuza devam edebilir veya koşuyu bitirebilirsin. Boss Çalışması’nda on bossun her birini tam veya yarı canla başlatıp saldırılarını deneyebilirsin. Bu mod koşu ödülü vermez."},
+      {title: "Tehlike, sonsuz mod ve pratik", text: "Tehlike 0–5 arası seçilir. 20. dalgadan sonra sonsuza devam edebilir veya koşuyu bitirebilirsin. 25, 30 ve 35. dalgalarda sırasıyla iki, üç ve dört farklı boss gelir. 40. dalgadan itibaren her beşinci dalgada beş farklı boss grubun toplam canını eşit paylaşır. Boss Çalışması’nda on bossun her birini tam veya yarı canla başlatıp saldırılarını deneyebilirsin. Bu mod koşu ödülü vermez."},
       {title: "Dört normal düşman", text: "Takipçi temasla vurur. Hızlı takipçi daha çabuk yaklaşır. Menzilli düşman yakınında yanlamasına yürürken tek mermi atar. Elit, üstüne yürüyüp üçlü yelpaze atışı yapar. Zırhlı sözleşme düşmanları daha dayanıklıdır."}
     ]
   },
@@ -23,7 +23,7 @@ window.ROGUELIKE_SYSTEMS = [
     entries: [
       {title: "Kademe ve ücretli yükseltme", text: "Aynı silahın aynı kademedeki iki kopyasını bir üst kademeye birleştirebilirsin. Ücretli yükseltme bir, iki ve üç kademe sıçrama için sırasıyla %50, %25 ve %10 başarı şansı verir. Başarısız olursan hem ücret hem seçtiğin silah gider. Kumarbazın Çekirdeği bu şansları artırır ve kaybı büyütebilir."},
       {title: "Menzil, aileler ve hız", text: "Menzil ayrı bir stat olarak satın alınır. Silah menzil dışındaki hedefe ateş etmez. Aynı aileden birkaç silah taşıdığında İlkel canı, Hassas kritiği, Silahsız kaçınmayı ve Alet mühendisliği artırır. Silahın kademesi yükseldikçe saldırıları hızlanır. Çok sık tekrar eden atış sesleri sınırlanır."},
-      {title: "Taret kurulumu ve menzil", text: "Her İngiliz Anahtarı, dalga başında kendi kademesinde bir taret kurar. Dükkândan alınan taretler de her dalga başında yeniden kurulur. Taret hasarı Mühendislikten güç alır. Her +10 Menzil, Kademe I ile Ağaç Tareti’ne +15, Kademe II–IV’e +10 menzil verir."},
+      {title: "Taret kurulumu ve menzil", text: "Her İngiliz Anahtarı, dalga başında kendi kademesinde bir taret kurar. Dükkândan alınan taretler de her dalga başında yeniden kurulur. Taret hasarı mühendislikle artar. Barut Kabağı, patlayıcı taretin bomba hasarını her pozitif mühendislik puanı için ayrıca %4 artırır. Her +10 Menzil, Kademe I ile Ağaç Tareti’ne +15, Kademe II–IV’e +10 menzil verir."},
       {title: "Savaş etkileşimleri", text: "Çapa veya Bıçak ile işaretlenen düşmana tohum atmak alan patlaması çıkarır. Çapa’nın sporu alevle yayılır. İtme Eli’nin köklediği hedefe Diken veya Diken Mızrağı daha sert vurur. Mermi izleri, isabet parlamaları ve ölüm efektleri saldırıları ayırt etmeyi kolaylaştırır."}
     ]
   },
@@ -33,7 +33,7 @@ window.ROGUELIKE_SYSTEMS = [
       {title: "Koşuya özel rün ağacı", text: "Adım, Bahçe, Tohum, Yankı, Can ve Hasat dalları aynı ağaçta birleşir. Deneyim rün puanı, mini bosslar 4, ana bosslar 8 mühür verir. Prime ve ustalık düğümleri savaş biçimini değiştirir. Örneğin Bahçe ile Hasat, para toplayarak büyüyen Altın Bahçe’de birleşir."},
       {title: "Eşya ve silah dönüşümleri", text: "Arınma, kapsadığı eşya stat cezalarını o koşuda kaldırır. Yük Gücü ise ceza taşırken doğrudan isabetlerden diken patlaması üretir. Delici Yankı, aynı merminin art arda vurduğu hedeflerin arasına gecikmeli bir hasar hattı bırakır."},
       {title: "Görünüm ve saldırı pozları", text: "Sebze karakterlerin kendi gövde ve başlıkları var. Giyilebilir eşyalar takıldıkları yuvada görünür. Bir yuvayı ilk dolduran eşya görünümü belirler. Düşman ve bosslar yönlerine göre çizilir. On bossun her biri hazırlık, vuruş ve toparlanma için ayrı saldırı pozları kullanır."},
-      {title: "Koşu sonu", text: "Sonuç ekranında koşunun bittiği dalgayı, öldüren darbeyi, kalan boss canını, gelir ve harcamayı, silahların verdiği hasarı görebilirsin. Aynı başlangıç seçimleriyle yeni koşu açmak mümkün."}
+      {title: "Koşu sonu", text: "Sonuç ekranında koşunun bittiği dalgayı, öldüren darbeyi, kalan boss canını, gelir ve harcamayı, silahların verdiği hasarı görebilirsin. Yenilgide son 20 kayıt içindeki aynı karakter, tehlike ve modla tamamladığın en yüksek önceki dalga ve koşuna göre bir seçenek gösterilir. Aynı başlangıç seçimleriyle yeni koşu açabilirsin."}
     ]
   }
 ];

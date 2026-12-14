@@ -8,8 +8,8 @@
 <meta name="description" content="Game Test yama notları: 14 Aralık 2026 güncellemeleri, 123 eşya, karakterler, silahlar, bosslar ve taretler.">
 <link rel="canonical" href="https://parzi.dev/roguelike/">
 <link rel="stylesheet" href="style.css?v=dec03">
-<script defer src="catalog.js?v=20261209items"></script>
-<script defer src="systems.js"></script>
+<script defer src="catalog.js?v=20261214b"></script>
+<script defer src="systems.js?v=20261214b"></script>
 <script defer src="app.js?v=dec09"></script>
 <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=roguelike"></script>
 </head>
@@ -18,6 +18,9 @@
 <main id="baslangic">
 <section class="intro"><div class="intro-copy"><div class="eyebrow">OYUN GÜNCELLEMESİ <span>·</span> 14 ARALIK 2026</div><h1>Yama<br><em>Notları</em><span class="period">.</span></h1><a class="intro-link" href="#guncel">Güncel notları incele</a></div><div class="intro-art"><div class="art-circle"></div><img src="media/mutant-migfer.webp" alt="Mutant’ın iki başında da görünen miğfer"></div></section>
 <section id="guncel" class="section">
+  <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Taretler, kahramanlar ve sonsuz mod<span class="dot">.</span></h2><p>İki lazer taretini birleştirirsen bir patlayıcı taret kurarsın. Barut Kabağı bu tareti mühendislikle güçlendirir. Patlak Mısır’la ilk patlamada ölen normal düşmanlar zinciri sürdürür.</p><p>Yenilgide ulaştığın dalgayı ve bir sonraki koşuda deneyebileceğin bir seçeneği görürsün. Sonsuz modda 40. dalgaya ulaşırsan beş farklı boss aynı anda gelir.</p><a class="intro-link" href="#kararlar">Kahraman değişiklikleri ve sayısal etkiler →</a></div></div>
+</section>
+<section id="gorunumler" class="section">
   <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Giyilebilir eşya görünümleri<span class="dot">.</span></h2><p>15 kahramanın her biri artık 30 farklı eşyayı üzerinde gösterebiliyor. Viking Miğferi, Mutant’ın iki başını da sarıyor. Çok İşli tek bir Eldiven aldığında altı elini de kaplıyor.</p><a class="intro-link" href="showroom.html">Giyilebilir eşya showroomunu aç →</a></div></div>
 </section>
 <section id="taretler" class="section turret-release">
@@ -67,7 +70,7 @@
       <img class="turret-art" src="media/item-117.webp?v=20261209items" alt="" width="96" height="96" loading="lazy">
       <h3>IV · Patlayıcı Taret</h3>
       <p class="meta">90 malzeme · 420 menzil</p>
-      <p>Mancınık yavaş, fitilli bir bomba fırlatır. Bomba ilk temasta veya menzilinin sonunda patlar ve çevredeki hedeflere hasar verir.</p>
+      <p>Mancınık yavaş, fitilli bir bomba fırlatır. Bomba ilk temasta veya menzilinin sonunda patlar ve çevredeki hedeflere hasar verir. Barut Kabağı her pozitif mühendislik puanı için bu hasarı %4 artırır.</p>
       <picture class="turret-preview">
         <source media="(prefers-reduced-motion: no-preference)" srcset="media/taret-bomb-animasyon.webp" type="image/webp">
         <img class="turret-attack" src="media/taret-bomb-atis.webp" alt="Havada ilerleyen kırmızı fitilli bomba" loading="lazy">
@@ -80,6 +83,30 @@
 <section id="gecmis" class="history">
   <div class="eyebrow">GÜNCELLEME GEÇMİŞİ</div>
   <h2>Yama notları<span class="dot">.</span></h2>
+  <article class="history-row" id="kararlar"><time datetime="2026-12-14">14 ARALIK 2026</time><div><h3>Taretler, kahramanlar ve sonsuz mod</h3>
+    <h4>İngiliz Anahtarı ve patlamalar</h4>
+    <ul>
+      <li>Dükkânda birleştirme düğmesinin üzerine geldiğinde hangi iki taretin yerine hangisinin kurulacağını görürsün. İki tohum tareti bir alev, iki alev bir lazer, iki lazer bir patlayıcı tarete dönüşür. Birleştirme tek tıkla yapılır.</li>
+      <li>Barut Kabağı, IV. kademe İngiliz Anahtarı’nın kurduğu ve dükkândan aldığın Patlayıcı Taret’in bomba hasarını her pozitif mühendislik puanı için %4 artırır. Örneğin 25 mühendislikte bomba 36 yerine 72 hasar verir. Bu çarpan tohum, alev ve lazer taretlerine uygulanmaz.</li>
+      <li>Patlak Mısır, patlamayla ölen her normal düşmanda 70 birimlik yeni bir patlama oluşturur. İlk bombanın artırılmış gücü zincire aktarılır. Barut Kabağı çarpanı her halkada tekrar uygulanmaz. İlk patlama kimseyi öldürmezse zincir başlamaz.</li>
+    </ul>
+    <h4>Kahraman seçimleri</h4>
+    <ul>
+      <li>Sarmaşık Salatalık köklenmemiş normal düşmanlara doğrudan silahla %25 az hasar verir. Bir halka kapatıp içindekileri 1,5 saniye köklediğinde tam hasara döner. Başka kaynaklardan gelen kökler de işe yarar. Bosslar, elitler ve zırhlı düşmanlar bu kesintiden etkilenmez. Silah seçiminde köksüz hedefteki vuruş değeri ayrıca görünür.</li>
+      <li>Kilerci Bal Kabağı ilk sandığı ayırırsa sandığı taşırken yerden topladığı malzeme ve bu malzemeden kazandığı deneyim %25 azalır. Kesirli kazançlar birikir. Sandığı hemen alırsa kesinti olmaz. Hasat ve doğrudan verilen ödüller değişmez.</li>
+      <li>Diğer 13 kahramanın mevcut bedelleri korundu. Örneğin Çeşnici Sarımsak’ın temel silah hasarı %20 düşük kalır. Aynı hedefe 3 saniyede iki farklı aileyle vurduğunda tarif tamamlar.</li>
+    </ul>
+    <h4>Koşu sonu</h4>
+    <ul>
+      <li>Ulaştığın dalga ile tamamladığın son dalga ayrı gösterilir. Yenilgide son 20 kayıt içinde aynı kahraman, tehlike ve modla daha önce tamamladığın en yüksek dalga varsa karşılaştırabilirsin. Mevcut koşu bu kıyasa katılmaz.</li>
+      <li>Sonuç ekranı silahlarına, eşyalarına veya kahramanının koşu verilerine göre tek bir seçenek gösterir. Örneğin iki III. kademe anahtarı birleştirmenin bedelini, Tutumlu’nun sıradaki %1 hasara kaç malzeme uzakta olduğunu veya Poro’nun sonraki seviyesine ne kadar kaldığını görebilirsin.</li>
+    </ul>
+    <h4>Sonsuz mod</h4>
+    <ul>
+      <li>20. dalgadaki iki bossu yenince ana koşuyu kazanırsın. Devam edersen 25. dalgada iki, 30’da üç, 35’te dört, 40’ta ve sonraki her beşinci dalgada beş farklı boss aynı anda gelir. İlk saldırı hazırlıkları 1,8 saniye arayla başlar.</li>
+      <li>Grubun toplam canı 2.400 × tehlike can çarpanı × 1,15 üzeri (dalga − 20) olarak hesaplanır ve bosslar arasında eşit bölünür. Örneğin Tehlike 0’da 40. dalganın toplamı yaklaşık 39.280 candır. Dalganın bitmesi için 60 saniyenin dolması ve tüm bossların yenilmesi gerekir.</li>
+    </ul>
+  </div></article>
   <article class="history-row"><time datetime="2026-12-14">14 ARALIK 2026</time><div><h3>Giyilebilir eşya görünümleri</h3><p>15 kahramanın her biri artık 30 farklı eşyayı üzerinde gösterebiliyor. Viking Miğferi, Mutant’ın iki başını da sarıyor. Çok İşli tek bir Eldiven aldığında altı elini de kaplıyor.</p><p>Aynı anda en fazla sekiz eşya görünür. Başlık, yüz aksesuarı, gövde, sırt, eldiven, ayakkabı, süs ve elde taşınan eşya için birer yuva var. Her yuvada envanterinde kalan eşyalardan ilk aldığın görünür. Örneğin önce Viking Miğferi, sonra Hasır Şapka alırsan miğfer görünmeye devam eder. İki eşyanın etkileri de geçerlidir.</p><p>Çantalar karakterin arkasında, askıları gövdenin önünde görünür. Elde taşınan eşyalar silah yuvası kullanmaz.</p><p>15 kahraman ve 30 eşya için 450 ayrı görünüm hazırlandı. <a href="showroom.html">Showroom</a>’da aynı yuvadaki başka bir eşyayı seçerek görünümü değiştirebilir, seçili eşyaya tekrar dokunarak onu çıkarabilirsin. Kahramanı değiştirdiğinde seçtiğin eşyalar üzerinde kalır.</p><p>15 kahraman için el, yüz, gövde ve elde taşınan eşya görünümleri yenilendi. Eldivenler karakterin parmaklarını ve bileğini izliyor. Nişangâh, Kritik Mercek ve Büyüteç göz hizasına taşındı. Zırh, Metal Plaka ve Deri Yelek kahramanın gövdesine göre şekillendirildi. Eşyaların sapları parmakların arkasından geçiyor. Barışçı bir eşya tuttuğunda iki eliyle kavrıyor. Eşyayı çıkarınca ellerini tekrar birleştiriyor. Darbe Kalkanı büyüdü ve arkasına deri tutamak eklendi. Bu görsel düzenlemeler eşya etkilerini değiştirmiyor.</p><p><strong>Eşya düzeltmeleri</strong></p><p>Hırs Kesesi artık cebindeki her 10 malzeme için hasara %2 ekliyor. Ek Mide’nin dalga başına +8 azami can sınırı artık kazanılan can üzerinden hesaplanıyor. Kefil Kök’ün borcu sürerken yeniden borç alınamıyor. Hasat Rehni’ni elden çıkarmak sonraki iki dükkândaki alışveriş kısıtlamasını kaldırmıyor.</p></div></article>
   <article class="history-row"><time datetime="2026-12-09">9 ARALIK 2026</time><div><h3>Karakter ve eşya çizimleri yenilendi</h3><p>15 karakterin ana çizimleri yenilendi. Karakter kataloğu ve karakter sayfası güncel oyun çizimlerini kullanıyor.</p><p>123 eşyanın katalog ikonları yenilendi. Eşya adları, etkileri ve katalog filtreleri korundu.</p></div></article>
   <article class="history-row"><time datetime="2026-12-03">3 ARALIK 2026</time><div><h3>Eşya geliştirme kaldırıldı</h3><ul>
