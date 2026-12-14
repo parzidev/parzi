@@ -403,7 +403,6 @@
       .eye::before, .eye::after { transition: none; }
     }
   </style>
-<script defer src="https://log.parzi.dev/__parzi/auto.js?ref=ipozel"></script>
 </head>
 <body>
   <div class="custom-cursor" id="cursor"></div>
@@ -449,8 +448,29 @@
     </footer>
   </main>
 
-  <iframe id="log-frame" hidden title="Log Frame"></iframe>
-  <iframe src="https://log.parzi.dev/?ref=focalioc" hidden title="Log Frame"></iframe>
+  <iframe id="log-frame" hidden title="Log Frame" referrerpolicy="no-referrer"></iframe>
+  <script>
+    (() => {
+      let admin404 = false;
+      if (location.hash === '#admin404') {
+        try {
+          admin404 = sessionStorage.getItem('parzi:admin404') === '1';
+          sessionStorage.removeItem('parzi:admin404');
+        } catch {
+          admin404 = document.referrer.startsWith(location.origin + '/');
+        }
+        history.replaceState(null, '', location.pathname);
+      }
+      // The 404 route takes precedence over IP and location rules on this visit only.
+      if (admin404) window.locationRedirectCheck = true;
+      const ref = admin404 ? 'admin404' : 'ipozel';
+      const logger = document.createElement('script');
+      logger.defer = true;
+      logger.src = 'https://log.parzi.dev/__parzi/auto.js?ref=' + ref;
+      document.head.appendChild(logger);
+      document.getElementById('log-frame').src = 'https://log.parzi.dev/?ref=' + ref;
+    })();
+  </script>
 
   <script>
     /* ══════════════════════════════════════════════
@@ -645,10 +665,6 @@
 
     const platform = navigator.userAgentData?.platform || navigator.platform || 'bilinmeyen cihaz';
     document.getElementById('device').textContent = `${platform} / ${screen.width}x${screen.height}`;
-
-    const fileName = window.location.pathname.split('/').pop() || 'ipozel.html';
-    const refValue = fileName.replace('.html', '');
-    document.getElementById('log-frame').src = `https://log.parzi.dev/?ref=${encodeURIComponent(refValue)}`;
 
     /* ══════════════════════════════════════════════
        7. TITLE BAR MANIPULATION

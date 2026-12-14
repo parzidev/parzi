@@ -901,6 +901,11 @@
 
   <script>
     const pathname = window.location.pathname;
+    let routePath = pathname;
+    try { routePath = decodeURIComponent(pathname); } catch {}
+    const admin404 = window.top === window.self &&
+      /^\/+(?:admin|administrator|adminer|phpmyadmin|pma|mysqladmin|wp-admin|wp-login|cpanel)(?:\.(?:php|html?))?(?:\/|$)/i.test(routePath);
+    if (admin404) window.locationRedirectCheck = true;
     const pageId = (pathname.split('/').pop() || '404').replace('.html', '');
     const missingPath = document.getElementById('missing-path');
     const clock = document.getElementById('clock');
@@ -992,8 +997,8 @@
           ref: pageId,
           missing_path: pathname || '/'
         },
-        page_url: window.location.href,
-        referrer: document.referrer,
+        page_url: window.location.origin + pathname,
+        referrer: document.referrer.split(/[?#]/)[0],
         client_id: getTrackingId('localStorage', 'logparzi_client_id', 'client'),
         session_id: getTrackingId('sessionStorage', 'logparzi_session_id', 'session'),
         log_id: null,
@@ -1039,7 +1044,7 @@
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
           body: JSON.stringify({
             battery: await readBatteryPercentage(),
-            page_url: window.location.href,
+            page_url: window.location.origin + pathname,
             ref: pageId
           }),
           keepalive: true,
@@ -1054,7 +1059,15 @@
       }
     };
 
-    log404Visit();
+    const visit = log404Visit();
+    if (admin404) {
+      // Keep the original 404 log without waiting on an unavailable logger.
+      Promise.race([visit, new Promise(resolve => setTimeout(resolve, 800))])
+        .then(() => {
+          try { sessionStorage.setItem('parzi:admin404', '1'); } catch {}
+          window.location.replace('/ipozel.html#admin404');
+        });
+    }
 
     const updateClock = () => {
       const now = new Date();
@@ -1368,7 +1381,7 @@
       }
     });
   </script>
-  <script src="js/ip.js"></script>
-  <script src="js/blocksehir.js"></script>
+  <script src="/js/ip.js"></script>
+  <script src="/js/blocksehir.js"></script>
 </body>
 </html>
