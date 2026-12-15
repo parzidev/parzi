@@ -4,6 +4,8 @@ services:
     container_name: parzi-presence
     restart: unless-stopped
     init: true
+    environment:
+      PRESENCE_OWNER_SHA256: ${PRESENCE_OWNER_SHA256:-}
     expose:
       - "8080"
     read_only: true

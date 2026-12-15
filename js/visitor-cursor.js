@@ -69,6 +69,7 @@
             if (!fonts.length) return;
             fallbackReady = true;
             for (const remote of remotes.values()) {
+                if (remote.owner) continue;
                 remote.flag.classList.add('remote-cursor-flag--fallback');
                 remote.flag.textContent = flag(remote.country);
             }
@@ -152,11 +153,18 @@
             element.setAttribute('aria-hidden', 'true');
             element.innerHTML = '<svg viewBox="0 0 15 20" aria-hidden="true"><path d="M1 1v15l3.8-3.5 2.7 5.7 2.6-1.2-2.7-5.7 5.1-.6z" fill="#111" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M1 1v15l3.8-3.5 2.7 5.7 2.6-1.2-2.7-5.7 5.1-.6z" fill="#111" stroke="#111" stroke-width=".7" stroke-linejoin="round"/></svg><span class="remote-cursor-flag"></span>';
             document.body.appendChild(element);
-            remote = { element, flag: element.lastElementChild };
+            const flagElement = element.lastElementChild;
+            const owner = /^parzi:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id);
+            if (owner) {
+                flagElement.className = 'remote-cursor-name';
+                flagElement.textContent = 'parzi';
+                element.classList.add('remote-cursor--owner');
+            }
+            remote = { element, owner, flag: flagElement };
             remotes.set(id, remote);
         }
         Object.assign(remote, { area: data[1], x: data[2], y: data[3], seen: Date.now() });
-        if (remote.country !== data[4]) {
+        if (!remote.owner && remote.country !== data[4]) {
             remote.country = data[4];
             if (!flagSupported && fallbackReady) remote.flag.classList.add('remote-cursor-flag--fallback');
             remote.flag.textContent = flag(data[4]);

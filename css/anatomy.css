@@ -24,3 +24,12 @@ html[data-anatomy="on"] body {
     .anatomy-caption, .anatomy-dimension, .anatomy-extras { font-size: 10.5px; }
     .anatomy-marker a, .anatomy-extras a { padding-block: 5px; }
 }
+
+.anatomy-inspector { position: fixed; inset: 0; z-index: 2147483645; pointer-events: none; }
+.anatomy-inspector[hidden] { display: none; }
+.anatomy-inspector__box, .anatomy-inspector__padding, .anatomy-inspector__margin { position: absolute; box-sizing: border-box; }
+.anatomy-inspector__box { border: 1px solid var(--anatomy-accent); background: color-mix(in srgb, var(--anatomy-accent) 5%, transparent); }
+.anatomy-inspector__padding { border: 1px dashed color-mix(in srgb, var(--anatomy-accent) 70%, transparent); }
+.anatomy-inspector__margin { border: 1px dotted color-mix(in srgb, var(--anatomy-ink) 50%, transparent); }
+.anatomy-inspector__box[hidden], .anatomy-inspector__padding[hidden], .anatomy-inspector__margin[hidden] { display: none; }
+.anatomy-inspector__info { white-space: pre-line; position: absolute; max-width: min(520px, calc(100vw - 16px)); color: var(--anatomy-ink); background: var(--page-bg); font: 10px/1.45 ui-monospace, monospace; overflow-wrap: anywhere; padding: 2px 4px; }

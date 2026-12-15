@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 
@@ -19,9 +19,46 @@ function validPointer(value) {
     && (value[3] === '' || countries.has(value[3]));
 }
 
-export function createPresenceServer({ idleMs = 12_000, sweepMs = 1_000, heartbeatMs = 15_000, maxRoomSize = 128 } = {}) {
+export function createPresenceServer({ idleMs = 12_000, sweepMs = 1_000, heartbeatMs = 15_000, maxRoomSize = 128, ownerSha256 = process.env.PRESENCE_OWNER_SHA256 } = {}) {
+  const fingerprint = token => createHash('sha256').update(token).digest('hex');
+  const tokenFrom = request => {
+    const value = request.headers['x-parzi-presence'];
+    return typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value)
+      && Buffer.from(value, 'base64url').length === 32
+      && Buffer.from(value, 'base64url').toString('base64url') === value ? value : null;
+  };
+  const trustedDigest = typeof ownerSha256 === 'string' && /^[a-f0-9]{64}$/.test(ownerSha256)
+    ? Buffer.from(ownerSha256, 'hex') : null;
+  const isOwner = token => !!token && !!trustedDigest
+    && timingSafeEqual(Buffer.from(fingerprint(token), 'hex'), trustedDigest);
   const rooms = new Map([['production', new Set()], ['development', new Set()]]);
   const server = http.createServer((request, response) => {
+    if (request.url === '/__parzi/presence?pair') {
+      const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+        'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+        'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
+      if (request.method !== 'GET') {
+        response.writeHead(405, { ...headers, Allow: 'GET' });
+        response.end();
+        return;
+      }
+      if (request.headers['sec-fetch-site'] === 'cross-site') {
+        response.writeHead(403, headers);
+        response.end();
+        return;
+      }
+      let token = tokenFrom(request);
+      if (!token) {
+        token = randomBytes(32).toString('base64url');
+        headers['Set-Cookie'] = 'parzi_presence=' + token
+          + '; Path=/__parzi/presence; Max-Age=31536000; Secure; HttpOnly; SameSite=Strict';
+      }
+      response.writeHead(200, headers);
+      response.end('<!doctype html><html lang="en"><meta charset="utf-8"><title>Browser pairing</title>'
+        + '<p>' + (isOwner(token) ? 'Owner browser verified' : 'Browser fingerprint') + '</p>'
+        + '<code id="fingerprint">' + fingerprint(token) + '</code></html>');
+      return;
+    }
     response.writeHead(request.url === '/healthz' ? 200 : 404, { 'Content-Type': 'text/plain' });
     response.end(request.url === '/healthz' ? 'ok' : '');
   });
@@ -51,7 +88,7 @@ export function createPresenceServer({ idleMs = 12_000, sweepMs = 1_000, heartbe
       return;
     }
     sockets.handleUpgrade(request, socket, head, (connection) => {
-      const peer = { socket: connection, room, id: randomUUID(), pointer: null, updated: 0, alive: true, tokens: 40, refill: Date.now() };
+      const peer = { socket: connection, room, id: (origins.get(request.headers.origin) === 'production' && isOwner(tokenFrom(request)) ? 'parzi:' : '') + randomUUID(), pointer: null, updated: 0, alive: true, tokens: 40, refill: Date.now() };
       room.add(peer);
       const now = Date.now();
       for (const other of room) {

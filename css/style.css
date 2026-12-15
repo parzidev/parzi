@@ -61,6 +61,7 @@ img { display: block; max-width: 100%; }
 .remote-cursor svg { width: 15px; height: 20px; overflow: visible; flex: none; }
 @font-face { font-family: "Parzi Country Flags"; src: url("../fonts/TwemojiCountryFlags.woff2") format("woff2"); }
 .remote-cursor-flag--fallback { font-family: "Parzi Country Flags" !important; }
+.remote-cursor-name { margin: 1px 0 0 2px; padding: 1px 5px; border-radius: 2px; background: var(--text-color); color: var(--page-bg); font: 600 10px/16px var(--sans); white-space: nowrap; }
 .remote-cursor-flag { font: 12px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 .page-container { margin-inline: auto; padding-block: 26px 42px; width: min(100% - 96px, 1280px); }
 .site-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 72px; }

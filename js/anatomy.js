@@ -66,13 +66,67 @@
             }
         }
     }
+    // The outline and readout follow the element under the pointer without affecting layout.
+    const inspector = document.createElement('div');
+    inspector.className = 'anatomy-inspector';
+    inspector.hidden = true;
+    inspector.setAttribute('aria-hidden', 'true');
+    inspector.innerHTML = '<div class="anatomy-inspector__box"></div><div class="anatomy-inspector__padding"></div><div class="anatomy-inspector__margin"></div><div class="anatomy-inspector__info"></div>';
+    document.body.appendChild(inspector);
+    const outline = inspector.children[0], padding = inspector.children[1], margin = inspector.children[2], info = inspector.children[3];
+    let selected = null, pointer = null, inspectFrame = 0;
+    const number = value => Math.round(value * 10) / 10;
+    function inspect() {
+        inspectFrame = 0;
+        if (!active || !selected?.isConnected) { inspector.hidden = true; return; }
+        const rect = selected.getBoundingClientRect();
+        if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > innerHeight) { inspector.hidden = true; return; }
+        const css = getComputedStyle(selected);
+        inspector.hidden = false;
+        Object.assign(outline.style, {left: rect.left+'px', top: rect.top+'px', width: rect.width+'px', height: rect.height+'px'});
+        const num = value => parseFloat(value) || 0;
+        const left = num(css.borderLeftWidth) + num(css.paddingLeft), right = num(css.borderRightWidth) + num(css.paddingRight);
+        const top = num(css.borderTopWidth) + num(css.paddingTop), bottom = num(css.borderBottomWidth) + num(css.paddingBottom);
+        Object.assign(padding.style, {left: (rect.left+left)+'px', top: (rect.top+top)+'px', width: Math.max(0,rect.width-left-right)+'px', height: Math.max(0,rect.height-top-bottom)+'px'});
+        padding.hidden = !(left || right || top || bottom);
+        const ml = num(css.marginLeft), mr = num(css.marginRight), mt = num(css.marginTop), mb = num(css.marginBottom);
+        margin.hidden = !(ml || mr || mt || mb);
+        Object.assign(margin.style, {left: (rect.left-ml)+'px', top: (rect.top-mt)+'px', width: Math.max(0,rect.width+ml+mr)+'px', height: Math.max(0,rect.height+mt+mb)+'px'});
+        const firstClass = [...selected.classList].find(name => !name.startsWith('anatomy-'));
+        const name = selected.tagName.toLowerCase() + (selected.id ? '#'+selected.id : firstClass ? '.'+firstClass : '');
+        const gap = /grid|flex/.test(css.display) && css.gap !== 'normal' && css.gap !== '0px' ? ' · gap '+css.gap : '';
+        const rgb = css.color.match(/\d+/g);
+        const color = rgb && rgb.length >= 3 ? '#'+rgb.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join('') : css.color;
+        info.textContent = name+'  '+number(rect.width)+' × '+number(rect.height)+' px\n'+css.display+gap+' · '+css.fontSize+' / '+css.lineHeight+' · '+color+'\npadding '+css.padding+' · margin '+css.margin;
+        info.style.left = '8px'; info.style.top = '8px';
+        const box = info.getBoundingClientRect();
+        const preferredX = rect.right + 8 + box.width <= innerWidth ? rect.right + 8 : rect.left - box.width - 8;
+        const x = Math.max(8, Math.min(preferredX, innerWidth-box.width-8));
+        const preferredY = rect.top >= box.height + 8 ? rect.top-box.height-8 : rect.bottom+8;
+        const y = Math.max(8, Math.min(preferredY, innerHeight-box.height-8));
+        info.style.left = x+'px'; info.style.top = y+'px';
+    }
+    function scheduleInspect() { if (active && !inspectFrame) inspectFrame = requestAnimationFrame(inspect); }
+    function choose(element) {
+        if (!element || !element.closest?.('.page-container') || element.closest('.anatomy-markings') || element.matches('.page-container, main')) {
+            selected = null; inspector.hidden = true; return;
+        }
+        selected = element.closest('svg') || element;
+        scheduleInspect();
+    }
+    window.addEventListener('pointermove', event => { pointer = {x:event.clientX,y:event.clientY}; if (active) choose(event.target); }, {passive:true});
+    window.addEventListener('pointerdown', event => { if (active && event.pointerType === 'touch') { pointer = null; choose(event.target); } }, {passive:true});
+    window.addEventListener('focusin', event => { if (active) { pointer = null; choose(event.target); } });
+    document.documentElement.addEventListener('pointerleave', () => { pointer = null; selected = null; inspector.hidden = true; });
+    window.addEventListener('scroll', () => { if (pointer && active) choose(document.elementFromPoint(pointer.x,pointer.y)); else scheduleInspect(); }, {passive:true});
+    window.addEventListener('resize', scheduleInspect);
     function setActive(next) {
         if (active === next) return;
         active = next; markings.hidden = !active;
         if (active) root.dataset.anatomy = 'on'; else delete root.dataset.anatomy;
         window.dispatchEvent(new CustomEvent('parzi:anatomy', { detail: { active } }));
-        if (active) { labels.forEach(({selector}) => { const el = document.querySelector(selector); if (el) observer.observe(el); }); position(); }
-        else observer.disconnect();
+        if (active) { if (pointer) choose(document.elementFromPoint(pointer.x, pointer.y)); else if (document.activeElement !== document.body) choose(document.activeElement); labels.forEach(({selector}) => { const el = document.querySelector(selector); if (el) observer.observe(el); }); position(); }
+        else { observer.disconnect(); selected = null; inspector.hidden = true; cancelAnimationFrame(inspectFrame); inspectFrame = 0; }
     }
     const available = () => !root.hasAttribute('data-retro') && !root.hasAttribute('data-nastenka')
         && !document.body.hasAttribute('data-inertia') && !document.querySelector('.page-container')?.hidden;

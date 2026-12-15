@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import test from 'node:test';
 import { WebSocket } from 'ws';
@@ -13,8 +14,8 @@ async function setup(t, options) {
   const url = `ws://127.0.0.1:${relay.server.address().port}`;
   return {
     url,
-    async connect(origin = 'https://parzi.dev') {
-      const socket = new WebSocket(`${url}/__parzi/presence`, { origin });
+    async connect(origin = 'https://parzi.dev', headers = {}) {
+      const socket = new WebSocket(`${url}/__parzi/presence`, { origin, headers });
       const messages = [];
       socket.on('message', (data) => messages.push(JSON.parse(data.toString())));
       await once(socket, 'open');
@@ -136,4 +137,79 @@ test('heartbeat removes clients that stop answering ping', async (t) => {
   await once(socket, 'open');
   const closed = once(socket, 'close');
   assert.equal((await closed)[0], 1006);
+});
+
+test('owner status requires the trusted token digest and cannot be sent in pointer messages', async (t) => {
+  const token = randomBytes(32).toString('base64url');
+  const digest = createHash('sha256').update(token).digest('hex');
+  const relay = await setup(t, { ownerSha256: digest });
+  const observer = await relay.connect();
+  const owner = await relay.connect('https://parzi.dev', { 'X-Parzi-Presence': token });
+  owner.socket.send('[0,0,0,"TR"]');
+  await waitFor(() => observer.messages.length === 1);
+  assert.match(observer.messages[0][0], /^parzi:[a-f0-9-]{36}$/);
+  assert.equal(observer.messages[0].length, 5);
+  const snapshot = await relay.connect();
+  await waitFor(() => snapshot.messages.length === 1);
+  assert.deepEqual(snapshot.messages[0], observer.messages[0]);
+  const attacker = await relay.connect('https://parzi.dev', { Cookie: 'parzi_presence=' + token, 'X-Owner': 'parzi' });
+  attacker.socket.send('[0,0,0,"TR","parzi"]');
+  await pause();
+  assert.equal(observer.messages.length, 1);
+  attacker.socket.send('[0,0,0,"TR"]');
+  await waitFor(() => observer.messages.length === 2);
+  assert.match(observer.messages[1][0], /^[a-f0-9-]{36}$/);
+  const local = await relay.connect('http://localhost:8765', { 'X-Parzi-Presence': token });
+  local.socket.send('[0,0,0,"TR"]');
+  const localObserver = await relay.connect('http://127.0.0.1:8765');
+  await waitFor(() => localObserver.messages.length === 1);
+  assert.match(localObserver.messages[0][0], /^[a-f0-9-]{36}$/);
+  const secondOwner = await relay.connect('https://parzi.dev', { 'X-Parzi-Presence': token });
+  secondOwner.socket.send('[0,0,0,"TR"]');
+  await waitFor(() => observer.messages.length === 3);
+  assert.notEqual(observer.messages[0][0], observer.messages[2][0]);
+});
+
+test('missing and invalid owner configuration fail closed', async (t) => {
+  for (const ownerSha256 of ['', 'invalid', 'a'.repeat(63)]) {
+    const relay = await setup(t, { ownerSha256 });
+    const observer = await relay.connect();
+    const peer = await relay.connect('https://parzi.dev', { 'X-Parzi-Presence': randomBytes(32).toString('base64url') });
+    peer.socket.send('[0,0,0,"TR"]');
+    await waitFor(() => observer.messages.length === 1);
+    assert.match(observer.messages[0][0], /^[a-f0-9-]{36}$/);
+  }
+});
+
+test('pairing sets a protected cookie and exposes only its fingerprint without granting ownership', async (t) => {
+  const relay = await setup(t, { ownerSha256: '' });
+  const response = await fetch(relay.url.replace('ws:', 'http:') + '/__parzi/presence?pair');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  const cookie = response.headers.get('set-cookie');
+  assert.match(cookie, /; Path=\/__parzi\/presence; Max-Age=31536000; Secure; HttpOnly; SameSite=Strict$/);
+  assert.ok(!cookie.includes('Domain='));
+  const token = cookie.split(';')[0].split('=')[1];
+  assert.equal(Buffer.from(token, 'base64url').length, 32);
+  const body = await response.text();
+  const digest = createHash('sha256').update(token).digest('hex');
+  assert.ok(body.includes(digest));
+  assert.ok(!body.includes(token));
+  assert.ok(!body.includes('Owner browser verified'));
+  const again = await fetch(relay.url.replace('ws:', 'http:') + '/__parzi/presence?pair', { headers: { 'X-Parzi-Presence': token } });
+  assert.equal(again.headers.get('set-cookie'), null);
+  assert.ok((await again.text()).includes(digest));
+  const cross = await fetch(relay.url.replace('ws:', 'http:') + '/__parzi/presence?pair', { headers: { 'Sec-Fetch-Site': 'cross-site', 'X-Parzi-Presence': token } });
+  assert.equal(cross.status, 403);
+  assert.equal(cross.headers.get('set-cookie'), null);
+  const post = await fetch(relay.url.replace('ws:', 'http:') + '/__parzi/presence?pair', { method: 'POST' });
+  assert.equal(post.status, 405);
+});
+
+test('pairing recognizes a configured owner without rotating the cookie', async (t) => {
+  const token = randomBytes(32).toString('base64url');
+  const relay = await setup(t, { ownerSha256: createHash('sha256').update(token).digest('hex') });
+  const response = await fetch(relay.url.replace('ws:', 'http:') + '/__parzi/presence?pair', { headers: { 'X-Parzi-Presence': token } });
+  assert.equal(response.headers.get('set-cookie'), null);
+  assert.ok((await response.text()).includes('Owner browser verified'));
 });
