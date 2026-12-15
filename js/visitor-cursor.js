@@ -50,6 +50,7 @@
         '.server-card', '.github-card', '.galata-preview', '.page-container'];
     const areas = selectors.map(selector => document.querySelector(selector));
     const remotes = new Map();
+    const localLabel = document.querySelector('.visitor-cursor-label');
     const endpoint = 'wss://log.parzi.dev/__parzi/presence';
     let socket, reconnectTimer, sendTimer, localPoint = null, country = '', lastSend = 0;
     let retry = 1000, lastMeeting = 0, activeTouch = null;
@@ -137,10 +138,15 @@
         remotes.delete(id);
     };
     const receive = event => {
+        if (event.currentTarget !== socket) return;
         let data;
         try { data = JSON.parse(event.data); } catch (_) { return; }
         if (!Array.isArray(data) || typeof data[0] !== 'string' || !data[0] || data[0].length > 128) return;
         const id = data[0];
+        if (id === 'self' && data.length === 2 && data[1] === 'parzi') {
+            localLabel.textContent = 'parzi';
+            return;
+        }
         if (data.length === 1) { remove(id); return; }
         if (data.length !== 5 || !Number.isInteger(data[1]) || data[1] < 0 || data[1] >= areas.length ||
             !Number.isFinite(data[2]) || data[2] < 0 || data[2] > 1 ||
@@ -183,6 +189,7 @@
         connection.addEventListener('error', () => connection.close());
         connection.addEventListener('close', () => {
             if (socket !== connection) return;
+            localLabel.textContent = 'you';
             for (const id of remotes.keys()) remove(id);
             reconnect();
         });

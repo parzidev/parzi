@@ -88,8 +88,10 @@ export function createPresenceServer({ idleMs = 12_000, sweepMs = 1_000, heartbe
       return;
     }
     sockets.handleUpgrade(request, socket, head, (connection) => {
-      const peer = { socket: connection, room, id: (origins.get(request.headers.origin) === 'production' && isOwner(tokenFrom(request)) ? 'parzi:' : '') + randomUUID(), pointer: null, updated: 0, alive: true, tokens: 40, refill: Date.now() };
+      const owner = origins.get(request.headers.origin) === 'production' && isOwner(tokenFrom(request));
+      const peer = { socket: connection, room, id: (owner ? 'parzi:' : '') + randomUUID(), pointer: null, updated: 0, alive: true, tokens: 40, refill: Date.now() };
       room.add(peer);
+      if (owner) send(peer, ['self', 'parzi']);
       const now = Date.now();
       for (const other of room) {
         if (other.pointer && now - other.updated < idleMs) send(peer, [other.id, ...other.pointer]);

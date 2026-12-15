@@ -145,6 +145,9 @@ test('owner status requires the trusted token digest and cannot be sent in point
   const relay = await setup(t, { ownerSha256: digest });
   const observer = await relay.connect();
   const owner = await relay.connect('https://parzi.dev', { 'X-Parzi-Presence': token });
+  await waitFor(() => owner.messages.length > 0);
+  assert.deepEqual(owner.messages, [['self', 'parzi']]);
+  assert.deepEqual(observer.messages, []);
   owner.socket.send('[0,0,0,"TR"]');
   await waitFor(() => observer.messages.length === 1);
   assert.match(observer.messages[0][0], /^parzi:[a-f0-9-]{36}$/);
@@ -163,6 +166,7 @@ test('owner status requires the trusted token digest and cannot be sent in point
   local.socket.send('[0,0,0,"TR"]');
   const localObserver = await relay.connect('http://127.0.0.1:8765');
   await waitFor(() => localObserver.messages.length === 1);
+  assert.deepEqual(local.messages, []);
   assert.match(localObserver.messages[0][0], /^[a-f0-9-]{36}$/);
   const secondOwner = await relay.connect('https://parzi.dev', { 'X-Parzi-Presence': token });
   secondOwner.socket.send('[0,0,0,"TR"]');
