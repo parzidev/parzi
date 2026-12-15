@@ -13,6 +13,12 @@
     "oh. it was waiting for enter.",
     "the build finished twelve minutes ago."
   ],
+  "anatomyReplies": [
+    "that little bend? changed my mind.",
+    "i know a shorter way. it misses the water.",
+    "all those coordinates and i still aim for the same letter.",
+    "i thought the ferry was doing that on purpose."
+  ],
   "perchMessages": [
     "passed the yellow house in karaköy. used to say good morning to it.",
     "they took the aerial down. i still slow down over that roof.",
@@ -64,6 +70,8 @@
     "thought i could read it from here. wrong kind of tower."
   ],
   "events": {
+    "anatomyKey": "hold alt a second. am i flying straight?",
+    "anatomyTouch": "hold parzi.dev a second. am i flying straight?",
     "windowReturn": "oh. i left it over there.",
     "windowGap": "there's a bit of desk in between.",
     "perchLost": "i was using that bit.",

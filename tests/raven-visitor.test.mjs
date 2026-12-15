@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../js/wanderer.js', import.meta.url), 'utf8');
 const flightSource = await readFile(new URL('../js/raven-flight.js', import.meta.url), 'utf8');
-const { galataMessages } = JSON.parse(await readFile(new URL('../data/crow-messages.json', import.meta.url), 'utf8'));
+const { galataMessages, anatomyReplies } = JSON.parse(await readFile(new URL('../data/crow-messages.json', import.meta.url), 'utf8'));
 function setup({ blocked = false, mobile = false, reduced = false, loaded = false, remote = false, rendererFailure = false, tower = null, flight = false, initialNow = 100000, perches = {}, random = Math.random } = {}) {
     let now = initialNow;
     let frame;
@@ -35,7 +35,7 @@ function setup({ blocked = false, mobile = false, reduced = false, loaded = fals
     if (rendererFailure) window.RavenRenderer = class { constructor() { throw Error('no GPU'); } static turnToward() { return null; } };
     const storage = new Map();
     if (remote) storage.set('wanderBotState', JSON.stringify({ x: 3000, y: 3000, targetX: 3000, targetY: 3000, updatedAt: now, ownerId: 'other', windowId: 'other', message: '', messageUntil: 0 }));
-    const data = { messages: ['old greeting'], transitionMessages: [], perchMessages: ['ordinary perch'], galataMessages, events: { towerStep: 'took the stairs. last two, anyway.', towerClick: 'yes, galata. found somewhere to sit.', towerAgain: 'you can turn the tower. i’m keeping this spot.' } };
+    const data = { messages: ['old greeting'], transitionMessages: [], perchMessages: ['ordinary perch'], galataMessages, anatomyReplies, events: { towerStep: 'took the stairs. last two, anyway.', towerClick: 'yes, galata. found somewhere to sit.', towerAgain: 'you can turn the tower. i’m keeping this spot.' } };
     class Clock extends Date { static now() { return now; } }
     const context = { document, window, CustomEvent: class { constructor(type, { detail }) { this.type = type; this.detail = detail; } }, Date: Clock, Image: class {}, console,
         Math: Object.assign(Object.create(Math), { random }),
@@ -680,4 +680,31 @@ test('secret crow cue preempts locally, revokes instantly and bypasses generic s
     cue(2, null);
     assert.equal(app.bubble.textContent, 'Other visitor line.');
     assert.ok(![...app.storage.values()].some(value => value.includes(line)));
+});
+
+test('crow comments locally after inspecting the drawing, ignoring taps and rapid repeats', async () => {
+    const app = setup();
+    await app.ready();
+    const lines = [];
+    app.window.addEventListener('parzi:crow-spoke', ({ detail }) => {
+        if (detail.kind === 'anatomy') lines.push(detail.text);
+    });
+    const inspect = ms => {
+        app.window.dispatchEvent({ type: 'parzi:anatomy', detail: { active: true } });
+        app.step(ms);
+        app.window.dispatchEvent({ type: 'parzi:anatomy', detail: { active: false } });
+        app.step();
+    };
+    inspect(100);
+    assert.equal(lines.length, 0);
+    inspect(1500);
+    assert.ok(anatomyReplies.includes(app.bubble.textContent));
+    assert.equal(lines.length, 1);
+    inspect(6000);
+    assert.equal(lines.length, 1);
+    assert.ok(![...app.storage.values()].some(value => value.includes(lines[0])));
+    app.step(46000);
+    inspect(1500);
+    assert.equal(lines.length, 2);
+    assert.notEqual(lines[0], lines[1]);
 });

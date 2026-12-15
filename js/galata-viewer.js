@@ -560,6 +560,46 @@
       render();
     }
 
+    // Generated from the actual model. A depth-only pass keeps rear edges out of the drawing.
+    const anatomyMeshes = [];
+    let anatomyDepth, anatomyLines;
+    function anatomyEnabled() {
+      return edge && !nastenka && window.parent !== window && window.frameElement?.ownerDocument.documentElement.dataset.anatomy === 'on';
+    }
+    function drawAnatomy() {
+      if (!anatomyDepth) {
+        anatomyDepth = new THREE.MeshBasicMaterial({ colorWrite: false });
+        anatomyLines = new THREE.LineBasicMaterial({ color: 0x765747, transparent: true, opacity: .8 });
+        const meshes = [];
+        model.group.traverse(mesh => { if (mesh.isMesh) meshes.push(mesh); });
+        for (const mesh of meshes) {
+          const lines = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 12), anatomyLines);
+          lines.renderOrder = 2;
+          lines.visible = false;
+          mesh.add(lines);
+          anatomyMeshes.push({ mesh, lines });
+        }
+      }
+      const root = window.frameElement.ownerDocument.documentElement;
+      anatomyLines.color.set(getComputedStyle(root).getPropertyValue('--anatomy-ink').trim() || '#765747');
+      const original = anatomyMeshes.map(({ mesh, lines }) => {
+        const material = mesh.material;
+        mesh.material = anatomyDepth;
+        lines.visible = true;
+        return material;
+      });
+      const fog = scene.fog;
+      scene.fog = null;
+      try { renderer.render(scene, camera); }
+      finally {
+        scene.fog = fog;
+        anatomyMeshes.forEach(({ mesh, lines }, index) => {
+          mesh.material = original[index];
+          lines.visible = false;
+        });
+      }
+    }
+
     function render(invalidatePerches = true) {
       if (invalidatePerches) visiblePerches = null;
       if (cutaway && !inspection) azimuth = Math.max(-Math.PI / 4, Math.min(Math.PI / 4, azimuth));
@@ -570,7 +610,8 @@
       if (city) city.update(camera, { width, height, azimuth, elevation, visible: !cutaway && !inspection });
       if (!inspection) {
         towerBird?.update(camera, !cutaway);
-        renderer.render(scene, camera);
+        if (anatomyEnabled()) drawAnatomy();
+        else renderer.render(scene, camera);
         return;
       }
       renderer.render(scene, inspection.roomCamera);
@@ -948,6 +989,32 @@
         render();
       };
     } else setLiveSceneTime();
+    if (edge && !nastenka && window.parent !== window) {
+      const parentWindow = window.parent;
+      const parentRoot = window.frameElement.ownerDocument.documentElement;
+      const refreshAnatomy = () => render(false);
+      const anatomyObserver = new MutationObserver(refreshAnatomy);
+      anatomyObserver.observe(parentRoot, { attributes: true, attributeFilter: ['data-anatomy', 'data-theme'] });
+      const forward = (active, escape = false) => parentWindow.dispatchEvent(new CustomEvent('parzi:anatomy-key', { detail: { active, escape } }));
+      window.addEventListener('keydown', event => {
+        if (event.key === 'Escape') { forward(false, true); return; }
+        if (event.key !== 'Alt' || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat
+            || event.target?.closest?.('input,textarea,select,[contenteditable="true"]')) return;
+        event.preventDefault();
+        forward(true);
+      });
+      window.addEventListener('keyup', event => { if (event.key === 'Alt') { event.preventDefault(); forward(false); } });
+      window.addEventListener('blur', () => { if (!parentWindow.document.hasFocus()) forward(false); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) forward(false); });
+      window.addEventListener('pagehide', event => {
+        forward(false);
+        if (event.persisted) return;
+        anatomyObserver.disconnect();
+        anatomyDepth?.dispose();
+        anatomyLines?.dispose();
+        anatomyMeshes.forEach(({ lines }) => lines.geometry.dispose());
+      });
+    }
     if (!edge) target.set(0, 30, 0);
     resize();
     updateSceneLabels();

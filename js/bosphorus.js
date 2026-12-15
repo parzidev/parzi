@@ -381,6 +381,47 @@
                 const size = i>2?2.8:3.7;
                 path(`M${gx-size*2} ${gy+wing}q${size} -3 ${size*2} 0q${size} -3 ${size*2} ${wing}`,null,i>2?burst*.62:.62,.8);
             }
+            if (document.documentElement.dataset.anatomy === 'on') {
+                const styles = getComputedStyle(document.documentElement);
+                const accent = styles.getPropertyValue('--anatomy-accent').trim() || '#8a5141';
+                const draftingInk = styles.getPropertyValue('--anatomy-ink').trim() || ink;
+                ctx.save();
+                ctx.globalAlpha = 1;
+                ctx.setLineDash([3, 4]);
+                line([[Math.max(mobile ? 8 : textRight + 12, x - 150 * scale), water],
+                    [Math.min(width - 8, x + 150 * scale), water]], .6, .7, draftingInk);
+                ctx.setLineDash([]);
+                const points = [];
+                const start = Math.max(mobile ? 8 : textRight + 12, x - 240 * scale);
+                const end = Math.min(width - 8, x + 240 * scale);
+                for (let px = start; px <= end; px += 2) points.push([px, water + swell(px - x)]);
+                if (points.length) line(points, .9, 1, accent);
+                line([[x-span,water+stern],[x+span,water+bow]], .8, .7, accent);
+                for (const dx of [-span, 0, span]) {
+                    const y = water + swell(dx);
+                    line([[x+dx-3,y],[x+dx+3,y]], 1, .8, accent);
+                    line([[x+dx,y-3],[x+dx,y+3]], 1, .8, accent);
+                }
+                // Exaggerate vertical displacement only. Both component frequencies and phase are live.
+                const magnification = Math.max(1, Math.min(18, 11 / Math.max(.1, amplitude)));
+                const primary = [], secondary = [];
+                for (let px = start; px <= end; px += 2) {
+                    const dx = px - x;
+                    primary.push([px, water + amplitude * .74 * Math.sin(dx/(116*scale) + t*1.18) * magnification]);
+                    secondary.push([px, water + amplitude * .26 * Math.sin(dx/(49*scale) + t*1.92) * magnification]);
+                }
+                if (primary.length) line(primary, .8, .75, accent);
+                ctx.setLineDash([2, 3]);
+                if (secondary.length) line(secondary, .5, .65, draftingInk);
+                ctx.setLineDash([]);
+                ctx.font = '9px monospace';
+                ctx.fillStyle = draftingInk;
+                ctx.globalAlpha = 1;
+                ctx.textAlign = 'right';
+                ctx.fillText('A ' + amplitude.toFixed(2) + 'px  φ ' + (t*1.18 % (Math.PI*2)).toFixed(2)
+                    + 'rad  y×' + magnification.toFixed(1) + '  θ ' + (angle*180/Math.PI).toFixed(2) + '°', width-8, height-3);
+                ctx.restore();
+            }
             const pitchMargin = Math.abs(Math.sin(angle))*137*scale;
             button.style.left=`${x-137*scale}px`;
             button.style.top=`${water+bob-94*scale-pitchMargin}px`;
@@ -437,6 +478,7 @@
             resize();
             resume();
         });
+        window.addEventListener('parzi:anatomy', () => draw());
         const sizing = new ResizeObserver(resize);
         sizing.observe(host);
         const readout = card?.querySelector('.time-weather-container');

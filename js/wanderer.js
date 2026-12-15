@@ -3,6 +3,9 @@
     let messages = [];
     let transitionMessages = [];
     let perchMessages = [];
+    let anatomyReplies = [];
+    let anatomyStarted = null, lastAnatomyReply = -Infinity;
+    let anatomyDiscovered = false, previousAnatomyLine = '';
     const galataMessages = new Map();
     let eventMessages = {};
     const crowMessages = new Set();
@@ -464,6 +467,10 @@
 
         const hour = new Date().getHours();
         const flightLines = [eventMessages.flight];
+        if (!anatomyDiscovered) {
+            const touch = window.matchMedia('(pointer: coarse)').matches;
+            flightLines.push(touch ? eventMessages.anatomyTouch : eventMessages.anatomyKey);
+        }
         if (hour >= 22 || hour < 6) flightLines.push(eventMessages.nightFlight);
         const win = getCurrentWindowShape();
         const portrait = document.getElementById('weather-portrait')?.getBoundingClientRect();
@@ -967,6 +974,7 @@
             }
             const isMessage = value => typeof value === 'string' && value.trim().length > 0;
             messages = data.messages.filter(isMessage);
+            anatomyReplies = Array.isArray(data.anatomyReplies) ? data.anatomyReplies.filter(isMessage) : [];
             transitionMessages = data.transitionMessages.filter(isMessage);
             eventMessages = Object.fromEntries(Object.entries(data.events || {}).filter(([, value]) => isMessage(value)));
             for (const [kind, key] of Object.entries(towerLines)) {
@@ -1294,4 +1302,63 @@
         const choices = pool.length > 1 ? pool.filter(message => message !== state?.message) : pool;
         return choices[Math.floor(Math.random() * choices.length)];
     }
+
+    function anatomyCross(c, x, y) {
+        c.beginPath(); c.moveTo(x - 6, y); c.lineTo(x + 6, y);
+        c.moveTo(x, y - 6); c.lineTo(x, y + 6); c.stroke();
+    }
+    const anatomyTrail = [];
+    function drawAnatomy(event) {
+        const { context: c, label: drawLabel } = event.detail;
+        if (!state || document.body.dataset.inertia) return;
+        const win = getCurrentWindowShape();
+        const rect = bot.getBoundingClientRect();
+        const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+        if (![x,y].every(Number.isFinite)) return;
+        const last = anatomyTrail.at(-1);
+        if (last && Math.hypot(x-last.x,y-last.y) > 300) anatomyTrail.length = 0;
+        if (!last || Math.hypot(x-last.x,y-last.y) > 2) anatomyTrail.push({x,y});
+        if (anatomyTrail.length > 100) anatomyTrail.shift();
+        c.globalAlpha = .5; c.beginPath();
+        anatomyTrail.forEach((point,index) => index ? c.lineTo(point.x,point.y) : c.moveTo(point.x,point.y));
+        c.stroke(); c.globalAlpha = 1;
+        const tx = state.targetX - win.x + crowSize / 2, ty = state.targetY - win.y + crowSize / 2;
+        if ([tx,ty].every(Number.isFinite) && Math.hypot(tx-x,ty-y) > 105) {
+            c.setLineDash([3,5]); c.beginPath(); c.moveTo(x,y); c.lineTo(tx,ty); c.stroke(); c.setLineDash([]);
+            anatomyCross(c,tx,ty);
+            if (tx > 0 && tx < innerWidth && ty > 0 && ty < innerHeight) {
+                const label = 'target ' + Math.round(tx) + ', ' + Math.round(ty);
+                drawLabel(label, Math.max(4,Math.min(tx+10,c.canvas.clientWidth-c.measureText(label).width-4)), Math.max(14,Math.min(ty-10,innerHeight-6)));
+            }
+        }
+        anatomyCross(c,x,y);
+        if (x > 0 && x < innerWidth && y > 0 && y < innerHeight) {
+            const label = (state.motion || 'flight') + '  ' + Math.round(x) + ', ' + Math.round(y);
+            drawLabel(label,Math.max(4,Math.min(x+13,c.canvas.clientWidth-c.measureText(label).width-4)), Math.max(14,y-rect.height/2-10));
+        }
+    }
+    window.addEventListener('parzi:anatomy', event => {
+        anatomyTrail.length = 0;
+        const now = Date.now();
+        if (event.detail?.active) {
+            anatomyStarted = now;
+            return;
+        }
+        const started = anatomyStarted;
+        anatomyStarted = null;
+        // Ignore quick modifier taps and keep the drawing itself quiet.
+        if (started === null || now - started < 900 || document.hidden || !initialized || !state) return;
+        anatomyDiscovered = true;
+        if (now - lastAnatomyReply < 45000 || secretSpeech) return;
+        const item = enqueueSpeech({
+            text: getRandomMessage(anatomyReplies.filter(line => line !== previousAnatomyLine)),
+            kind: 'anatomy', priority: 2,
+            stillRelevant: () => anatomyStarted === null && Date.now() - now < 8000
+        });
+        if (!item) return;
+        lastAnatomyReply = now;
+        previousAnatomyLine = item.text;
+        if (!activeSpeech || activeSpeech.kind === 'ambient') startSpeech(item, now);
+    });
+    window.addEventListener('parzi:anatomy-draw', drawAnatomy);
 })();

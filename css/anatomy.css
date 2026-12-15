@@ -1,0 +1,26 @@
+html { --anatomy-ink: #3a3631; --anatomy-accent: #9b4c36; }
+html[data-theme="dark"] { --anatomy-ink: #e8e0d1; --anatomy-accent: #d69b79; }
+html[data-anatomy="on"] .wander-bot__bubble,
+html[data-anatomy="on"] .lily-petal { visibility: hidden !important; }
+html[data-anatomy="on"] body {
+    background-image: linear-gradient(to right, color-mix(in srgb, var(--anatomy-ink) 7%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--anatomy-ink) 7%, transparent) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+@media (pointer: coarse) { .site-address { -webkit-touch-callout: none; } }
+.anatomy-markings { position: absolute; inset: 0; pointer-events: none; z-index: 9999; }
+.anatomy-markings[hidden], .anatomy-marker[hidden] { display: none; }
+.anatomy-marker { position: absolute; border-top: 1px solid color-mix(in srgb, var(--anatomy-ink) 42%, transparent); }
+.anatomy-marker::before, .anatomy-marker::after { content: ''; position: absolute; top: -4px; width: 1px; height: 7px; background: var(--anatomy-accent); }
+.anatomy-marker::before { left: 0; }
+.anatomy-marker::after { right: 0; }
+.anatomy-caption, .anatomy-dimension { position: absolute; top: -17px; font: 11px/1.4 ui-monospace, monospace; letter-spacing: .03em; color: var(--anatomy-ink); background: var(--page-bg, transparent); }
+.anatomy-caption { left: 0; }
+.anatomy-dimension { left: 50%; transform: translateX(-50%); }
+.anatomy-caption { max-width: calc(100% - 52px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.anatomy-marker--narrow .anatomy-dimension { left: auto; right: 4px; transform: none; }
+.anatomy-marker a, .anatomy-extras a { pointer-events: auto; color: var(--anatomy-accent); text-decoration: underline; text-underline-offset: 3px; }
+.anatomy-extras { position: absolute; display: flex; gap: 16px; font: 11px/1.4 ui-monospace, monospace; white-space: nowrap; }
+@media (max-width: 680px) {
+    .anatomy-caption, .anatomy-dimension, .anatomy-extras { font-size: 10.5px; }
+    .anatomy-marker a, .anatomy-extras a { padding-block: 5px; }
+}

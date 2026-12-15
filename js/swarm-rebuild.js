@@ -603,4 +603,95 @@
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', launch, { once: true });
     } else launch();
+
+    // Created only while the anatomy view is visible.
+    let anatomyCanvas = null, anatomyContext = null, anatomyFrame = 0, anatomyLast = 0;
+    function stopAnatomy() {
+        cancelAnimationFrame(anatomyFrame);
+        anatomyFrame = 0;
+        anatomyCanvas?.remove();
+        anatomyCanvas = anatomyContext = null;
+    }
+    function startAnatomy() {
+        stopAnatomy();
+        anatomyCanvas = document.createElement('canvas');
+        anatomyCanvas.setAttribute('aria-hidden', 'true');
+        anatomyCanvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow-anchor:none;z-index:2147483644';
+        document.body.appendChild(anatomyCanvas);
+        anatomyContext = anatomyCanvas.getContext('2d');
+        if (!anatomyContext) { stopAnatomy(); return; }
+        function tick(now) {
+            if (!anatomyCanvas) return;
+            if (!document.hidden && now - anatomyLast > 50) {
+                const c = prepareAnatomy();
+                const page = getComputedStyle(document.documentElement).getPropertyValue('--page-bg').trim() || '#f3f3f1';
+                const label = (text, x, y) => {
+                    c.save();
+                    c.strokeStyle = page;
+                    c.lineWidth = 4;
+                    c.lineJoin = 'round';
+                    c.strokeText(text, x, y);
+                    c.fillText(text, x, y);
+                    c.restore();
+                };
+                c.save();
+                drawAnatomy(c, label);
+                c.restore();
+                c.save();
+                window.dispatchEvent(new CustomEvent('parzi:anatomy-draw', { detail: { context: c, label } }));
+                c.restore();
+                anatomyLast = now;
+            }
+            anatomyFrame = requestAnimationFrame(tick);
+        }
+        anatomyFrame = requestAnimationFrame(tick);
+    }
+    function prepareAnatomy() {
+        const c = anatomyContext;
+        const ratio = Math.min(devicePixelRatio || 1, 2);
+        const cssWidth = anatomyCanvas.clientWidth, cssHeight = anatomyCanvas.clientHeight;
+        const width = Math.round(cssWidth * ratio), height = Math.round(cssHeight * ratio);
+        if (anatomyCanvas.width !== width || anatomyCanvas.height !== height) {
+            anatomyCanvas.width = width; anatomyCanvas.height = height;
+        }
+        c.setTransform(width / (cssWidth || 1), 0, 0, height / (cssHeight || 1), 0, 0);
+        c.clearRect(0, 0, cssWidth, cssHeight);
+        c.lineWidth = .8;
+        c.font = '10px monospace';
+        const style = getComputedStyle(document.documentElement);
+        c.strokeStyle = c.fillStyle = style.getPropertyValue('--anatomy-accent').trim() || '#9b563f';
+        return c;
+    }
+    function anatomyCross(c, x, y) {
+        c.beginPath(); c.moveTo(x - 6, y); c.lineTo(x + 6, y);
+        c.moveTo(x, y - 6); c.lineTo(x, y + 6); c.stroke();
+    }
+    window.addEventListener('parzi:anatomy', event => event.detail?.active ? startAnatomy() : stopAnatomy());
+    window.addEventListener('pagehide', stopAnatomy);
+
+    function drawAnatomy(c, drawLabel) {
+        if (!current || current.stopped || document.body.dataset.inertia) return;
+        const parking = current.parkingLine();
+        let labelRight = -Infinity;
+        current.agents.forEach((agent,index) => {
+            const x = agent.x - scrollX, y = agent.y - scrollY;
+            if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return;
+            const rect = agent.job?.task?.rect;
+            const detail = agent.job?.task?.kind === 'detail';
+            const tx = (rect ? rect.x + (detail ? rect.width/2 : 0) : parking.x + index*parking.step) - scrollX;
+            const ty = (rect ? rect.y + (detail ? rect.height/2 : 0) : parking.y) - scrollY;
+            c.setLineDash([2,4]); c.beginPath(); c.moveTo(x,y); c.lineTo(tx,ty); c.stroke(); c.setLineDash([]);
+            anatomyCross(c,tx,ty);
+            const label = Math.round(tx) + ', ' + Math.round(ty);
+            const parked = !agent.job;
+            c.font = parked ? '9px monospace' : '10px monospace';
+            const lx = Math.max(4,Math.min(x-4,c.canvas.clientWidth-c.measureText(label).width-4));
+            const ly = Math.max(14,Math.min(y-(parked ? 2 : 12),innerHeight-6));
+            // Narrow parking rows retain every crosshair; omit colliding text.
+            if (!parked || lx > labelRight + 8) {
+                drawLabel(label,lx,ly);
+                labelRight = lx + c.measureText(label).width;
+            }
+        });
+    }
 })();
