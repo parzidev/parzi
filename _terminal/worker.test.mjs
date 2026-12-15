@@ -70,7 +70,9 @@ test('84 frames end automatically at 14 seconds, updates own rows, and stops pol
       const { value, done } = await reader.read();
       if (done) break;
       frames++;
-      text += new TextDecoder().decode(value);
+      const chunk = new TextDecoder().decode(value);
+      if (frames > 1 && chunk) assert.ok(chunk.endsWith('\x1b[1A\r\n'));
+      text += chunk;
     }
     assert.equal(frames, 84);
     assert.ok(Date.now() - start >= 13900);

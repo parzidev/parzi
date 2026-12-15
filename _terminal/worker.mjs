@@ -141,6 +141,8 @@ export default {
               output += `\x1b[${up}A\r${lines[row]}\r\x1b[${up}B`;
             }
           }
+          // Flush line-buffered curl without scrolling past the scene.
+          if (output) output += '\x1b[1A\r\n';
         }
         previous = lines;
         tick++;
