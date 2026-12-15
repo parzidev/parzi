@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f3ead6">
 <title>Game Test · İndirmeler ve Yama Notları</title>
-<meta name="description" content="Game Test Windows ve macOS indirmeleri, 14 Aralık 2026 yama notları, 123 eşya, karakterler, silahlar, bosslar ve taretler.">
+<meta name="description" content="Game Test Windows ve macOS indirmeleri, 15 Aralık 2026 geliştirme notları, 123 eşya, karakterler, silahlar, bosslar ve taretler.">
 <link rel="canonical" href="https://parzi.dev/roguelike/">
 <link rel="stylesheet" href="style.css?v=dec14downloads">
-<script defer src="catalog.js?v=20261214f"></script>
-<script defer src="systems.js?v=20261214f"></script>
+<script defer src="catalog.js?v=20261215a"></script>
+<script defer src="systems.js?v=20261215a"></script>
 <script defer src="app.js?v=20261214d"></script>
 <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=roguelike"></script>
 </head>
@@ -18,7 +18,7 @@
 <main id="baslangic">
 <section class="intro">
   <div class="intro-copy">
-    <div class="eyebrow">OYUN GÜNCELLEMESİ <span>·</span> 14 ARALIK 2026</div>
+    <div class="eyebrow">GELİŞTİRME NOTLARI <span>·</span> 15 ARALIK 2026</div>
     <h1>Yama<br><em>Notları</em><span class="period">.</span></h1>
     <a class="intro-link" href="#guncel">Güncel notları incele</a>
   </div>
@@ -26,15 +26,22 @@
   <nav id="indir" aria-label="Oyunu indir">
     <a href="https://drive.google.com/file/d/112LBKdqQjudtu2itgQAmh-UAhAx7jMYh/view?usp=drive_link" target="_blank" rel="noopener noreferrer">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-      <span>Windows indir<small>64 bit · 229 MB</small></span>
+      <span>Windows indir<small>64 bit · 229 MB · 14 Aralık</small></span>
     </a>
     <a href="https://drive.google.com/file/d/1jIENXwSZmaPgfULgS869j7b95ZjHBEj0/view?usp=drive_link" target="_blank" rel="noopener noreferrer">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-      <span>macOS indir<small>Intel ve Apple Silicon · 249 MB</small></span>
+      <span>macOS indir<small>Intel ve Apple Silicon · 249 MB · 14 Aralık</small></span>
     </a>
   </nav>
 </section>
 <section id="guncel" class="section">
+  <div class="section-head"><div><div class="eyebrow">15 ARALIK 2026 · GELİŞTİRME SÜRÜMÜ</div><h2>İlk rün seçimi, Barışçı ve taret kararları<span class="dot">.</span></h2><p>İlk dükkânda bir rün açabilirsin. Barışçı ile süre dolana kadar altı normal düşmanı canlı tutarsan miniboss çekilir. İngiliz Anahtarı’nı birleştirmeden önce sıradaki dalgayı ve yeni taretin nasıl saldıracağını görebilirsin.</p><a class="intro-link" href="#ilk-run">15 Aralık yama notları →</a></div></div>
+  <div class="game-screens">
+    <a href="media/barisci.png"><img src="media/barisci.png" width="1080" height="640" loading="lazy" alt="Barışçı ile üçüncü dalgada altı normal düşmanı canlı tutma hedefi"></a>
+    <a href="media/lazer-karari.png"><img src="media/lazer-karari.png" width="1080" height="640" loading="lazy" alt="Dükkânda patlama ve deliş örnekleriyle iki lazeri birleştirme önizlemesi"></a>
+  </div>
+</section>
+<section id="dusmanlar-ve-dukkan" class="section">
   <div class="section-head"><div><div class="eyebrow">14 ARALIK 2026</div><h2>Düşman saldırıları, taret dengesi ve ilk dükkân<span class="dot">.</span></h2><p>Hızlı düşmanlar hamle yönünü, menzilliler iki merminin yolunu gösteriyor. Patlayıcı taret artık kalabalık grupları hedefliyor. Dükkânda satın almadan önce elinde ne kadar para kalacağını görebilirsin.</p><a class="intro-link" href="#savas-dengesi">Saldırı süreleri ve taret karşılaştırması →</a></div></div>
   <div class="game-screens">
     <a href="media/bahce-surusu.png"><img src="media/bahce-surusu.png" width="1080" height="640" alt="Bahçede beşinci dalga ve devreden paralar"></a>
@@ -107,6 +114,36 @@
 <section id="gecmis" class="history">
   <div class="eyebrow">GÜNCELLEME GEÇMİŞİ</div>
   <h2>Yama notları<span class="dot">.</span></h2>
+  <article class="history-row" id="ilk-run"><time datetime="2026-12-15">15 ARALIK 2026</time><div><h3>İlk rün seçimi, Barışçı ve taret kararları</h3>
+    <h4>İlk iki dükkânda rün seçimi</h4>
+    <ul>
+      <li>İlk minibossla karşılaşmadan önce Adım, Bahçe, Tohum, Yankı, Can ve Hasat arasından bir başlangıç rünü açabilirsin. Bir rün puanı harcarsın. Örneğin ilk dükkânda Bahçe’yi seçersen ikinci dalgada bir saniye hareketsiz kaldığında çevrende saldıran bir bahçe oluşur.</li>
+      <li>İlk seçimin için gereken bir mühür ilk miniboss ödülünden düşer. Önceden rün açarsan 3, beklersen 4 mühür alırsın. Bu hak koşu başına bir kez kullanılabilir. Diğer düğümlerin seviye, bağlantı ve karşılaşma koşulları değişmedi.</li>
+    </ul>
+    <h4>Barışçı ile minibossu öldürmeden geçmek</h4>
+    <ul>
+      <li>3, 6, 12 ve 18. dalgalarda süre dolduğunda en az 6 normal düşman hayattaysa tek başına gelen miniboss çekilir. Ekrandaki sayaç o anda kaç düşmanın koşulu karşıladığını gösterir. Elitler sayılmaz. Altıdan az düşman kalırsa minibossu yenmen gerekir.</li>
+      <li>Çekilen miniboss rün ilerlemesi ve mühür verir. Öldürme sayını artırmaz ve ganimet bırakmaz. İlk rününü önceden aldıysan aynı bir mühür kesintisi uygulanır. Ana bosslar, çift boss ve çalışma modu bu kurala dahil değil.</li>
+    </ul>
+    <h4>İngiliz Anahtarı ve savaş raporu</h4>
+    <ul>
+      <li>Silah seçiminde İngiliz Anahtarı’nın vuruş menziliyle kurduğu tohum taretinin menzilini ayrı görebilirsin. Birleştir düğmesine geldiğinde hangi iki taretin yerine ne kurulacağı ve sıradaki dalganın türü görünür.</li>
+      <li>Örneğin iki III. kademe anahtarı birleştirince iki lazer yerine bir IV. kademe patlayıcı taret kurarsın. Lazerler aynı doğrultudaki düşmanları deler. Patlayıcı taret en kalabalık gruba bomba atar. Birleştirme ve hasar değerleri değişmedi.</li>
+      <li>Savaş raporunda her kaynağın toplam hasarını, bosslara ve diğer düşmanlara verdiği hasarla yan yana görebilirsin. Minibosslar Boss sütununda yer alır. Hedefin kalan canını aşan hasar sayılmaz. Bu ayrım son dalga, önceki dalga ve koşu toplamı için geçerli.</li>
+      <li>İki III. kademe anahtarla kaybedersen özet, lazerleri korumakla birleştirmek arasındaki farkı açıklar. Son dalgada boss hasarı kaydedildiyse tüm kaynakların o dalgada bosslara verdiği toplam hasarı da gösterir.</li>
+    </ul>
+    <h4>Eşya kartları</h4>
+    <ul>
+      <li>Patlak Mısır’da patlamayı başlatabilen bir kaynak, Kurtlu Çekirdek’te ise deliş sağlayan bir silah veya eşleşme gösteriliyor. Örneğin IV. kademe İngiliz Anahtarı, Patlak Mısır’ı tetikleyebilir. Diken’in kalan delişleri Kurtlu Çekirdek ile 0,18 saniye arayla aynı hedefe vurabilir. Kartlarda mevcut bir kaynak bulunamazsa bir eşleşme örneği görürsün. Teklif sıklıkları değişmedi.</li>
+      <li>Kumbara’nın son faiz ödemesi 19. dalganın başında yapılır. Eldiven’in %10 saldırı hızı taretlere uygulanmaz. Kanlı El’in saniyede verdiği 1 hasar hazır kalkanı tüketebilir.</li>
+      <li>Balkabağı ek deliş vermez. Eşyadan gelen ek delişlerde korunan hasarı her kopyada 15 yüzde puanı artırır. İlk kopya oranı %50’den %65’e çıkarır. Üst sınır %100. Eşya özetinde geçerli oranı görebilirsin.</li>
+    </ul>
+    <h4>Rün seçimi ve savaş raporu</h4>
+  <div class="game-screens">
+    <a href="media/erken-run.png"><img src="media/erken-run.png" width="1080" height="640" loading="lazy" alt="İlk dükkânda bir puan karşılığında Bahçe rününü açma"></a>
+    <a href="media/boss-hasari.png"><img src="media/boss-hasari.png" width="1080" height="640" loading="lazy" alt="10. dalgada lazer ve patlayıcı taretlerin boss ve diğer düşmanlara verdiği hasar"></a>
+  </div>
+  </div></article>
   <article class="history-row" id="savas-dengesi"><time datetime="2026-12-14">14 ARALIK 2026</time><div><h3>Düşman saldırıları, taret dengesi ve ilk dükkân</h3>
     <h4>Düşmanların hareketleri</h4>
     <ul>
