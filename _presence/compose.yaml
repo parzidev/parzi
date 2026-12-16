@@ -5,6 +5,7 @@ services:
     restart: unless-stopped
     init: true
     environment:
+      LOG_OWNER_KEY: ${LOG_OWNER_KEY:-}
       PRESENCE_OWNER_SHA256: ${PRESENCE_OWNER_SHA256:-}
     expose:
       - "8080"

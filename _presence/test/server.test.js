@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import test from 'node:test';
+import http from 'node:http';
 import { WebSocket } from 'ws';
 import { createPresenceServer } from '../server.js';
 
@@ -216,4 +217,147 @@ test('pairing recognizes a configured owner without rotating the cookie', async 
   const response = await fetch(relay.url.replace('ws:', 'http:') + '/__parzi/presence?pair', { headers: { 'X-Parzi-Presence': token } });
   assert.equal(response.headers.get('set-cookie'), null);
   assert.ok((await response.text()).includes('Owner browser verified'));
+});
+
+async function whitelistSetup(t, handler, options = {}) {
+  const logger = http.createServer(handler);
+  logger.listen(0, '127.0.0.1');
+  await once(logger, 'listening');
+  t.after(() => new Promise(resolve => { logger.close(resolve); logger.closeAllConnections(); }));
+  const token = randomBytes(32).toString('base64url');
+  const key = 'a'.repeat(64);
+  const relay = await setup(t, { ownerSha256: createHash('sha256').update(token).digest('hex'),
+    ownerKey: key, loggerUrl: `http://127.0.0.1:${logger.address().port}/api/owner-whitelist`, ...options });
+  return { ...relay, key, token, async call(action, origin = 'https://log.parzi.dev', headers = {}, path = '') {
+    return fetch(relay.url.replace('ws:', 'http:') + '/__parzi/presence/whitelist' + path, {
+      method: 'POST', headers: { Origin: origin, 'Content-Type': 'text/plain',
+        'X-Parzi-Presence': token, 'X-Forwarded-For': '203.0.113.9, 172.18.0.2', ...headers }, body: action,
+    });
+  } };
+}
+
+test('whitelist authenticates, forwards only the internal key and address chain, and manages marker', async t => {
+  const actions = [];
+  const relay = await whitelistSetup(t, async (req, res) => {
+    assert.equal(req.url, '/api/owner-whitelist');
+    assert.equal(req.headers['x-parzi-owner-key'], 'a'.repeat(64));
+    assert.equal(req.headers['x-forwarded-for'], '203.0.113.9, 172.18.0.2');
+    for (const header of ['cookie', 'x-parzi-presence', 'origin']) assert.equal(req.headers[header], undefined);
+    let body = ''; for await (const chunk of req) body += chunk;
+    const { action } = JSON.parse(body); actions.push(action);
+    res.end(JSON.stringify({ enabled: action !== 'disable', excluded: action !== 'disable', ip: '203.0.113.9', secret: 'omit' }));
+  });
+  const enabled = await relay.call('enable', undefined, { Cookie: 'parzi_log_sync=1; parzi_presence=secret' });
+  assert.equal(enabled.status, 200);
+  assert.equal(enabled.headers.get('cache-control'), 'no-store');
+  assert.equal(enabled.headers.get('vary'), 'Origin');
+  assert.equal(enabled.headers.get('access-control-allow-origin'), 'https://log.parzi.dev');
+  assert.equal(enabled.headers.get('access-control-allow-credentials'), 'true');
+  assert.deepEqual(enabled.headers.getSetCookie(), [
+    'parzi_log_sync=1; Domain=parzi.dev; Path=/; Max-Age=31536000; Secure; SameSite=Strict',
+    'parzi_presence=' + relay.token + '; Path=/__parzi/presence; Max-Age=31536000; Secure; HttpOnly; SameSite=Strict',
+  ]);
+  assert.deepEqual(await enabled.json(), { enabled: true, excluded: true, ip: '203.0.113.9' });
+  for (const origin of ['https://parzi.dev', 'https://a.b.parzi.dev']) {
+    const sync = await relay.call('sync', origin);
+    assert.equal(sync.status, 200);
+    assert.deepEqual(sync.headers.getSetCookie(), enabled.headers.getSetCookie());
+    assert.equal(sync.headers.get('access-control-allow-origin'), origin);
+    assert.deepEqual(await sync.json(), { enabled: true, excluded: true });
+  }
+  const status = await relay.call('status');
+  assert.equal(status.status, 200);
+  const disabled = await relay.call('disable');
+  assert.match(disabled.headers.get('set-cookie'), /Max-Age=0/);
+  assert.deepEqual(await disabled.json(), { enabled: false, excluded: false, ip: '203.0.113.9' });
+  assert.deepEqual(actions, ['enable', 'sync', 'sync', 'status', 'disable']);
+});
+
+test('whitelist rejects invalid origins, actions, authentication, body and paths without upstream calls', async t => {
+  let calls = 0;
+  const relay = await whitelistSetup(t, (req, res) => { calls++; res.end('{}'); });
+  for (const origin of ['', 'null', 'https://evilparzi.dev', 'https://parzi.dev.evil.test', 'https://parzi.dev:443',
+    'http://parzi.dev', 'https://parzi.dev/', 'https://user@parzi.dev', 'https://.parzi.dev']) {
+    assert.equal((await relay.call('sync', origin)).status, 403);
+  }
+  for (const action of ['status', 'enable', 'disable']) assert.equal((await relay.call(action, 'https://www.parzi.dev')).status, 403);
+  assert.equal((await relay.call('status', undefined, { 'X-Parzi-Presence': '', Cookie: 'parzi_log_sync=1' })).status, 403);
+  assert.equal((await relay.call('status', undefined, { 'Content-Type': 'application/json' })).status, 415);
+  assert.equal((await relay.call('status', undefined, { 'X-Forwarded-For': '' })).status, 400);
+  assert.equal((await relay.call('enable\n')).status, 400);
+  assert.equal((await relay.call('x'.repeat(17))).status, 413);
+  assert.equal((await relay.call('status', undefined, {}, '?x')).status, 404);
+  assert.equal(calls, 0);
+});
+
+test('whitelist fails safely on malformed responses, unavailable configuration, and timeout', async t => {
+  for (const mode of ['bad-json', 'bad-shape', 'reject', 'timeout', 'oversized', 'network']) {
+    const relay = await whitelistSetup(t, (req, res) => {
+      if (mode === 'timeout') return;
+      if (mode === 'network') return req.socket.destroy();
+      if (mode === 'reject') res.statusCode = 403;
+      res.end(mode === 'bad-json' ? '{' : mode === 'oversized' ? 'x'.repeat(4097) : '{}');
+    }, { loggerTimeoutMs: 30 });
+    const response = await relay.call('enable');
+    assert.equal(response.status, 502, mode);
+    assert.equal(response.headers.get('set-cookie'), null);
+    assert.deepEqual(await response.json(), {});
+  }
+  const relay = await whitelistSetup(t, () => assert.fail('Must not call logger'), { ownerKey: '' });
+  assert.equal((await relay.call('enable')).status, 503);
+});
+
+
+test('production owner reconnect syncs each address without blocking cursors or forwarding credentials', async t => {
+  const calls = [];
+  const relay = await whitelistSetup(t, async (req, res) => {
+    let body = ''; for await (const chunk of req) body += chunk;
+    calls.push({ action: JSON.parse(body).action, forwarded: req.headers['x-forwarded-for'] });
+    assert.equal(req.headers['x-parzi-owner-key'], 'a'.repeat(64));
+    assert.equal(req.headers['x-parzi-presence'], undefined);
+    assert.equal(req.headers.cookie, undefined);
+    // Leave the request pending so cursor delivery proves sync does not block it.
+  }, { loggerTimeoutMs: 100 });
+  const observer = await relay.connect();
+  for (const ip of ['203.0.113.8', '2001:db8::1']) {
+    const owner = await relay.connect('https://parzi.dev', { 'X-Parzi-Presence': relay.token,
+      'X-Forwarded-For': ip + ', 172.18.0.2', Cookie: 'parzi_presence=secret' });
+    const pointers = observer.messages.filter(message => message.length === 5).length;
+    owner.socket.send('[0,0,0,"TR"]');
+    await waitFor(() => observer.messages.filter(message => message.length === 5).length > pointers);
+    await waitFor(() => calls.length === (ip.includes(':') ? 2 : 1));
+    owner.socket.close();
+  }
+  await pause(130);
+  assert.deepEqual(calls, [
+    { action: 'sync', forwarded: '203.0.113.8, 172.18.0.2' },
+    { action: 'sync', forwarded: '2001:db8::1, 172.18.0.2' },
+  ]);
+});
+
+test('guest, development owner, missing/invalid addresses or key never trigger websocket sync', async t => {
+  let calls = 0;
+  const relay = await whitelistSetup(t, () => { calls++; });
+  await relay.connect('https://parzi.dev', { 'X-Forwarded-For': '203.0.113.9' });
+  await relay.connect('http://localhost:8765', { 'X-Parzi-Presence': relay.token, 'X-Forwarded-For': '203.0.113.9' });
+  for (const forwarded of ['', 'garbage', '203.0.113.9,', '203.0.113.9:443']) {
+    await relay.connect('https://parzi.dev', { 'X-Parzi-Presence': relay.token, 'X-Forwarded-For': forwarded });
+  }
+  await relay.connect('https://parzi.dev', { 'X-Parzi-Presence': relay.token });
+  const noKey = await whitelistSetup(t, () => { calls++; }, { ownerKey: '' });
+  await noKey.connect('https://www.parzi.dev', { 'X-Parzi-Presence': noKey.token, 'X-Forwarded-For': '203.0.113.9' });
+  await pause();
+  assert.equal(calls, 0);
+});
+
+
+test('disabled sync never renews cookies or changes backend action', async t => {
+  const relay = await whitelistSetup(t, async (req, res) => {
+    let body = ''; for await (const chunk of req) body += chunk;
+    assert.deepEqual(JSON.parse(body), { action: 'sync' });
+    res.end(JSON.stringify({ enabled: false, excluded: false, ip: '203.0.113.9' }));
+  });
+  const response = await relay.call('sync');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('set-cookie'), null);
 });

@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { isIP } from 'node:net';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -19,7 +20,7 @@ function validPointer(value) {
     && (value[3] === '' || countries.has(value[3]));
 }
 
-export function createPresenceServer({ idleMs = 12_000, sweepMs = 1_000, heartbeatMs = 15_000, maxRoomSize = 128, ownerSha256 = process.env.PRESENCE_OWNER_SHA256 } = {}) {
+export function createPresenceServer({ idleMs = 12_000, sweepMs = 1_000, heartbeatMs = 15_000, maxRoomSize = 128, ownerSha256 = process.env.PRESENCE_OWNER_SHA256, ownerKey = process.env.LOG_OWNER_KEY, loggerUrl = 'http://log-parzi:5000/api/owner-whitelist', loggerTimeoutMs = 3000 } = {}) {
   const fingerprint = token => createHash('sha256').update(token).digest('hex');
   const tokenFrom = request => {
     const value = request.headers['x-parzi-presence'];
@@ -31,8 +32,83 @@ export function createPresenceServer({ idleMs = 12_000, sweepMs = 1_000, heartbe
     ? Buffer.from(ownerSha256, 'hex') : null;
   const isOwner = token => !!token && !!trustedDigest
     && timingSafeEqual(Buffer.from(fingerprint(token), 'hex'), trustedDigest);
+  const configuredKey = typeof ownerKey === 'string' && /^[a-f0-9]{64}$/i.test(ownerKey);
+  const validForwarded = value => typeof value === 'string' && value.length <= 2048
+    && value.split(',').every(address => isIP(address.trim()));
+  const postWhitelist = (action, forwarded) => new Promise((resolve, reject) => {
+    const payload = JSON.stringify({ action });
+    const upstream = http.request(loggerUrl, { method: 'POST', headers: {
+      'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload),
+      'X-Parzi-Owner-Key': ownerKey, 'X-Forwarded-For': forwarded,
+    } }, incoming => {
+      let body = '';
+      incoming.on('error', reject);
+      incoming.on('data', chunk => {
+        body += chunk.toString('utf8');
+        if (Buffer.byteLength(body) > 4096) { reject(new Error('Response too large')); incoming.destroy(); upstream.destroy(); }
+      });
+      incoming.on('end', () => {
+        try {
+          if (incoming.statusCode !== 200) throw new Error('Upstream rejected');
+          const value = JSON.parse(body);
+          if (typeof value.enabled !== 'boolean' || typeof value.excluded !== 'boolean'
+            || typeof value.ip !== 'string' || value.ip.length > 64) throw new Error('Invalid response');
+          resolve({ enabled: value.enabled, excluded: value.excluded, ip: value.ip });
+        } catch (error) { reject(error); }
+      });
+    });
+    const timer = setTimeout(() => { reject(new Error('Timeout')); upstream.destroy(); }, loggerTimeoutMs);
+    upstream.on('error', reject);
+    upstream.on('close', () => clearTimeout(timer));
+    upstream.end(payload);
+  });
+
   const rooms = new Map([['production', new Set()], ['development', new Set()]]);
+  const whitelist = async (request, response) => {
+    const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin' };
+    const origin = request.headers.origin;
+    const logOrigin = origin === 'https://log.parzi.dev';
+    const syncOrigin = typeof origin === 'string'
+      && /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*parzi\.dev$/.test(origin);
+    const finish = (status, value = {}) => {
+      response.writeHead(status, headers);
+      response.end(JSON.stringify(value));
+    };
+    if (request.method !== 'POST') return finish(405);
+    if (!syncOrigin) return finish(403);
+    if (!/^text\/plain(?:\s*;\s*charset=utf-8)?$/i.test(request.headers['content-type'] || '')) return finish(415);
+    const token = tokenFrom(request);
+    if (!isOwner(token)) return finish(403);
+    let action = '';
+    try {
+      for await (const chunk of request) {
+        action += chunk.toString('utf8');
+        if (Buffer.byteLength(action) > 16) { finish(413); return; }
+      }
+    } catch { if (!response.destroyed) finish(400); return; }
+    if (!['status', 'sync', 'enable', 'disable'].includes(action)) return finish(400);
+    if (!logOrigin && action !== 'sync') return finish(403);
+    headers['Access-Control-Allow-Origin'] = origin;
+    headers['Access-Control-Allow-Credentials'] = 'true';
+    if (!configuredKey) return finish(503);
+    const forwarded = request.headers['x-forwarded-for'];
+    if (!validForwarded(forwarded)) return finish(400);
+    try {
+      const result = await postWhitelist(action, forwarded);
+      if ((action === 'enable' || action === 'sync') && result.enabled) headers['Set-Cookie'] = [
+        'parzi_log_sync=1; Domain=parzi.dev; Path=/; Max-Age=31536000; Secure; SameSite=Strict',
+        'parzi_presence=' + token + '; Path=/__parzi/presence; Max-Age=31536000; Secure; HttpOnly; SameSite=Strict',
+      ];
+      if (action === 'disable') headers['Set-Cookie'] = 'parzi_log_sync=; Domain=parzi.dev; Path=/; Max-Age=0; Secure; SameSite=Strict';
+      if (!logOrigin) delete result.ip;
+      finish(200, result);
+    } catch { finish(502); }
+  };
   const server = http.createServer((request, response) => {
+    if (request.url === '/__parzi/presence/whitelist') {
+      void whitelist(request, response);
+      return;
+    }
     if (request.url === '/__parzi/presence?pair') {
       const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
         'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
@@ -91,7 +167,11 @@ export function createPresenceServer({ idleMs = 12_000, sweepMs = 1_000, heartbe
       const owner = origins.get(request.headers.origin) === 'production' && isOwner(tokenFrom(request));
       const peer = { socket: connection, room, id: (owner ? 'parzi:' : '') + randomUUID(), pointer: null, updated: 0, alive: true, tokens: 40, refill: Date.now() };
       room.add(peer);
-      if (owner) send(peer, ['self', 'parzi']);
+      if (owner) {
+        send(peer, ['self', 'parzi']);
+        const forwarded = request.headers['x-forwarded-for'];
+        if (configuredKey && validForwarded(forwarded)) void postWhitelist('sync', forwarded).catch(() => {});
+      }
       const now = Date.now();
       for (const other of room) {
         if (other.pointer && now - other.updated < idleMs) send(peer, [other.id, ...other.pointer]);

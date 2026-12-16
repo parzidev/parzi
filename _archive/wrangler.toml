@@ -1,0 +1,17 @@
+name = "parzi-public-archive"
+main = "worker.mjs"
+compatibility_date = "2026-10-08"
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "parzi.dev/HEAD", zone_name = "parzi.dev" },
+  { pattern = "parzi.dev/info/refs*", zone_name = "parzi.dev" },
+  { pattern = "parzi.dev/objects/*", zone_name = "parzi.dev" }
+]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none"
+not_found_handling = "none"
