@@ -136,8 +136,8 @@
         const set = (selector,value) => { if (current === session) text(session.view,selector,value); };
         const track = async () => {
             try {
-                const data = await read('https://spoti.parzi.dev/api/public/currently-playing?username=31stgqfrikmgl3jhingnah3qoz2y', true);
-                set('[data-xp-track]',data.is_playing ? data.track_name : 'Nothing playing'); set('[data-xp-artist]',data.is_playing ? data.artists : '');
+                const data = await read('https://spoti.parzi.dev/api/public/currently-playing?username=31stgqfrikmgl3jhingnah3qoz2y&view=portfolio', true);
+                set('[data-xp-track]',data.is_playing ? data.track_name : data.available === false ? 'Spotify unavailable' : 'Nothing playing'); set('[data-xp-artist]',data.is_playing ? data.artists : '');
             } catch (_) {
                 set('[data-xp-track]','Spotify unavailable');
                 set('[data-xp-artist]','');

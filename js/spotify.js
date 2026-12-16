@@ -49,14 +49,11 @@ const spotifyModule = (function () {
     async function fetchCurrentlyPlaying() {
         try {
             // Artık CORS sorunu çözüldüğü için doğrudan API'ye istek yapabiliriz
-            const response = await fetch('https://spoti.parzi.dev/api/public/currently-playing?username=31stgqfrikmgl3jhingnah3qoz2y');
+            const response = await fetch('https://spoti.parzi.dev/api/public/currently-playing?username=31stgqfrikmgl3jhingnah3qoz2y&view=portfolio');
 
             if (!response.ok) {
-                // 404 hatası Spotify kapalı demektir - sessizce işle
-                if (response.status === 404) {
-                    console.log('⚪ Şu anda bir şey dinlemiyorsunuz');
-                } else {
-                    console.warn(`⚠️ Spotify API hatası: ${response.status}`);
+                if (response.status !== 403 && response.status !== 404) {
+                    console.warn(`Spotify API hatası: ${response.status}`);
                 }
 
                 // API hatası durumunda, "kapalı" durumu gibi göster
@@ -66,12 +63,6 @@ const spotifyModule = (function () {
             }
 
             const data = await response.json();
-
-            if (data.is_playing) {
-                console.log(`🟢 Çalıyor: ${data.track_name} - ${data.artists}`);
-            } else {
-                console.log('⚪ Spotify açık ama şu anda bir şey çalmıyor');
-            }
 
             // Global değişkenleri güncelle
             spotifyData = {
@@ -91,9 +82,6 @@ const spotifyModule = (function () {
             updateSpotifyCard(data);
 
         } catch (error) {
-            // Network hataları için
-            console.log('⚪ Spotify durumu kontrol edilemiyor');
-
             // API hatası durumunda, "kapalı" durumu gibi göster
             const data = { is_playing: false };
             updateSpotifyCard(data);
