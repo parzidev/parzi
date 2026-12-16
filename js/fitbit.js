@@ -21,21 +21,24 @@ const fitbitModule = (function() {
 
         try {
             statusEl.textContent = 'Loading';
-            const resp = await fetch('https://fitbit.parzi.dev/api/adim', { cache: 'no-store' });
-            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const resp = await fetch('https://fitbit.parzi.dev/api/adim?view=portfolio', { cache: 'no-store' });
+            if (!resp.ok) throw new Error('Steps unavailable');
             const json = await resp.json();
 
-            const item = (json && json['activities-steps'] && json['activities-steps'][0]) || null;
-            const steps = parseInt(item?.value || '0', 10) || 0;
-            const date = item?.dateTime || null;
+            const item = json?.['activities-steps']?.[0];
+            const steps = Number.parseInt(item?.value, 10);
+            if (!Number.isFinite(steps)) {
+                statusEl.textContent = 'Unavailable';
+                return;
+            }
+            const date = item.dateTime || null;
 
             const percent = Math.min(100, Math.round((steps / fitbitData.goal) * 100));
             fitbitData = { ...fitbitData, steps, date, percent };
 
             updateCard();
             statusEl.textContent = 'Updated';
-        } catch (err) {
-            console.error('Fitbit API hatası:', err);
+        } catch {
             statusEl.textContent = 'Unavailable';
         }
     }

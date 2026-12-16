@@ -63,8 +63,7 @@ const weatherModule = (function () {
 
             if (!previewing) updateWeatherUI(data);
             liveWeather = data;
-        } catch (error) {
-            console.error('Hava durumu hatası:', error);
+        } catch {
             liveWeather = null;
             if (!previewing) setDefaultWeather();
         }

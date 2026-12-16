@@ -158,7 +158,7 @@
         session.network = window.setInterval(()=>{ if (!document.hidden) { track();stats(); } },30000);
         try { const data = await read('/data/github-activity.json'); set('[data-xp-contributions]',data.contributions.total);set('[data-xp-stars]',data.stats.stars); } catch (_) {}
         try { const data = await read('https://api.open-meteo.com/v1/forecast?latitude=41.18&longitude=28.73&current=temperature_2m,wind_speed_10m&wind_speed_unit=ms&timezone=Europe%2FIstanbul');set('[data-xp-weather]',Math.round(data.current.temperature_2m)+'°C · '+Math.round(data.current.wind_speed_10m)+' m/s'); } catch (_) { set('[data-xp-weather]','Weather unavailable'); }
-        try { const data = await read('https://fitbit.parzi.dev/api/adim'); const steps = data['activities-steps']?.[0]; if (steps) set('[data-xp-slot="steps"]',Number(steps.value).toLocaleString('en-GB')+' steps · '+steps.dateTime); } catch (_) {}
+        try { const data = await read('https://fitbit.parzi.dev/api/adim?view=portfolio'); const steps = data['activities-steps']?.[0]; if (steps) set('[data-xp-slot="steps"]',Number(steps.value).toLocaleString('en-GB')+' steps · '+steps.dateTime); } catch (_) {}
     }
     window.addEventListener('pagehide', event => { if (standalone && event.persisted) return; clearInterval(current?.network); exit(); });
     window.parziRetro = { enter, exit };

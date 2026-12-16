@@ -50,7 +50,7 @@
         if (updating) return;
         updating = true;
         try {
-            const { data } = await read('/sleep/suan');
+            const { data } = await read('/sleep/suan?view=portfolio');
             if (typeof data?.is_sleeping !== 'boolean') throw new Error('Missing sleep status');
             details.replaceChildren();
             status.classList.remove('loading-value', 'loading-value--long');
@@ -62,7 +62,7 @@
             }
             let last = data.last_sleep;
             if (!last) {
-                const result = await read('/v2/uyku-kocu?days=8').catch(() => null);
+                const result = await read('/v2/uyku-kocu?days=8&view=portfolio').catch(() => null);
                 const hasHistory = Array.isArray(result?.sessions);
                 const history = hasHistory ? result.sessions.filter(s => {
                     const end = instant(s?.end_time);
