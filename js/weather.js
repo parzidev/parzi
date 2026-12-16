@@ -51,26 +51,15 @@ const weatherModule = (function () {
     // Hava durumu verilerini getir
     async function getWeatherData() {
         try {
-            console.log(`Hava durumu verisi alınıyor: ${city}`);
-
             // API URL'ini oluştur ve URL kodlamasını kullan
             const encodedCity = encodeURIComponent(city);
             const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodedCity}&appid=${apiKey}&lang=en&units=metric`;
-
-            console.log(`API URL: ${url}`);
-
             const response = await fetch(url);
-
-            console.log(`API yanıt durumu: ${response.status}`);
-
             if (!response.ok) {
-                const errorData = await response.json();
-                console.error('API Hata detayları:', errorData);
                 throw new Error(`Hava durumu verileri alınamadı: ${response.status} ${response.statusText}`);
             }
 
             const data = await response.json();
-            console.log('API yanıtı:', data);
 
             if (!previewing) updateWeatherUI(data);
             liveWeather = data;
@@ -166,7 +155,6 @@ const weatherModule = (function () {
 
     // Hava durumu arayüzünü güncelle
     function updateWeatherUI(data, previewSky) {
-        const weatherMain = data.weather[0].main;
         const weatherDesc = data.weather[0].description;
         const temp = Math.round(data.main.temp);
         const windSpeed = Math.round(data.wind.speed);
@@ -176,12 +164,9 @@ const weatherModule = (function () {
         const period = timeCardElement.dataset.weatherPeriod === 'night' ? 'aksam' : 'sabah';
         document.getElementById('weather-portrait').setAttribute('href',
             `images/hava/${portraitCondition(data)}-${period}.webp`);
-
-        console.log(`Hava durumu: ${weatherMain}, Açıklama: ${weatherDesc}, Sıcaklık: ${temp}°C, Rüzgar: ${windSpeed} m/s`);
-
         weatherDescElement.textContent = `${temp}°C - ${windSpeed} m/s`;
         weatherDescElement.setAttribute('aria-label', `${weatherDesc}, ${temp}°C, wind ${windSpeed} m/s`);
-        setWeatherBackground(weatherMain);
+        setWeatherBackground(data.weather[0].main);
     }
 
     function skyCondition(data) {

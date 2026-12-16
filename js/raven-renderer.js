@@ -74,6 +74,8 @@
             const look = gesture?.kind === 'look-up' ? envelope(1.6, 0.35, 0.45) : 0;
             const watching = gesture?.kind === 'watch-window' ? envelope(1.6, 0.35, 0.45) : 0;
             const peck = gesture?.kind === 'tap-window' ? envelope(0.6, 0.22, 0.32) : 0;
+            const sleep = motion === 'perched' && gesture?.kind === 'sleep' && gestureAge >= 0 ? (reducedMotion ? 1 : smooth(gestureAge / 1.2)) : 0;
+            const pick = motion === 'perched' && gesture?.kind === 'pick' ? envelope(0.65, 0.3, 0.35) : 0;
             const elapsed = Math.max(0, (time - flightAt) / 1000);
             // Three deliberate strokes, then a held glide. A faster power stroke
             // and slower recovery avoid a metronomic sine-wave silhouette.
@@ -89,7 +91,7 @@
             const attentionAge = idleAge % 11.7;
             const attention = smooth((attentionAge - 4.2) / 0.65) * (1 - smooth((attentionAge - 6.1) / 0.9));
             const quiet = 1 - flight;
-            const explicit = reach || look || watching || peck;
+            const explicit = reach || look || watching || peck || sleep || pick;
             // A single grooming phrase fits even the shortest ordinary perch.
             // The landing timestamp selects alternate visits, never individual frames.
             const groomEligible = motion === 'perched' && Math.floor(motionAt / 1000) % 2 === 0;
@@ -107,16 +109,16 @@
                 tuck: flight * (1 - Math.max(brake, reach)),
                 pitch: -flight * 0.3 * (1 - brake),
                 lift: flight * 0.3 * (1 - brake),
-                head: flight * 0.19 * (1 - brake) + quiet * (look * 0.48 - peck * 0.56 + (explicit ? 0 : attention * 0.1) * (1 - groom)) - groom * (0.43 + brush * 0.12),
-                headYaw: quiet * (watching * 0.32 + (explicit ? 0 : attention * 0.18) * (1 - groom)) - nearSide * groom * (2.12 + brush * 0.12),
+                head: flight * 0.19 * (1 - brake) + quiet * (look * 0.48 - peck * 0.56 + (explicit ? 0 : attention * 0.1) * (1 - groom)) - groom * (0.43 + brush * 0.12) - sleep * 0.55 - pick * 0.85,
+                headYaw: quiet * (watching * 0.32 + (explicit ? 0 : attention * 0.18) * (1 - groom)) - nearSide * (groom * (2.12 + brush * 0.12) + sleep * 2.24),
                 tail: flight * (0.12 + brake * 0.32 + reach * 0.18),
                 breath: quiet * Math.sin(time / 1000 * 2.2) * 0.004,
-                compression, groomWing, nearSide,
+                compression, groomWing: Math.max(groomWing, sleep), nearSide,
             };
             if (reducedMotion) return { flight: airborne ? 1 : 0, brake: 0,
                 wing: airborne ? 0.22 : 0, recovery: 0, tuck: airborne ? 1 : 0,
                 pitch: airborne ? -0.3 : 0, lift: airborne ? 0.3 : 0,
-                head: airborne ? 0.19 : 0, headYaw: 0, tail: airborne ? 0.12 : 0, breath: 0, compression: 0, groomWing: 0, nearSide };
+                head: sleep ? -0.55 : airborne ? 0.19 : 0, headYaw: sleep ? -nearSide * 2.24 : 0, tail: airborne ? 0.12 : 0, breath: 0, compression: 0, groomWing: sleep ? 1 : 0, nearSide };
             return pose;
         }
 
@@ -405,6 +407,13 @@
                 }
                 local = multiply(local, rotation(axis, angle));
                 const world = multiply(parent, local);
+                if (node.name === 'Head') {
+                    // The tip is a vertex of the beak primitive in Head local coordinates.
+                    const clip = multiply(projection, world), tip = [0.395, 0.015, 0];
+                    const x = clip[12] + tip.reduce((v, n, i) => v + clip[i * 4] * n, 0);
+                    const y = clip[13] + tip.reduce((v, n, i) => v + clip[i * 4 + 1] * n, 0);
+                    this.beakPoint = { x: (x + 1) * width / 2, y: (1 - y) * height / 2 };
+                }
                 if (node.mesh !== undefined)
                     for (const primitive of this.meshes[node.mesh]) {
                         gl.uniformMatrix4fv(this.locations.model, false, world);

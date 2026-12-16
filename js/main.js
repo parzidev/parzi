@@ -76,8 +76,6 @@ const app = (function() {
     
     // Uygulama başlatma
     function init() {
-        console.log('Sayfa yüklendi');
-        
         // Sosyal medya linklerini ayarla
         setupSocialLinks();
         setupIstanbulNotes();

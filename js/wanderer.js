@@ -270,6 +270,187 @@
     let returnEvent = performance.getEntriesByType('navigation')[0]?.type === 'back_forward' ? 'backNavigation' : '';
     if (returnEvent) returnLineAt = Date.now() + 2300;
 
+    // Console destinations stay local; DOM references never enter shared storage.
+    let consoleTrip = null;
+    let stolenLetter = null;
+    let heldLetter = null;
+    let lastPointer = null;
+    function consolePoint(element) {
+        try {
+            if (!element || element.nodeType !== 1 || element.ownerDocument !== document || !element.isConnected) return null;
+            const rect = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            if (!rect.width || !rect.height || style.display === 'none' || style.visibility !== 'visible' || Number(style.opacity) === 0) return null;
+            if (rect.bottom <= 0 || rect.top >= window.innerHeight || rect.right <= 0 || rect.left >= window.innerWidth) return null;
+            const surface = getLocalPerchSurface(element, 'console');
+            const point = surface?.points.reduce((best, p) => Math.abs(p.x - rect.width / 2) < Math.abs(best.x - rect.width / 2) ? p : best);
+            return { x: rect.left + (point?.x ?? rect.width / 2), y: rect.top + (point?.y ?? 0) };
+        } catch { return null; }
+    }
+    function claimConsole(kind, element = null) {
+        state = readState() || state || createState();
+        state.ownerId = state.windowId = instanceId;
+        state.perch = null;
+        state.gesture = null;
+        state.motion = 'flight';
+        state.motionAt = state.updatedAt = Date.now();
+        state.vx = state.vy = state.bank = 0;
+        roofScene = null;
+        consoleTrip = { kind, element, point: lastPointer || { x: window.innerWidth / 2, y: window.innerHeight / 2 }, at: Date.now(), arrived: 0, direction: state.direction || 'right' };
+        const destination = element ? consolePoint(element) : consoleTrip.point;
+        if (destination) consoleTrip.direction = destination.x + getCurrentWindowShape().x > state.x + crowSize / 2 ? 'right' : 'left';
+        state.direction = consoleTrip.direction;
+        writeState(state);
+    }
+    function restoreLetter() {
+        if (stolenLetter) {
+            const { node, before, after } = stolenLetter;
+            if (node.isConnected && node.data === after) node.data = before;
+        }
+        stolenLetter = null;
+        heldLetter?.remove();
+        heldLetter = null;
+        invalidateTextPerches();
+    }
+    function releaseConsole() {
+        consoleTrip = null;
+        state.gesture = null;
+        takeOff();
+    }
+    function consoleUpdate(time) {
+        if (!consoleTrip) return false;
+        if (state.ownerId !== instanceId || document.hidden) {
+            restoreLetter(); consoleTrip = null; return false;
+        }
+        const trip = consoleTrip;
+        const win = getCurrentWindowShape();
+        let point = trip.element ? consolePoint(trip.element) : trip.point;
+        if (point && trip.element && ['steal', 'return'].includes(trip.kind)) {
+            try {
+                const node = stolenLetter?.node || Array.from(trip.element.childNodes).find(n => n.nodeType === 3 && n.data.includes('parzi'));
+                if (node) {
+                    const index = node.data.indexOf(stolenLetter ? 'pari' : 'parzi') + 3;
+                    const range = document.createRange();
+                    range.setStart(node, index); range.setEnd(node, Math.min(node.length, index + 1));
+                    const rect = range.getBoundingClientRect();
+                    if (rect.width && rect.height) point = { x: rect.left + rect.width / 2, y: point.y };
+                }
+            } catch { /* A changing heading still has a safe top-edge destination. */ }
+        }
+        if (!point) { restoreLetter(); releaseConsole(); return false; }
+        if (trip.kind === 'steal') {
+            if (stolenLetter && trip.pickPoint) point = trip.pickPoint;
+            else trip.pickPoint = { ...point };
+        }
+        const scale = crowSize / BOT_SIZE;
+        if (trip.support) {
+            const support = getPerchPoint(trip.support);
+            if (!support) { releaseConsole(); return false; }
+            point = { x: support.x - win.x + (trip.direction === 'left' ? BOT_SIZE - PERCH_FOOT_X : PERCH_FOOT_X) * scale, y: support.y - win.y + PERCH_FOOT_Y * scale };
+        }
+        const footX = (trip.direction === 'left' ? BOT_SIZE - PERCH_FOOT_X : PERCH_FOOT_X) * scale;
+        const x = Math.max(0, Math.min(window.innerWidth - crowSize, point.x - footX));
+        const y = Math.max(0, Math.min(window.innerHeight - crowSize, point.y - PERCH_FOOT_Y * scale));
+        state.targetX = win.x + x; state.targetY = win.y + y;
+        if (trip.kind === 'sleep' && trip.arrived && trip.support) {
+            state.x = state.targetX; state.y = state.targetY;
+        }
+        const elapsed = Math.max(0, Math.min(100, time - state.updatedAt));
+        const blend = 1 - Math.exp(-elapsed / (reducedMotion.matches ? 100 : 220));
+        state.x += (state.targetX - state.x) * blend;
+        state.y += (state.targetY - state.y) * blend;
+        state.updatedAt = time;
+        if (distance(state.x, state.y, state.targetX, state.targetY) < 2) {
+            state.x = state.targetX; state.y = state.targetY;
+            if (!trip.arrived) { trip.arrived = time; state.motion = 'perched'; state.motionAt = time; }
+            if (trip.kind === 'sleep') state.gesture ||= { kind: 'sleep', at: time };
+            if (trip.kind === 'steal') {
+                state.gesture ||= { kind: 'pick', at: time };
+                if (time - trip.arrived >= 300 && !stolenLetter) {
+                    const node = Array.from(trip.element.childNodes).find(n => n.nodeType === 3 && n.data.includes('parzi'));
+                    if (!node) { releaseConsole(); return false; }
+                    const before = node.data, index = before.indexOf('parzi') + 3;
+                    const after = before.slice(0, index) + before.slice(index + 1);
+                    stolenLetter = { node, before, after };
+                    let origin = null;
+                    try {
+                        const range = document.createRange(); range.setStart(node, index); range.setEnd(node, index + 1);
+                        const rect = range.getBoundingClientRect();
+                        origin = { x: rect.left, y: rect.top, size: parseFloat(getComputedStyle(trip.element).fontSize) || 18, at: time };
+                    } catch { /* Sprite environments can use the beak anchor directly. */ }
+                    stolenLetter.origin = origin;
+                    node.data = after;
+                    heldLetter = document.createElement('span');
+                    heldLetter.textContent = 'z'; heldLetter.setAttribute('aria-hidden', 'true');
+                    const style = getComputedStyle(trip.element);
+                    Object.assign(heldLetter.style, { position: 'absolute', pointerEvents: 'none', fontFamily: style.fontFamily, fontWeight: style.fontWeight, fontSize: '18px', color: 'var(--text-color, inherit)', lineHeight: '1', left: '0', top: '0' });
+                    bot.appendChild(heldLetter);
+                    invalidateTextPerches();
+                }
+                if (time - trip.arrived >= 700) { releaseConsole(); return false; }
+            } else if (trip.kind === 'return') {
+                if (time - trip.arrived >= 350) { restoreLetter(); releaseConsole(); return false; }
+            } else if (trip.kind !== 'sleep' && time - trip.arrived >= 5000) { releaseConsole(); return false; }
+        } else { state.motion = 'flight'; trip.arrived = 0; state.gesture = null; }
+        return true;
+    }
+    function crow(element) {
+        claimConsole('visit', consolePoint(element) ? element : null);
+    }
+    crow.steal = () => {
+        if (stolenLetter || consoleTrip?.kind === 'steal') return 'z';
+        const heading = document.getElementById('profile-heading');
+        if (!consolePoint(heading)) {
+            try { heading?.scrollIntoView({ block: 'center', behavior: 'instant' }); } catch { /* Unsupported targets cannot be stolen. */ }
+        }
+        if (!consolePoint(heading) || !Array.from(heading.childNodes).some(n => n.nodeType === 3 && n.data.includes('parzi'))) return undefined;
+        claimConsole('steal', heading);
+        return 'z';
+    };
+    crow.return = () => {
+        if (stolenLetter) {
+            const heading = document.getElementById('profile-heading');
+            if (consolePoint(heading)) claimConsole('return', heading);
+            else { restoreLetter(); if (consoleTrip) releaseConsole(); }
+        } else if (consoleTrip?.kind === 'steal') releaseConsole();
+    };
+    crow.give = value => { if (value === 'z') crow.return(); };
+    crow.sleep = () => {
+        if (consoleTrip?.kind === 'sleep') return;
+        const selected = consoleTrip?.element;
+        if (selected && consolePoint(selected)) {
+            const direction = consoleTrip.direction;
+            claimConsole('sleep', selected); consoleTrip.direction = direction;
+            return;
+        }
+        const current = state?.perch;
+        if (current?.windowId === instanceId && getPerchPoint(current)) {
+            claimConsole('sleep');
+            consoleTrip.support = current;
+            consoleTrip.direction = current.direction || consoleTrip.direction;
+            return;
+        }
+        const support = [document.getElementById('profile-heading'), ...perchSelectors.flatMap(selector => Array.from(document.querySelectorAll(selector)))].find(element => consolePoint(element));
+        if (support) claimConsole('sleep', support);
+    };
+    crow.wake = () => { if (consoleTrip?.kind === 'sleep') releaseConsole(); };
+    Object.defineProperty(crow, 'thoughts', { get: () => {
+        if (consoleTrip?.kind === 'sleep') return 'five more minutes.';
+        if (stolenLetter) return 'this letter is mine.';
+        if (consoleTrip && !consoleTrip.arrived) return 'on my way.';
+        const element = consoleTrip?.element;
+        if (element?.id === 'visitor-heading') return 'you make a decent perch.';
+        if (element?.id === 'profile-heading') return 'parzi has a spare letter.';
+        if (consoleTrip && !element && !consoleTrip.support) return 'right where you pointed.';
+        const support = consoleTrip?.support || state?.perch;
+        if (support?.towerId) return 'i can see the city from here.';
+        if (support?.selector === '.ferry-perch') return 'waiting for the next crossing.';
+        return state?.motion === 'perched' ? 'a decent place to sit.' : 'looking for somewhere to land.';
+    } });
+    window.crow = crow;
+    console.log("crow: you weren't supposed to find me here.");
+    window.addEventListener('pagehide', restoreLetter);
+
     loadMessages();
     startRenderer();
 
@@ -306,13 +487,20 @@
             lastSharedState = sharedState;
         }
 
+        if (state.ownerId !== instanceId && (consoleTrip || heldLetter)) {
+            restoreLetter();
+            consoleTrip = null;
+        }
         if (isOwnerStale(state)) {
             state.ownerId = instanceId;
+            if (state.motion === 'perched' && !state.perch) {
+                state.motion = 'flight'; state.gesture = null;
+            }
         }
 
         if (state.ownerId === instanceId) {
             updateOwnerState(now);
-            maybeSpeakWhileIdle(Date.now());
+            if (consoleTrip?.kind !== 'sleep') maybeSpeakWhileIdle(Date.now());
             updateFacing(Date.now());
             if (now - lastWriteAt > WRITE_INTERVAL) {
                 writeState(state);
@@ -334,8 +522,9 @@
 
     function updateOwnerState(now) {
         const time = Date.now();
-        state.motion ||= 'flight';
         towerSurfaces = getTowerSurfaces();
+        if (consoleUpdate(time)) return;
+        state.motion ||= 'flight';
         const towerVisible = towerSurfaces.length > 0;
         if (towerVisible && !towerWasVisible && towerArrivalPending) {
             state.nextPerchAt = Math.min(state.nextPerchAt || Infinity, time + 1200);
@@ -856,6 +1045,7 @@
             lastFlightFrame = frame;
         }
         bot.dataset.motion = state.motion || 'flight';
+        if (state.gesture?.kind === 'sleep') frame = 4;
         bot.dataset.frame = String(frame);
         const key = `${perching}-${frame}-${lift}-${bot.dataset.direction}`;
         if (key === lastDrawnFrame) return;
@@ -894,7 +1084,7 @@
         const dx = state.targetX - state.x;
         state.direction ||= state.perch?.direction || (dx < 0 ? 'left' : 'right');
         // Keep the bearing during small lateral corrections near a target.
-        const desired = state.perch?.direction || (Math.abs(dx) > 14 ? (dx < 0 ? 'left' : 'right') : state.direction);
+        const desired = consoleTrip?.direction || state.perch?.direction || (Math.abs(dx) > 14 ? (dx < 0 ? 'left' : 'right') : state.direction);
         if (desired === state.direction) {
             state.turnRequestedAt = 0;
         } else {
@@ -923,8 +1113,8 @@
         // A local observation stays readable when the shared bird visits another window.
         const speech = secretSpeech || activeSpeech;
         const onTower = !secretSpeech && state.perch?.towerId && state.perch.windowId === instanceId;
-        const anchor = !onTower && speech?.anchor?.getBoundingClientRect();
-        const local = !onTower && speech && speech.kind !== 'ambient';
+        const anchor = !consoleTrip && !heldLetter && !onTower && speech?.anchor?.getBoundingClientRect();
+        const local = !consoleTrip && !heldLetter && !onTower && speech && speech.kind !== 'ambient';
         const localX = anchor ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, anchor.left + anchor.width / 2 - crowSize / 2)) : local ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, state.x - win.x)) : state.x - win.x;
         const localY = anchor ? Math.max(Math.min(150, window.innerHeight - crowSize - 16), Math.min(window.innerHeight - crowSize - 16, anchor.bottom + 12)) : local ? Math.max(Math.min(160, window.innerHeight / 2), Math.min(window.innerHeight - crowSize - 16, state.y - win.y)) : state.y - win.y;
         const isVisible = localX > -crowSize && localY > -crowSize && localX < window.innerWidth && localY < window.innerHeight;
@@ -950,7 +1140,34 @@
             catch { useSprite(); }
         }
 
-        const line = speech?.text;
+        if (heldLetter) {
+            const point = raven?.beakPoint;
+            let x = point?.x ?? crowSize * (bot.dataset.direction === 'left' ? .20 : .80);
+            let y = point?.y ?? crowSize * .40;
+            x -= 3; y -= 5;
+            let size = 18;
+            const origin = stolenLetter?.origin;
+            const rect = bot.getBoundingClientRect();
+            if (origin && time - origin.at < 260 && !reducedMotion.matches) {
+                const t = Math.min(1, (time - origin.at) / 260);
+                x = (origin.x - rect.left) * (1 - t) + x * t;
+                y = (origin.y - rect.top) * (1 - t) + y * t;
+                size = origin.size * (1 - t) + 18 * t;
+            }
+            if (consoleTrip?.kind === 'return' && consoleTrip.arrived) {
+                try {
+                    const node = stolenLetter.node, index = node.data.indexOf('pari') + 3;
+                    const range = document.createRange(); range.setStart(node, index); range.setEnd(node, index);
+                    const slot = range.getBoundingClientRect();
+                    const t = reducedMotion.matches ? 1 : Math.min(1, (time - consoleTrip.arrived) / 350);
+                    x += (slot.left - rect.left - x) * t; y += (slot.top - rect.top - y) * t;
+                    size += ((origin?.size || 18) - size) * t;
+                } catch { /* Restore still completes if the DOM changes during return. */ }
+            }
+            heldLetter.style.fontSize = `${size}px`;
+            heldLetter.style.transform = `translate(${x}px, ${y}px)`;
+        }
+        const line = consoleTrip?.kind === 'sleep' ? null : speech?.text;
         if (line && isVisible && !document.hidden) {
             bubble.lang = speech.lang || 'en';
             if (bubble.textContent !== line) bubble.textContent = line;
@@ -1139,6 +1356,7 @@
 
     document.addEventListener('mousemove', event => {
         const win = getCurrentWindowShape();
+        lastPointer = { x: event.clientX, y: event.clientY };
         mouseX = win.x + event.clientX;
         mouseY = win.y + event.clientY;
         const latestState = readState();
@@ -1152,6 +1370,12 @@
 
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
+            restoreLetter();
+            if (consoleTrip) {
+                consoleTrip = null;
+                const latest = readState();
+                if (!latest || latest.ownerId === instanceId) { takeOff(); writeState(state); }
+            }
             secretSpeech = null;
             if (activeSpeech?.kind === 'social' && Date.now() - activeSpeech.startedAt < 2000) {
                 recentSpeech.delete(activeSpeech.text);
@@ -1221,7 +1445,7 @@
     });
 
     window.addEventListener('parzi:ferry', () => {
-        if (!initialized || document.hidden) return;
+        if (!initialized || document.hidden || consoleTrip?.kind === 'sleep') return;
         state = readState() || state;
         const perch = { windowId: instanceId, selector: '.ferry-perch', index: 0, ratio: 0.5,
             direction: state.direction || 'right', called: true };
@@ -1252,7 +1476,7 @@
     });
 
     window.addEventListener('parzi:galata-perch-request', event => {
-        if (!initialized || document.hidden) return;
+        if (!initialized || document.hidden || consoleTrip?.kind === 'sleep') return;
         towerSurfaces = getTowerSurfaces();
         const surface = towerSurfaces.find(point => point.id === event.detail?.id);
         if (!surface) return;
@@ -1274,6 +1498,7 @@
     bot.addEventListener('click', event => {
         event.preventDefault();
         event.stopPropagation();
+        if (consoleTrip?.kind === 'sleep') { crow.wake(); return; }
         state = readState() || state;
         const now = Date.now();
         const repeat = now - state?.lastClickAt;

@@ -37,7 +37,7 @@ function recorder() {
         uniform4fv(location, value) { mesh = value; },
         drawArrays() { frames.push({ projection, matrix, mesh }); },
     };
-    return { draw(input) { frames.length = 0; renderer.draw(input); return frames.slice(); } };
+    return { renderer, draw(input) { frames.length = 0; renderer.draw(input); return frames.slice(); } };
 }
 const point = (matrix, p) => [0, 1, 2].map(row => matrix[12 + row] + p.reduce((sum, value, col) => sum + matrix[col * 4 + row] * value, 0));
 
@@ -142,4 +142,22 @@ test('grooming is selected once per perch and yields smoothly to an explicit ges
     assert.equal(Renderer.samplePose({ ...input, time: 22350, gesture }).groomWing, 0);
     assert.equal(Renderer.samplePose({ ...input, time: 22350, gesture }).headYaw, 0.32);
     assert.equal(Renderer.samplePose({ ...input, reducedMotion: true }).groomWing, 0);
+});
+
+test('sleep settles and pick reaches its deepest dip at 300ms', () => {
+    const sample = (kind, time, reducedMotion = false) => Renderer.samplePose({ motion: 'perched', motionAt: 10000, time, gesture: { kind, at: 10000 }, reducedMotion });
+    assert.equal(sample('sleep', 11200).headYaw, sample('sleep', 15000).headYaw);
+    assert.equal(sample('sleep', 10000, true).headYaw, sample('sleep', 15000, true).headYaw);
+    assert.ok(sample('pick', 10300).head < sample('pick', 10100).head);
+    assert.ok(sample('pick', 10300).head < sample('pick', 10500).head);
+});
+test('beak point follows the projected head geometry', () => {
+    for (const direction of ['left', 'right']) {
+        const r = recorder();
+        const frames = r.draw({ direction, motion: 'perched', time: 10300, motionAt: 10000, gesture: { kind: 'pick', at: 10000 } });
+        const frame = frames.find(f => f.mesh[0] === 1 && f.mesh[1] === 2);
+        const projected = point(frame.projection, point(frame.matrix, [0.395, 0.015, 0]));
+        assert.ok(Math.abs(r.renderer.beakPoint.x - (projected[0] + 1) * 36) < 0.001);
+        assert.ok(Math.abs(r.renderer.beakPoint.y - (1 - projected[1]) * 36) < 0.001);
+    }
 });

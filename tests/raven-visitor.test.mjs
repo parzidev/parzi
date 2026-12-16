@@ -708,3 +708,171 @@ test('crow comments locally after inspecting the drawing, ignoring taps and rapi
     assert.equal(lines.length, 2);
     assert.notEqual(lines[0], lines[1]);
 });
+
+function headingFor(app) {
+    const node = { nodeType: 3, data: 'parzi', isConnected: true };
+    const heading = { nodeType: 1, ownerDocument: app.document, isConnected: true, childNodes: [node],
+        getBoundingClientRect: () => ({left: 300, top: 300, right: 500, bottom: 380, width: 200, height: 80}) };
+    app.document.getElementById = () => heading;
+    app.bot.appendChild = () => {};
+    const create = app.document.createElement;
+    app.document.createElement = name => Object.assign(create(name), { remove() {} });
+    return { heading, node };
+}
+function settle(app, ms = 4000) { for (let n = 0; n < ms; n += 50) app.step(50); }
+
+test('console pointer call claims local flight and thoughts do not mutate state', async () => {
+    const app = setup({remote: true}); await app.ready();
+    app.document.dispatchEvent({type: 'mousemove', clientX: 410, clientY: 280});
+    app.window.crow(); settle(app);
+    const before = app.storage.get('wanderBotState');
+    assert.equal(app.window.crow.thoughts, 'right where you pointed.');
+    assert.equal(app.storage.get('wanderBotState'), before);
+    const state = JSON.parse(before);
+    assert.ok(state.x < 410 && state.x > 300);
+    assert.equal(state.motion, 'perched');
+});
+
+test('steal returns z synchronously, cancels early give, and restores original text after real pickup', async () => {
+    const app = setup(); await app.ready(); const {node} = headingFor(app);
+    assert.equal(app.window.crow.steal(), 'z');
+    app.window.crow.give('z'); settle(app);
+    assert.equal(node.data, 'parzi');
+    assert.equal(app.window.crow.steal(), 'z'); settle(app);
+    assert.equal(node.data, 'pari');
+    app.window.crow.steal(); assert.equal(node.data, 'pari');
+    app.window.crow.give('z'); settle(app);
+    assert.equal(node.data, 'parzi');
+    app.window.crow.return(); assert.equal(node.data, 'parzi');
+});
+
+test('sleep stays at visible support, wake and click release it', async () => {
+    const app = setup(); await app.ready(); headingFor(app);
+    app.window.crow.sleep(); settle(app, 15000);
+    assert.equal(app.window.crow.thoughts, 'five more minutes.');
+    assert.equal(JSON.parse(app.storage.get('wanderBotState')).gesture.kind, 'sleep');
+    app.bot.dispatchEvent({type: 'click', preventDefault(){}, stopPropagation(){}});
+    assert.notEqual(app.window.crow.thoughts, 'five more minutes.');
+    app.window.crow.sleep(); settle(app); app.window.crow();
+    assert.notEqual(app.window.crow.thoughts, 'five more minutes.');
+});
+
+test('hidden tab restores carried letter; invalid inspected values safely use pointer', async () => {
+    const app = setup(); await app.ready(); const {node} = headingFor(app);
+    app.window.crow.steal(); settle(app); assert.equal(node.data, 'pari');
+    app.document.hidden = true;
+    app.document.dispatchEvent({ type: 'visibilitychange' });
+    assert.equal(node.data, 'parzi');
+    assert.notEqual(JSON.parse(app.storage.get('wanderBotState')).motion, 'perched');
+    app.document.hidden = false;
+    assert.doesNotThrow(() => app.window.crow({ get nodeType() {throw Error('unsupported');} }));
+    settle(app); assert.equal(node.data, 'parzi');
+});
+
+
+test('selected console support survives sleep and contextual thoughts follow arrival', async () => {
+    const app = setup(); await app.ready(); const {heading} = headingFor(app);
+    heading.id = 'visitor-heading';
+    app.window.crow(heading);
+    assert.equal(app.window.crow.thoughts, 'on my way.');
+    settle(app);
+    assert.equal(app.window.crow.thoughts, 'you make a decent perch.');
+    const before = JSON.parse(app.storage.get('wanderBotState'));
+    app.document.getElementById = () => null;
+    app.window.crow.sleep(); settle(app, 8000);
+    const after = JSON.parse(app.storage.get('wanderBotState'));
+    assert.ok(Math.abs(before.x - after.x) < 1);
+    assert.ok(Math.abs(before.y - after.y) < 1);
+    assert.equal(after.gesture.kind, 'sleep');
+    app.window.crow.wake(); assert.notEqual(app.window.crow.thoughts, 'five more minutes.');
+});
+
+test('offscreen steal reveals heading, returns nothing when unavailable, and faces its destination', async () => {
+    const app = setup(); await app.ready(); const {heading} = headingFor(app);
+    let shown = false;
+    const rect = heading.getBoundingClientRect;
+    heading.getBoundingClientRect = () => shown ? rect() : ({left: 300, right: 500, top: -500, bottom: -420, width: 200, height: 80});
+    assert.equal(app.window.crow.steal(), undefined);
+    heading.scrollIntoView = () => { shown = true; };
+    assert.equal(app.window.crow.steal(), 'z');
+    const start = JSON.parse(app.storage.get('wanderBotState'));
+    assert.equal(start.direction, 400 > start.x + 40.5 ? 'right' : 'left');
+    settle(app); assert.equal(app.window.crow.thoughts, 'this letter is mine.');
+    app.window.crow.return(); settle(app);
+    heading.id = 'profile-heading'; app.window.crow(heading); settle(app);
+    assert.equal(app.window.crow.thoughts, 'parzi has a spare letter.');
+});
+
+
+test('heading reflow after pickup does not restart approach or peck', async () => {
+    const app = setup(); await app.ready(); const {heading, node} = headingFor(app);
+    const rect = heading.getBoundingClientRect;
+    heading.getBoundingClientRect = () => { const bounds = rect(); return node.data === 'pari' ? {...bounds, left: 330, width: 160} : bounds; };
+    app.window.crow.steal();
+    for (let n = 0; n < 150 && node.data !== 'pari'; n++) app.step(50);
+    assert.equal(node.data, 'pari');
+    app.step(50);
+    const picked = JSON.parse(app.storage.get('wanderBotState'));
+    settle(app, 200);
+    const after = JSON.parse(app.storage.get('wanderBotState'));
+    assert.equal(after.motion, 'perched');
+    assert.equal(after.gesture.at, picked.gesture.at);
+    assert.equal(after.x, picked.x);
+});
+
+for (const action of ['sleep', 'steal']) {
+    test(`remote ownership clears local console ${action} before ownership can return`, async () => {
+        const app = setup(); await app.ready(); const {node} = headingFor(app);
+        app.window.crow[action](); settle(app);
+        if (action === 'steal') assert.equal(node.data, 'pari');
+        else assert.equal(app.window.crow.thoughts, 'five more minutes.');
+        const remote = {...crowState(app), ownerId: 'remote-visible', windowId: 'remote-visible', motion: 'flight', gesture: null, perch: null};
+        const serialized = JSON.stringify(remote);
+        app.storage.set('wanderBotState', serialized);
+        app.step(100);
+        assert.equal(app.storage.get('wanderBotState'), serialized);
+        assert.equal(node.data, 'parzi');
+        assert.notEqual(app.window.crow.thoughts, 'five more minutes.');
+        app.step(20000);
+        assert.notEqual(crowState(app).ownerId, 'remote-visible');
+        assert.notEqual(crowState(app).gesture?.kind, 'sleep');
+        assert.notEqual(app.window.crow.thoughts, 'five more minutes.');
+    });
+}
+
+test('sleeping tower support follows camera and scroll and releases when lost', async () => {
+    const tower = towerFixture();
+    const app = setup({tower}); await app.ready();
+    app.window.dispatchEvent({type: 'parzi:galata-perch-request', detail: {id: 'step-a'}});
+    flyUntilLanded(app); app.window.crow.sleep(); settle(app);
+    const before = crowState(app);
+    assert.equal(before.gesture.kind, 'sleep');
+    tower.setPoints([{id: 'step-a', kind: 'step', x: .6, y: .6}]);
+    tower.rect.top -= 40;
+    app.window.dispatchEvent({type: 'scroll'}); app.step(100);
+    const after = crowState(app);
+    assert.equal(after.x, before.x + 50);
+    assert.equal(after.y, before.y - 40);
+    assert.equal(after.motion, 'perched');
+    assert.equal(after.gesture.at, before.gesture.at);
+    tower.setPoints([]); app.step(100);
+    assert.notEqual(app.window.crow.thoughts, 'five more minutes.');
+    assert.equal(crowState(app).motion, 'takeoff');
+    assert.equal(crowState(app).gesture, null);
+});
+
+test('explicit ferry and tower requests cannot overwrite a sleeping console task', async () => {
+    const tower = towerFixture(), ferry = ferryFixture();
+    const app = setup({tower, perches: {'.ferry-perch': [ferry]}}); await app.ready();
+    headingFor(app); app.window.crow.sleep(); settle(app);
+    const before = crowState(app);
+    for (const event of [{type: 'parzi:ferry'}, {type: 'parzi:galata-perch-request', detail: {id: 'step-a'}}]) {
+        app.window.dispatchEvent(event); app.step(100);
+        const after = crowState(app);
+        assert.equal(after.motion, 'perched');
+        assert.equal(after.perch, null);
+        assert.equal(after.x, before.x); assert.equal(after.y, before.y);
+        assert.equal(after.gesture.kind, 'sleep');
+        assert.equal(after.gesture.at, before.gesture.at);
+    }
+});
