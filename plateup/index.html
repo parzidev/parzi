@@ -1,142 +1,221 @@
 <!doctype html>
-<html lang="tr"><head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="PlateUp! için parzisfriend modunun bot rolleri, taco otomasyonu, kontrolleri ve geliştirme notları.">
-<link rel="canonical" href="https://parzi.dev/plateup/">
-<script defer src="https://log.parzi.dev/__parzi/auto.js?ref=plateup"></script><title>parzisfriend — PlateUp! modu</title>
-<style>
-:root{--ink:#263d2c;--red:#a74432;--paper:#f5efdf;--line:#b9b39d}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:#ded8c5;color:var(--ink);font-family:Georgia,serif}
-a{color:inherit}
-.sheet{max-width:1120px;margin:24px auto;background:var(--paper);padding:30px 6% 50px;box-shadow:0 8px 30px #473e2922}
-.top,.section-head,.footer{display:flex;justify-content:space-between;align-items:center;gap:20px}
-.top{font:700 12px/1.3 monospace;letter-spacing:.12em;text-transform:uppercase;border-bottom:2px solid var(--ink);padding-bottom:18px}
-.top a{text-decoration:none}.top>a{text-transform:none}
-.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;padding:55px 0 38px}
-.eyebrow,.label{font:700 12px/1.3 monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
-h1{font-size:clamp(56px,9vw,106px);letter-spacing:-.07em;line-height:.85;margin:18px 0 24px}
-h2{font-size:clamp(32px,5vw,52px);letter-spacing:-.04em;margin:0}
-h3{font-size:23px;margin:0 0 8px}
-p{font-size:17px;line-height:1.55;margin:0}
-.intro{max-width:450px;font-size:20px}
-.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
-.button{display:inline-block;padding:14px 19px;background:var(--ink);color:var(--paper);text-decoration:none;font:700 13px monospace}
-.button.alt{background:transparent;color:var(--ink);border:1px solid var(--ink)}
-.art{width:100%;image-rendering:pixelated}
-.strip{display:flex;justify-content:space-between;gap:15px;padding:15px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);font:700 12px monospace;text-transform:uppercase;letter-spacing:.08em}
-.section{padding:52px 0;border-bottom:1px solid var(--ink)}
-.section-head{align-items:end;margin-bottom:30px}
-.roles{display:grid;grid-template-columns:repeat(4,1fr);gap:25px}
-.role{border-top:1px solid var(--line);padding-top:15px}
-.role span{font:700 12px monospace;color:var(--red)}
-.role h3{margin-top:15px}
-.role p,.steps p,.news p{font-size:16px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:70px}
-.steps{counter-reset:steps}
-.step{display:grid;grid-template-columns:40px 1fr;gap:12px;padding:16px 0;border-top:1px solid var(--line)}
-.step b{font:700 13px monospace;color:var(--red)}
-.keys div{display:flex;gap:20px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
-kbd{min-width:48px;text-align:center;border:1px solid var(--ink);padding:8px;font:700 14px monospace}
-.news{display:grid;grid-template-columns:1fr 1fr;gap:40px}
-.news article{border-top:1px solid var(--line);padding-top:18px}
-.news h3{margin-top:12px}
-.footer{padding-top:25px;font:12px monospace}
-.footer a{font-weight:bold}
-@media(max-width:700px){.sheet{margin:0;padding:24px}
-.hero,.two{grid-template-columns:1fr;gap:25px}
-.hero{padding:40px 0 25px}
-.art{max-width:480px;margin:auto}
-.roles{grid-template-columns:1fr 1fr}
-.news{grid-template-columns:1fr;gap:25px}
-.strip{font-size:10px}
-.section{padding:38px 0}
-.top nav{display:none}
-}
-
-.button:hover{background:#a74432;color:#fff;border-color:#a74432}
-a:focus-visible{outline:3px dashed #a74432;outline-offset:5px}
-.hero>*{min-width:0}
-.sheet{padding-inline:clamp(22px,5.6vw,64px)}
-h1{font-size:clamp(42px,7.25vw,84px);letter-spacing:-.064em}
-.section-head{gap:12px}
-.role{min-width:0}
-.role h3{overflow-wrap:anywhere}
-.strip span{text-align:center}
-.intro{font-size:19px}
-
-@media(max-width:700px){h1{font-size:clamp(36px,14.2vw,84px)}
-.hero{padding-bottom:18px}
-.art{max-width:340px}
-.top nav{display:none}
-.strip{font-size:10px;letter-spacing:.01em}
-.two{gap:40px}
-.section-head{align-items:center}
-.section-head>span{display:none}
-.roles{gap:24px 18px}
-.role h3{font-size:20px}
-.role p{font-size:15px}
-.button{padding:13px 14px}
-.footer{align-items:start}
-.footer a{flex-shrink:0}
-}
-@media(max-width:380px){.roles{grid-template-columns:1fr}
-.actions{gap:8px}
-.button{font-size:12px;padding:12px 10px}
-}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}
-}
-</style></head><body><main class="sheet">
-<header class="top"><a href="/">← parzi.dev</a><nav><a href="#roller">Roller</a> &nbsp; / &nbsp; <a href="#kurulum">Kurulum</a> &nbsp; / &nbsp; <a href="#notlar">Notlar</a></nav><span>PlateUp!</span></header>
-<section class="hero"><div>
-<div class="eyebrow">PlateUp! için yerel mod</div>
-<h1>parzisfriend</h1><p class="intro">Aşçı mutfakta taco hazırlıyor. Garson stokları kontrol edip sipariş alıyor ve tepsileri topluyor.</p>
-<div class="actions"><a class="button" href="#notlar">Geliştirme notları ↓</a><a class="button alt" href="#kurulum">Kontroller</a></div></div>
-<svg class="art" viewBox="0 0 480 360" role="img" aria-label="Taco tepsisi taşıyan piksel aşçı çizimi" shape-rendering="crispEdges"><rect x="52" y="318" width="380" height="8" fill="#b9b39d"/><g fill="#263d2c"><path d="M96 76h24V60h32v16h24v20h-80zM104 96h64v60h-64zM88 156h96v16h16v112H72V172h16z"/><path d="M56 186h24v74H56zM184 186h32v24h-32zM92 280h32v38H92zM152 280h32v38h-32z"/></g><path fill="#faf5e8" d="M104 66h16V48h32v18h16v24h-64zM96 166h80v104H96z"/><path fill="#dfaa77" d="M112 100h48v48h-48zM200 190h24v18h-24z"/><path fill="#263d2c" d="M120 112h8v8h-8zM144 112h8v8h-8zM128 132h16v4h-16zM130 174h12v72h-12z"/><path fill="#a74432" d="M104 150h64v12h-64zM116 244h40v12h-40z"/><path fill="#8b6245" d="M206 208h230v16H206zM222 224h198v16H222z"/><path fill="#263d2c" d="M222 200h198v8H222zM238 240h166v8H238z"/><g fill="#d69242"><path d="M234 178h72v22h-72zM242 166h56v12h-56zM322 178h72v22h-72zM330 166h56v12h-56z"/></g><g fill="#648051"><path d="M240 170h14v8h-14zM264 162h16v10h-16zM288 170h12v8h-12zM328 170h14v8h-14zM350 162h16v10h-16zM378 170h12v8h-12z"/></g><g fill="#a74432"><path d="M254 172h10v9h-10zM280 174h10v8h-10zM342 173h10v8h-10zM370 172h10v9h-10z"/></g><g fill="#e8c66c"><path d="M250 184h8v8h-8zM278 184h8v8h-8zM338 184h8v8h-8zM366 184h8v8h-8z"/></g><path d="M343 89h8v-8h8v8h8v8h-8v8h-8v-8h-8zM391 126h6v-6h6v6h6v6h-6v6h-6v-6h-6z" fill="#a74432"/></svg>
-</section>
-<div class="strip"><span>Yerel oyun</span><span>Taco otomasyonu</span><span>PlateUp! / PC</span></div>
-<section class="section" id="roller">
-<div class="section-head"><div>
-<div class="label">01 / Ekip</div>
-<h2>İş bölümü</h2></div><span class="label">Dört rol</span></div>
-<div class="roles">
-<article class="role"><span>01</span>
-<h3>Aşçı</h3><p>Yemeği hazırlar, servis tezgâhına veya büfeye bırakır. Müşteri masasına gitmez.</p></article>
-<article class="role"><span>02</span>
-<h3>Garson</h3><p>Geliş sırası ve kalan süreye göre sipariş alır. Tezgâhtan veya büfeden servis yapar.</p></article>
-<article class="role"><span>03</span>
-<h3>Bulaşık ve temizlik</h3><p>Seçilen göreve göre tabakları yıkar veya mutfağa girmeden salonu temizler.</p></article>
-<article class="role"><span>04</span>
-<h3>Tümü</h3><p>Tek botla oynarken hem yemeği hazırlar hem servis ve bulaşık işlerini üstlenir.</p></article></div>
-</section>
-<section class="section two" id="kurulum"><div>
-<div class="section-head"><div>
-<div class="label">02 / Başlangıç</div>
-<h2>Kurulum</h2></div></div>
-<div class="steps">
-<div class="step"><b>01</b><p>Oyun kapalıyken mod paketindeki <strong>parzisfriend</strong> klasörünü PlateUp! içindeki <strong>Mods</strong> dizinine taşı.</p></div>
-<div class="step"><b>02</b><p>Eski <strong>ChefBot</strong> sürümü kuruluysa iki kopyanın aynı anda yüklenmemesi için eski klasörü <strong>Mods</strong> dışına taşı.</p></div>
-<div class="step"><b>03</b><p>Restoranı aç. Hazırlık aşamasında F1 ile görevleri seçip F8 ile botları başlat.</p></div></div></div><div>
-<div class="section-head"><div>
-<div class="label">03 / Kontroller</div>
-<h2>Tuşlar</h2></div></div>
-<div class="keys"><div><kbd>F1</kbd><span>Harita, ekip, tarifler ve tezgâhlar</span></div><div><kbd>F7</kbd><span>Yeni bot ekle</span></div><div><kbd>F8</kbd><span>Botları başlat / durdur</span></div><div><kbd>F9</kbd><span>Mutfak durumunu kitchen.txt dosyasına yaz</span></div></div></div>
-</section>
-<section class="section" id="notlar">
-<div class="section-head"><div>
-<div class="label">04 / Mutfak notları</div>
-<h2>Son değişiklikler</h2></div></div>
-<div class="news">
-<article>
-<div class="label">Taco / Hazırlık</div>
-<h3>Tepsiden masaya</h3><p>Aşçı uygun sade tepsiye peynir ekleyebiliyor. Raftan tepsi alamazsa stoğu tekrar kontrol ediyor. Kalabalık masalarda yer varsa fazladan bir tepsi hazırlıyor.</p></article>
-<article>
-<div class="label">Büfe / Çıkış</div>
-<h3>Büfede bekleme süresi</h3><p>Garson masanın uzaklığına ve müşterinin sabrına göre bekliyor. Müşteri büfeye doğru yürüyorsa tepsiyi almıyor. Sipariş bitince kalanları topluyor.</p></article></div>
-</section>
-<section class="section">
-<div class="label">05 / Sırada</div><h2 style="margin:12px 0 18px">Gelecek planı</h2><p>Kalabalık masalarda stok hedefini ve dar salonlarda botların birbirine yol vermesini canlı oyunda sınayacağım. F9 kayıtlarına botların neden beklediğini gösteren kısa bir özet eklemeyi planlıyorum.</p>
-</section>
-<footer class="footer"><span>parzisfriend · Resmî olmayan PlateUp! modu</span><a href="#">Başa dön ↑</a></footer></main></body></html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>parzisfriend · PlateUp!</title>
+  <meta name="description" content="PlateUp! için aşçı, garson ve temizlik botları. Menü menü neleri denediğimi ve sırada neler olduğunu burada yazıyorum.">
+  <link rel="canonical" href="https://parzi.dev/plateup/">
+  <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=plateup"></script>
+  <style>
+    :root { --ink:#263d2c; --red:#a44130; --paper:#f5efdf; --rule:#b9b39d; }
+    * { box-sizing:border-box }
+    body { margin:0; background:#ded8c5; color:var(--ink); font:18px/1.55 Georgia,serif }
+    main { max-width:1100px; margin:24px auto; padding:28px clamp(24px,5vw,64px) 32px;
+           background:var(--paper); box-shadow:0 8px 30px #473e2922 }
+    a,button { color:inherit }
+    a { text-underline-offset:4px }
+    a:hover,summary:hover,button:hover { color:var(--red) }
+    :focus-visible { outline:2px dashed var(--red); outline-offset:4px }
+    h1,h2,p { margin:0 }
+    header,footer,nav,.title { display:flex; align-items:center; justify-content:space-between; gap:24px }
+    header,footer,.stage,kbd,code { font:600 13px/1.45 ui-monospace,Menlo,monospace }
+    header { padding-bottom:18px; border-bottom:2px solid }
+    header a { text-decoration:none }
+    .title { padding:48px 0 42px; gap:6% }
+    h1 { font-size:clamp(50px,7.1vw,86px); letter-spacing:-.064em; line-height:1 }
+    .title p { max-width:390px; font-size:clamp(17px,1.65vw,20px); line-height:1.46 }
+    .dishes { display:flex; flex-wrap:wrap; align-items:stretch; border-block:1px solid var(--rule); column-gap:clamp(16px,3.2vw,46px) }
+    button { display:flex; align-items:center; justify-content:center; gap:10px; position:relative;
+             border:0; padding:14px 0; background:none; cursor:pointer; font:600 18px Georgia,serif }
+    button[aria-pressed=true] { color:var(--red) }
+    button[aria-pressed=true]::after { content:""; position:absolute; bottom:-1px; left:0; right:0;
+                                       background:currentColor; height:2px }
+    button svg { width:40px; height:31px; shape-rendering:crispEdges }
+    .spread { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:4%; min-height:362px; padding:14px 0 25px }
+    .art { display:block; width:100%; max-width:470px; justify-self:center }
+    .stage { color:var(--red); margin-bottom:10px }
+    h2 { font-size:clamp(42px,5vw,60px); line-height:1.05; letter-spacing:-.045em; margin-bottom:18px }
+    article p { max-width:420px; text-wrap:pretty }
+    article p+p { margin-top:12px }
+    .guide { border-block:1px solid var(--ink) }
+    details+details { border-top:1px solid var(--rule) }
+    summary { display:flex; justify-content:space-between; align-items:center; cursor:pointer;
+              font:bold 22px/1.25 Georgia,serif; padding:18px 0; list-style:none }
+    summary::-webkit-details-marker { display:none }
+    summary::after { content:"+"; font:24px/1 monospace }
+    details[open] summary::after { content:"−" }
+    details p { max-width:720px; margin:0 0 22px; font-size:17px }
+    dl { margin:0 0 24px; display:grid; grid-template-columns:auto 1fr; gap:9px 18px; font-size:17px }
+    dd { margin:0 }
+    kbd { display:inline-block; min-width:36px; text-align:center; border:1px solid var(--rule); padding:2px 4px }
+    footer { padding-top:22px; font-size:12px; font-weight:400 }
+    [hidden] { display:none }
+    @media(max-width:810px) {
+      main { margin:0 auto }
+      .title { flex-direction:column; align-items:start; gap:17px; padding:36px 0 30px }
+      .title p { max-width:530px }
+      h1 { font-size:clamp(39px,14vw,76px) }
+      .dishes { justify-content:space-between; gap:6px }
+      button { flex-direction:column; font-size:16px; gap:6px; padding:12px 0 }
+      .spread { min-height:0; gap:20px; padding:30px 0 }
+      article p { font-size:17px }
+    }
+    @media(max-width:620px) {
+      main { padding:20px clamp(16px,5.4vw,28px) 24px }
+      header,nav { gap:16px; font-size:12px }
+      header { padding-bottom:14px }
+      .title { padding:28px 0 24px; gap:14px }
+      .spread { display:flex; flex-direction:column-reverse; gap:14px; padding:6px 0 30px; align-items:start }
+      .art { width:min(73%,285px); margin:0 auto }
+      button { font-size:clamp(13px,3.7vw,16px) }
+      button svg { width:35px; height:26px }
+      h2 { font-size:40px; margin-bottom:13px }
+      article p { max-width:none }
+      .stage { font-size:12px; margin-bottom:6px }
+      footer { gap:10px; font-size:11px }
+      footer a { flex-shrink:0 }
+    }
+  </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <g id="taco-art"><g fill="#d69242"><path d="M234 178h72v22h-72zM242 166h56v12h-56zM322 178h72v22h-72zM330 166h56v12h-56z"/></g><g fill="#648051"><path d="M240 170h14v8h-14zM264 162h16v10h-16zM288 170h12v8h-12zM328 170h14v8h-14zM350 162h16v10h-16zM378 170h12v8h-12z"/></g><g fill="#a74432"><path d="M254 172h10v9h-10zM280 174h10v8h-10zM342 173h10v8h-10zM370 172h10v9h-10z"/></g><g fill="#e8c66c"><path d="M250 184h8v8h-8zM278 184h8v8h-8zM338 184h8v8h-8zM366 184h8v8h-8z"/></g></g>
+    <g id="pizza-art">
+      <path fill="#9a5329" d="M238 174h12v-14h22v-10h98v10h24v14h10v14h-16v8h-20v4h-94v-4h-22v-8h-14z"/>
+      <path fill="#e29e49" d="M238 170h12v-12h22v-8h98v8h24v12h10v12h-16v8h-136v-8h-14z"/>
+      <path fill="#f4cf71" d="M256 170h16v-12h96v6h16v14h-16v6h-96v-6h-16z"/>
+      <path fill="#ac412d" d="M276 164h18v12h-18zM318 159h16v10h-16zM351 167h18v11h-18zM310 175h18v9h-18z"/>
+      <path fill="#648051" d="M298 161h9v7h-9zM339 173h8v7h-8zM366 158h8v7h-8z"/>
+    </g>
+    <g id="steak-art">
+      <path fill="#fffaf0" d="M232 175h172v13h-18v8H254v-8h-22z"/>
+      <path fill="#b3b6a1" d="M248 189h144v6h-16v5H264v-5h-16z"/>
+      <path fill="#773e29" d="M248 156h14v-9h36v-7h34v8h18v24h-13v10h-70v-6h-19z"/>
+      <path fill="#af593c" d="M248 155h14v-10h34v-6h36v7h18v18h-18v8h-70v-6h-14z"/>
+      <path stroke="#663627" stroke-width="6" d="M271 153l11 14m7-18 11 14m6-16 10 13"/>
+      <path fill="#78924c" d="M345 170h12v-15h12v9h20v16h-44z"/>
+      <path fill="#e4ae4c" d="M363 159h12v12h-12zM378 147h9v12h-9z"/>
+    </g>
+    <g id="coffee-art">
+      <path fill="#b8b69d" d="M254 185h132v9h-14v6H268v-6h-14z"/>
+      <path fill="#344936" d="M273 131h80v8h24v33h-25v10h-10v7h-56v-7h-13zm80 16v16h15v-16z" fill-rule="evenodd"/>
+      <path fill="#fff9e9" d="M279 137h68v38h-9v8h-48v-8h-11z"/>
+      <path fill="#844a30" d="M284 137h58v9h-58z"/>
+      <path fill="#be573b" d="M306 155h8v5h6v-5h8v10h-5v5h-11v-5h-6z"/>
+      <path fill="none" stroke="#b9b39d" stroke-width="6" d="M298 122v-9h-7v-12h7V91m22 31v-9h-7v-12h7V91"/>
+    </g>
+    <g id="ice-art">
+      <path fill="#863e33" d="M277 143h88v19h-10v11h-12v8h-16v11h17v8h-48v-8h17v-11h-16v-8h-11v-11h-9z"/>
+      <path fill="#c66c51" d="M283 150h76v11h-12v9h-52v-9h-12z"/>
+      <path fill="#805039" d="M280 143v-19h8v-10h24v10h8v19z"/>
+      <path fill="#e28c82" d="M319 143v-18h10v-10h22v9h9v19z"/>
+      <path fill="#edca7a" d="M299 130v-22h9v-9h24v9h9v22z"/>
+      <path fill="#fff8dd" d="M305 117v-9h10v-5h14v8h-13v6zM334 125h11v6h-11z"/>
+      <path fill="#78904e" d="M320 99V88h-11v-8h12v9h7v10z"/>
+      <path fill="#b03f2c" d="M314 93h14v12h-14z"/>
+    </g>
+  </defs>
+</svg>
+<main>
+  <header>
+    <a href="/">← parzi.dev</a>
+    <nav aria-label="Sayfa"><a href="#kurulum">Kurulum</a><a href="#tuslar">Tuşlar</a></nav>
+  </header>
+  <div class="title">
+    <h1>parzisfriend</h1>
+    <p>PlateUp!’ı tek başıma oynarken bir garsona ihtiyacım vardı. Taco’yla başladım. Şimdi botları oyundaki tüm menülere uyarlıyorum.</p>
+  </div>
+  <section aria-label="Menüler" id="menuler">
+    <div class="dishes" role="group" aria-label="Yemek seç">
+      <button type="button" aria-pressed="true" aria-controls="taco"><svg aria-hidden="true" viewBox="222 123 185 116"><use href="#taco-art"/></svg>Taco</button>
+      <button type="button" aria-pressed="false" aria-controls="pizza"><svg aria-hidden="true" viewBox="232 111 180 116"><use href="#pizza-art"/></svg>Pizza</button>
+      <button type="button" aria-pressed="false" aria-controls="steak"><svg aria-hidden="true" viewBox="224 102 186 128"><use href="#steak-art"/></svg>Biftek</button>
+      <button type="button" aria-pressed="false" aria-controls="coffee"><svg aria-hidden="true" viewBox="234 73 165 134"><use href="#coffee-art"/></svg>Kahve</button>
+      <button type="button" aria-pressed="false" aria-controls="ice"><svg aria-hidden="true" viewBox="253 72 135 132"><use href="#ice-art"/></svg>Dondurma</button>
+    </div>
+    <div class="spread">
+      <div id="notlar" aria-live="polite">
+        <article id="taco">
+          <div class="stage">Oyunda deniyorum</div>
+          <h2>Taco</h2>
+          <p>Tepside iki sade taco var, masaya da iki peynirli lazım. Bizim aşçı gidip sıfırdan dört tane daha yapıyordu. Artık elindekilere peynir ekliyor.</p>
+          <p>Garson da artık büfeye yürüyen müşterinin önünden tepsiyi almıyor.</p>
+        </article>
+        <article id="pizza" hidden>
+          <div class="stage">Pişirme çalışıyor</div>
+          <h2>Pizza</h2>
+          <p>Bot hamuru açıyor, sosu ve peyniri koyup pizzayı fırına veriyor. Pişince de çıkarıp tezgâha bırakıyor.</p>
+          <p>Bir masa sade, diğeri mantarlı isteyince dilimleri karıştırıyor mu, onu deneyeceğim.</p>
+        </article>
+        <article id="steak" hidden>
+          <div class="stage">Pişirme çalışıyor</div>
+          <h2>Biftek</h2>
+          <p>Bot bifteği pişirebiliyor. Sıradaki denemede aynı masadan biri az pişmiş, diğeri iyi pişmiş isteyecek. Bakalım ilkini zamanında ocaktan alacak mı?</p>
+        </article>
+        <article id="coffee" hidden>
+          <div class="stage">Planlıyorum</div>
+          <h2>Kahve</h2>
+          <p>Kahveciyi zaten tam otomatik kurmuştum. Bu sefer makineden fincanı alıp doğru masaya götürme işini garsona bırakmak istiyorum.</p>
+        </article>
+        <article id="ice" hidden>
+          <div class="stage">Planlıyorum</div>
+          <h2>Dondurma</h2>
+          <p>Bir top çilekli, iki top çikolatalı. Botun dolaptan doğru aromayı seçip kaç top koyduğunu takip etmesi gerekecek.</p>
+        </article>
+      </div>
+      <svg class="art" viewBox="0 0 480 360" role="img" aria-label="Tepsi taşıyan piksel aşçı" shape-rendering="crispEdges"><rect x="52" y="318" width="380" height="8" fill="#b9b39d"/><g fill="#263d2c"><path d="M96 76h24V60h32v16h24v20h-80zM104 96h64v60h-64zM88 156h96v16h16v112H72V172h16z"/><path d="M56 186h24v74H56zM184 186h32v24h-32zM92 280h32v38H92zM152 280h32v38h-32z"/></g><path fill="#faf5e8" d="M104 66h16V48h32v18h16v24h-64zM96 166h80v104H96z"/><path fill="#dfaa77" d="M112 100h48v48h-48zM200 190h24v18h-24z"/><path fill="#263d2c" d="M120 112h8v8h-8zM144 112h8v8h-8zM128 132h16v4h-16zM130 174h12v72h-12z"/><path fill="#a74432" d="M104 150h64v12h-64zM116 244h40v12h-40z"/><path fill="#8b6245" d="M206 208h230v16H206zM222 224h198v16H222z"/><path fill="#263d2c" d="M222 200h198v8H222zM238 240h166v8H238z"/><use id="meal" href="#taco-art"/><path d="M343 89h8v-8h8v8h8v8h-8v8h-8v-8h-8zM391 126h6v-6h6v6h6v6h-6v6h-6v-6h-6z" fill="#a74432"/></svg>
+    </div>
+  </section>
+  <section class="guide" aria-label="Mod bilgileri">
+    <details id="plan">
+      <summary>Sırada ne var?</summary>
+      <p>Önce aşçıyla garson dar mutfakta birbirini sıkıştırmadan çalışsın istiyorum. Sonra her menüde aynı şeyi deneyeceğim. Kalabalık bir masayı bota bırakıp gün sonunu görebiliyor muyum?</p>
+    </details>
+    <details id="kurulum">
+      <summary>Kurulum</summary>
+      <p>Oyun kapalıyken paketteki <code>parzisfriend</code> klasörünü PlateUp! içindeki <code>Mods</code> dizinine taşı. Eski <code>ChefBot</code> klasörü varsa onu dışarı al. Restoranın hazırlık aşamasında F1 ile ekibi seçip F8 ile başlat.</p>
+    </details>
+    <details id="tuslar">
+      <summary>Tuşlar</summary>
+      <dl>
+        <dt><kbd>F1</kbd></dt><dd>Harita, botlar ve tarifler</dd>
+        <dt><kbd>F2</kbd></dt><dd>Ayarları yeniden yükle</dd>
+        <dt><kbd>F3</kbd></dt><dd>Çıkış tezgâhının ürününü seç</dd>
+        <dt><kbd>F4</kbd></dt><dd>Tezgâh işaretlerini kaldır</dd>
+        <dt><kbd>F5</kbd></dt><dd>Servis tezgâhını işaretle</dd>
+        <dt><kbd>F6</kbd></dt><dd>Çalışma tezgâhını işaretle</dd>
+        <dt><kbd>F7</kbd></dt><dd>Bot ekle</dd>
+        <dt><kbd>F8</kbd></dt><dd>Botları başlat veya durdur</dd>
+        <dt><kbd>F9</kbd></dt><dd>Mutfağın o anki durumunu kaydet</dd>
+      </dl>
+    </details>
+  </section>
+  <footer><span>PlateUp! için bağımsız mod</span><a href="#">Başa dön ↑</a></footer>
+</main>
+<script>
+  const meal = document.querySelector('#meal');
+  const choices = document.querySelectorAll('.dishes button');
+  for (const button of choices) {
+    button.addEventListener('click', () => {
+      const dish = button.getAttribute('aria-controls');
+      for (const choice of choices) {
+        choice.setAttribute('aria-pressed', String(choice === button));
+        document.getElementById(choice.getAttribute('aria-controls')).hidden = choice !== button;
+      }
+      meal.setAttribute('href', '#' + dish + '-art');
+    });
+  }
+  function reveal(hash) {
+    const target = document.getElementById(hash.slice(1));
+    if (target instanceof HTMLDetailsElement) target.open = true;
+  }
+  document.querySelectorAll('nav a').forEach(link => {
+    link.addEventListener('click', () => reveal(link.hash));
+  });
+  window.addEventListener('hashchange', () => reveal(location.hash));
+  reveal(location.hash);
+</script>
+</body>
+</html>
