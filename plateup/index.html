@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="PlateUp! için parzisfriend modunun bot rolleri, taco otomasyonu, kontrolleri ve geliştirme notları.">
+<link rel="canonical" href="https://parzi.dev/plateup/">
+<script defer src="https://log.parzi.dev/__parzi/auto.js?ref=plateup"></script><title>parzisfriend — PlateUp! modu</title>
+<style>
+:root{--ink:#263d2c;--red:#a74432;--paper:#f5efdf;--line:#b9b39d}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#ded8c5;color:var(--ink);font-family:Georgia,serif}
+a{color:inherit}
+.sheet{max-width:1120px;margin:24px auto;background:var(--paper);padding:30px 6% 50px;box-shadow:0 8px 30px #473e2922}
+.top,.section-head,.footer{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.top{font:700 12px/1.3 monospace;letter-spacing:.12em;text-transform:uppercase;border-bottom:2px solid var(--ink);padding-bottom:18px}
+.top a{text-decoration:none}
+.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;padding:55px 0 38px}
+.eyebrow,.label{font:700 12px/1.3 monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
+h1{font-size:clamp(56px,9vw,106px);letter-spacing:-.07em;line-height:.85;margin:18px 0 24px}
+h2{font-size:clamp(32px,5vw,52px);letter-spacing:-.04em;margin:0}
+h3{font-size:23px;margin:0 0 8px}
+p{font-size:17px;line-height:1.55;margin:0}
+.intro{max-width:450px;font-size:20px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.button{display:inline-block;padding:14px 19px;background:var(--ink);color:var(--paper);text-decoration:none;font:700 13px monospace}
+.button.alt{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.art{width:100%;image-rendering:pixelated}
+.strip{display:flex;justify-content:space-between;gap:15px;padding:15px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);font:700 12px monospace;text-transform:uppercase;letter-spacing:.08em}
+.section{padding:52px 0;border-bottom:1px solid var(--ink)}
+.section-head{align-items:end;margin-bottom:30px}
+.roles{display:grid;grid-template-columns:repeat(4,1fr);gap:25px}
+.role{border-top:1px solid var(--line);padding-top:15px}
+.role span{font:700 12px monospace;color:var(--red)}
+.role h3{margin-top:15px}
+.role p,.steps p,.news p{font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:70px}
+.steps{counter-reset:steps}
+.step{display:grid;grid-template-columns:40px 1fr;gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+.step b{font:700 13px monospace;color:var(--red)}
+.keys div{display:flex;gap:20px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+kbd{min-width:48px;text-align:center;border:1px solid var(--ink);padding:8px;font:700 14px monospace}
+.news{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.news article{border-top:1px solid var(--line);padding-top:18px}
+.news h3{margin-top:12px}
+.footer{padding-top:25px;font:12px monospace}
+.footer a{font-weight:bold}
+@media(max-width:700px){.sheet{margin:0;padding:24px}
+.hero,.two{grid-template-columns:1fr;gap:25px}
+.hero{padding:40px 0 25px}
+.art{max-width:480px;margin:auto}
+.roles{grid-template-columns:1fr 1fr}
+.news{grid-template-columns:1fr;gap:25px}
+.strip{font-size:10px}
+.section{padding:38px 0}
+.top nav{display:none}
+}
+
+.button:hover{background:#a74432;color:#fff;border-color:#a74432}
+a:focus-visible{outline:3px dashed #a74432;outline-offset:5px}
+.hero>*{min-width:0}
+.sheet{padding-inline:clamp(22px,5.6vw,64px)}
+h1{font-size:clamp(44px,8.35vw,100px);letter-spacing:-.064em}
+.section-head{gap:12px}
+.role{min-width:0}
+.role h3{overflow-wrap:anywhere}
+.strip span{text-align:center}
+.intro{font-size:19px}
+
+@media(max-width:700px){h1{font-size:clamp(40px,15.2vw,84px)}
+.hero{padding-bottom:18px}
+.art{max-width:340px}
+.top nav{display:none}
+.strip{font-size:10px;letter-spacing:.01em}
+.two{gap:40px}
+.section-head{align-items:center}
+.section-head>span{display:none}
+.roles{gap:24px 18px}
+.role h3{font-size:20px}
+.role p{font-size:15px}
+.button{padding:13px 14px}
+.footer{align-items:start}
+.footer a{flex-shrink:0}
+}
+@media(max-width:380px){.roles{grid-template-columns:1fr}
+.actions{gap:8px}
+.button{font-size:12px;padding:12px 10px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}
+}
+</style></head><body><main class="sheet">
+<header class="top"><a href="/">← parzi.dev</a><nav><a href="#roller">Roller</a> &nbsp; / &nbsp; <a href="#kurulum">Kurulum</a> &nbsp; / &nbsp; <a href="#notlar">Notlar</a></nav><span>PlateUp!</span></header>
+<section class="hero"><div>
+<div class="eyebrow">PlateUp! için yerel mod</div>
+<h1>parzisfriend</h1><p class="intro">Aşçı mutfakta taco hazırlıyor. Garson stokları kontrol edip sipariş alıyor ve tepsileri topluyor.</p>
+<div class="actions"><a class="button" href="#notlar">Geliştirme notları ↓</a><a class="button alt" href="#kurulum">Kontroller</a></div></div>
+<svg class="art" viewBox="0 0 480 360" role="img" aria-label="Taco tepsisi taşıyan piksel aşçı çizimi" shape-rendering="crispEdges"><rect x="52" y="318" width="380" height="8" fill="#b9b39d"/><g fill="#263d2c"><path d="M96 76h24V60h32v16h24v20h-80zM104 96h64v60h-64zM88 156h96v16h16v112H72V172h16z"/><path d="M56 186h24v74H56zM184 186h32v24h-32zM92 280h32v38H92zM152 280h32v38h-32z"/></g><path fill="#faf5e8" d="M104 66h16V48h32v18h16v24h-64zM96 166h80v104H96z"/><path fill="#dfaa77" d="M112 100h48v48h-48zM200 190h24v18h-24z"/><path fill="#263d2c" d="M120 112h8v8h-8zM144 112h8v8h-8zM128 132h16v4h-16zM130 174h12v72h-12z"/><path fill="#a74432" d="M104 150h64v12h-64zM116 244h40v12h-40z"/><path fill="#8b6245" d="M206 208h230v16H206zM222 224h198v16H222z"/><path fill="#263d2c" d="M222 200h198v8H222zM238 240h166v8H238z"/><g fill="#d69242"><path d="M234 178h72v22h-72zM242 166h56v12h-56zM322 178h72v22h-72zM330 166h56v12h-56z"/></g><g fill="#648051"><path d="M240 170h14v8h-14zM264 162h16v10h-16zM288 170h12v8h-12zM328 170h14v8h-14zM350 162h16v10h-16zM378 170h12v8h-12z"/></g><g fill="#a74432"><path d="M254 172h10v9h-10zM280 174h10v8h-10zM342 173h10v8h-10zM370 172h10v9h-10z"/></g><g fill="#e8c66c"><path d="M250 184h8v8h-8zM278 184h8v8h-8zM338 184h8v8h-8zM366 184h8v8h-8z"/></g><path d="M343 89h8v-8h8v8h8v8h-8v8h-8v-8h-8zM391 126h6v-6h6v6h6v6h-6v6h-6v-6h-6z" fill="#a74432"/></svg>
+</section>
+<div class="strip"><span>Yerel oyun</span><span>Taco otomasyonu</span><span>PlateUp! / PC</span></div>
+<section class="section" id="roller">
+<div class="section-head"><div>
+<div class="label">01 / Ekip</div>
+<h2>İş bölümü</h2></div><span class="label">Dört rol</span></div>
+<div class="roles">
+<article class="role"><span>01</span>
+<h3>Aşçı</h3><p>Yemeği hazırlar, servis tezgâhına veya büfeye bırakır. Müşteri masasına gitmez.</p></article>
+<article class="role"><span>02</span>
+<h3>Garson</h3><p>Geliş sırası ve kalan süreye göre sipariş alır. Tezgâhtan veya büfeden servis yapar.</p></article>
+<article class="role"><span>03</span>
+<h3>Bulaşık ve temizlik</h3><p>Seçilen göreve göre tabakları yıkar veya mutfağa girmeden salonu temizler.</p></article>
+<article class="role"><span>04</span>
+<h3>Tümü</h3><p>Tek botla oynarken hem yemeği hazırlar hem servis ve bulaşık işlerini üstlenir.</p></article></div>
+</section>
+<section class="section two" id="kurulum"><div>
+<div class="section-head"><div>
+<div class="label">02 / Başlangıç</div>
+<h2>Kurulum</h2></div></div>
+<div class="steps">
+<div class="step"><b>01</b><p>Oyun kapalıyken mod paketindeki <strong>parzisfriend</strong> klasörünü PlateUp! içindeki <strong>Mods</strong> dizinine taşı.</p></div>
+<div class="step"><b>02</b><p>Eski <strong>ChefBot</strong> sürümü kuruluysa iki kopyanın aynı anda yüklenmemesi için eski klasörü <strong>Mods</strong> dışına taşı.</p></div>
+<div class="step"><b>03</b><p>Restoranı aç. Hazırlık aşamasında F1 ile görevleri seçip F8 ile botları başlat.</p></div></div></div><div>
+<div class="section-head"><div>
+<div class="label">03 / Kontroller</div>
+<h2>Tuşlar</h2></div></div>
+<div class="keys"><div><kbd>F1</kbd><span>Harita, ekip, tarifler ve tezgâhlar</span></div><div><kbd>F7</kbd><span>Yeni bot ekle</span></div><div><kbd>F8</kbd><span>Botları başlat / durdur</span></div><div><kbd>F9</kbd><span>Mutfak durumunu kitchen.txt dosyasına yaz</span></div></div></div>
+</section>
+<section class="section" id="notlar">
+<div class="section-head"><div>
+<div class="label">04 / Mutfak notları</div>
+<h2>Son değişiklikler</h2></div></div>
+<div class="news">
+<article>
+<div class="label">Taco / Hazırlık</div>
+<h3>Tepsiden masaya</h3><p>Aşçı uygun sade tepsiye peynir ekleyebiliyor. Raftan tepsi alamazsa stoğu tekrar kontrol ediyor. Kalabalık masalarda yer varsa fazladan bir tepsi hazırlıyor.</p></article>
+<article>
+<div class="label">Büfe / Çıkış</div>
+<h3>Büfede bekleme süresi</h3><p>Garson masanın uzaklığına ve müşterinin sabrına göre bekliyor. Müşteri büfeye doğru yürüyorsa tepsiyi almıyor. Sipariş bitince kalanları topluyor.</p></article></div>
+</section>
+<section class="section">
+<div class="label">05 / Sırada</div><h2 style="margin:12px 0 18px">Gelecek planı</h2><p>Kalabalık masalarda stok hedefini ve dar salonlarda botların birbirine yol vermesini canlı oyunda sınayacağım. F9 kayıtlarına botların neden beklediğini gösteren kısa bir özet eklemeyi planlıyorum.</p>
+</section>
+<footer class="footer"><span>parzisfriend · Resmî olmayan PlateUp! modu</span><a href="#">Başa dön ↑</a></footer></main></body></html>
