@@ -158,3 +158,20 @@ dt {font:bold 15px/1.6 var(--mono)}
   #items svg{flex-basis:32px;width:32px}
   .search input{width:136px;font-size:13px}
 }
+
+/* Release details use the existing paper layout. */
+h1 span {display:block;margin-top:8px;font:12px/1.35 var(--mono);text-align:center}
+.release {display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:20px 0;font:13px/1.5 var(--mono)}
+.release-links,.contact-links {display:flex;gap:12px 24px;flex-wrap:wrap}
+.release a,.contribute a,dialog p a {text-decoration:underline;text-underline-offset:4px}
+.contribute {padding:8px 0 24px;max-width:760px}
+.contribute h2 {font-size:20px;margin-bottom:9px}
+.contribute p {font-size:15px;margin-bottom:9px}
+.contribute p[lang="en"] {font-size:14px}
+.contact-links {margin-top:14px;font:14px/1.5 var(--mono)}
+@media(max-width:680px) {
+  h1 span {font-size:10px;text-align:left}
+  .release {padding:17px 0}
+  .release-links {gap:12px 20px}
+  .contribute {padding-bottom:15px}
+}

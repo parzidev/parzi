@@ -4,21 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff5df">
-  <meta name="description" content="PlateUp! için parzisfriend botları ve oyundaki yemekler. Malzemeleri, çeşitleri ve botlarla denediğim tarifleri menüden görebilirsin.">
-  <title>parzisfriend · PlateUp!</title>
+  <meta name="description" content="parzisfriend – Kitchen &amp; Service Bots. PlateUp! için açık kaynak aşçı, garson ve temizlik botları. Steam, kaynak kodu ve test notları.">
+  <title>parzisfriend – Kitchen &amp; Service Bots</title>
   <link rel="canonical" href="https://parzi.dev/plateup/">
-  <link rel="stylesheet" href="./menu.css">
+  <link rel="stylesheet" href="./menu.css?v=1.1.0">
   <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=plateup"></script>
   <script defer src="./dishes.js"></script>
   <script defer src="./mains.js"></script>
   <script defer src="./sides.js"></script>
   <script defer src="./sweets.js"></script>
-  <script defer src="./menu.js"></script>
+  <script defer src="./menu.js?v=1.1.0"></script>
 </head>
 <body>
   <header>
     <a href="/" class="home"><span aria-hidden="true">←</span> parzi.dev</a>
-    <h1><img src="./logo.svg" alt="parzisfriend"></h1>
+    <h1><img src="./logo.svg" alt="parzisfriend"><span>Kitchen &amp; Service Bots</span></h1>
     <nav aria-label="Mod"><button data-dialog="crew">Ekip</button><button data-dialog="help">Kurulum ve tuşlar</button></nav>
   </header>
   <main>
@@ -30,6 +30,20 @@
       <button data-dialog="crew" data-job="2" title="Garson" aria-label="Garson"></button>
       <button data-dialog="crew" data-job="3" title="Komi" aria-label="Komi"></button>
     </div>
+    <section class="release" aria-label="Sürüm ve bağlantılar">
+      <span>v1.1.0 · MIT · Açık kaynak</span>
+      <div class="release-links">
+        <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3857596999">Steam Atölyesi ↗</a>
+        <a href="https://github.com/parzidev/parzisfriend">GitHub ↗</a>
+        <a href="https://github.com/parzidev/parzisfriend/releases/latest">ZIP indir ↓</a>
+      </div>
+    </section>
+    <section class="contribute" aria-labelledby="contribute-title">
+      <h2 id="contribute-title">Yardıma ihtiyacım var</h2>
+      <p>En çok taco ve kahveyi denedim. Diğer tarifleri, iki garsonlu düzenleri ve çevirileri denemek için yardıma ihtiyacım var.</p>
+      <p lang="en">I need help testing more recipes, two-waiter layouts and translations.</p>
+      <div class="contact-links"><a href="https://github.com/parzidev/parzisfriend/issues">Sorun bildir ↗</a><a href="mailto:plateup@parzi.dev">plateup@parzi.dev</a></div>
+    </section>
     <section class="menu" aria-labelledby="menu-title">
       <div class="menu-head">
         <h2 id="menu-title">Menü</h2>
@@ -67,16 +81,16 @@
   <dialog id="help" aria-labelledby="help-title">
     <form method="dialog"><button aria-label="Kapat">×</button></form>
     <h2 id="help-title">Kurulum ve tuşlar</h2>
-    <p>PlateUp! kapalıyken paketteki <code>parzisfriend</code> klasörünü oyunun <code>Mods</code> dizinine taşı. Eski <code>ChefBot</code> klasörü varsa onu dışarı al.</p>
-    <p>Restoranın hazırlık aşamasında F1 ile ekibi seçip F8 ile başlat.</p>
+    <p><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3857596999">Steam Atölyesi’nden abone olabilirsin.</a> Elle kuracaksan <a href="https://github.com/parzidev/parzisfriend/releases/latest">son sürümü indir.</a> PlateUp! kapalıyken paketteki <code>parzisfriend</code> klasörünü oyunun <code>Mods</code> dizinine taşı. Eski <code>ChefBot</code> veya <code>parzisfriend</code> kopyası varsa onu dışarı al. Aynı anda tek kurulum kullan.</p>
+    <p>Restoranın hazırlık aşamasında F1 ile ekibi seçip F8 ile başlat. Menü oyunun dilini izler. F1’deki dil adına tıklayarak 12 dil arasından seçim yapabilirsin.</p>
     <dl id="keys"></dl>
   </dialog>
   <dialog id="notes" aria-labelledby="notes-title">
     <form method="dialog"><button aria-label="Kapat">×</button></form>
     <h2 id="notes-title">Geliştirme notları</h2>
-    <p>PlateUp!’ı tek başıma oynarken yanıma bir garson arıyordum. Sonra aşçıyı da ekledim. Şimdi en çok uğraştığım şey ikisinin aynı tepsiye koşmaması.</p>
+    <p>v1.1.0 ile menüye 12 dil ekledim. İki garson öncelikli masanın eksik porsiyonlarını ayırarak stok paylaşabiliyor. F9 son 30 saniyedeki bot kararlarını kaydediyor.</p>
     <p>Mesela büfede iki taco kalıyor. Garson onları orada bırakınca yeni gelen masa önceki siparişten yemeye başlıyor. O yüzden artık masayı açmadan önce büfeyi topluyor.</p>
-    <p>Oyundaki menüleri buraya ekledim. Botları her biriyle tek tek deneyeceğim. Şimdilik taco, pizza ve biftekle ilgili notlarım var.</p>
+    <p>Botları en çok taco ve kahvede denedim. Menüdeki her tarif ve kart kombinasyonu henüz doğrulanmadı. Yeni tarifler, iki garsonlu düzenler ve çeviriler için test desteğine ihtiyacım var.</p><p><a href="https://github.com/parzidev/parzisfriend/issues">GitHub’da sorun bildir</a> veya <a href="mailto:plateup@parzi.dev">plateup@parzi.dev</a> adresine yazabilirsin.</p>
   </dialog>
   <noscript>Menüyü açmak için JavaScript gerekiyor.</noscript>
 </body>

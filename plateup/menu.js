@@ -6,7 +6,7 @@
     taco:'Aşçı, tepside kalan sade tacolara peynir ekleyebiliyor. Garson da müşteri büfeye yürürken tepsiyi önünden almıyor.',
     pizza:'Aşçı hamuru hazırlayıp pizzayı fırına veriyor. Pişince çıkarıp tezgâha bırakıyor.',
     steak:'Bifteği pişirebiliyor. Sırada aynı masanın farklı pişirme isteklerini denemek var.',
-    coffee:'Kahveciyi makinelerle tam otomatik kurmuştum. Şimdi fincanları garsonun dağıtmasını deneyeceğim.',
+    coffee:'Kahveciyi aşçı ve garsonla denedim. Fincanların hazırlanması ve masaya götürülmesi çalışıyor. Diğer kahve çeşitlerini denemeye devam ediyorum.',
     ice:'İki top çikolata, bir top çilek. Botun hem aromayı hem de top sayısını takip etmesi gerekecek.',
     cracker:'Yılbaşı menüsünde başlangıç olarak masaya bırakılan küçük bir parti hediyesi.'
   };
