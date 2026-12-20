@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'read --battery --network',
         'watch --session-clock'
     ];
-    let receivedOrientationData = false;
+    let lastOrientationAt = -Infinity;
     let receivedMotionData = false;
     const gravity = { x: null, y: null, z: null };
 
@@ -252,25 +252,21 @@ document.addEventListener('DOMContentLoaded', () => {
         window.addEventListener('resize', updatePhoneFallback);
         screen.orientation?.addEventListener?.('change', updatePhoneFallback);
 
-        // Only use events the browser provides without an explicit permission request.
-        const orientation = window.DeviceOrientationEvent;
-        const motion = window.DeviceMotionEvent;
-        if (orientation && typeof orientation.requestPermission !== 'function') {
-            window.addEventListener('deviceorientation', handleOrientation, true);
-            window.addEventListener('deviceorientationabsolute', handleOrientation, true);
-        }
-        if (motion && typeof motion.requestPermission !== 'function') {
-            window.addEventListener('devicemotion', handleMotion, true);
-        }
+        // A browser can expose requestPermission even when access is already granted.
+        window.addEventListener('deviceorientation', handleOrientation, true);
+        window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+        window.addEventListener('devicemotion', handleMotion, true);
     }
 
     function updatePhoneFallback() {
-        if (!postureElement || receivedMotionData || receivedOrientationData) return;
+        if (!postureElement || receivedMotionData || Number.isFinite(lastOrientationAt)) return;
         const type = screen.orientation?.type || (window.innerWidth >= window.innerHeight ? 'landscape' : 'portrait');
         postureElement.textContent = type.startsWith('landscape') ? 'Screen landscape' : 'Screen portrait';
     }
 
     function handleMotion(event) {
+        // Motion is a fallback when the browser stops supplying orientation.
+        if (performance.now() - lastOrientationAt < 500) return;
         const sample = event.accelerationIncludingGravity;
         if (!sample || ![sample.x, sample.y, sample.z].every(Number.isFinite)) return;
         for (const axis of ['x', 'y', 'z']) {
@@ -289,29 +285,31 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function handleOrientation(event) {
-        if (Number.isFinite(event.beta) && Number.isFinite(event.gamma)) {
-            receivedOrientationData = true;
-            const beta = event.beta;
-            const gamma = event.gamma;
+        const { beta, gamma } = event;
+        if (Number.isFinite(beta)) {
+            lastOrientationAt = performance.now();
+            if (postureElement) {
+                // Match the beta thresholds used by /log.
+                let label = 'Level';
+                if (beta > 20) label = 'Tilted right';
+                else if (beta < -20) label = 'Tilted left';
+                if (postureElement.textContent !== label) postureElement.textContent = label;
+            }
             if (tiltElement) {
                 tiltElement.closest('.phone-hold-row')?.classList.add('is-visible');
-                tiltElement.textContent = `${Math.round(beta)}° / ${Math.round(gamma)}°`;
+                const side = Number.isFinite(gamma) ? ` / ${gamma.toFixed(1)}°` : '';
+                tiltElement.textContent = `${beta.toFixed(1)}°${side}`;
                 tiltElement.title = 'Front/back / side tilt';
             }
-            if (!receivedMotionData && postureElement && Math.abs(beta) < 24 && Math.abs(gamma) < 24) postureElement.textContent = 'Flat, screen up';
-            else if (!receivedMotionData && postureElement && Math.abs(beta) > 156 && Math.abs(gamma) < 24) postureElement.textContent = 'Flat, screen down';
-            else if (!receivedMotionData && postureElement && Math.abs(gamma) > 42) postureElement.textContent = `Looks like lying on ${gamma > 0 ? 'right' : 'left'} shoulder`;
-            else if (!receivedMotionData && postureElement && Math.abs(beta) > 58 && Math.abs(beta) < 124) postureElement.textContent = 'Upright';
-            else if (!receivedMotionData && postureElement) postureElement.textContent = 'Phone tilted';
         }
         let heading = null;
         if (Number.isFinite(event.webkitCompassHeading) && event.webkitCompassHeading >= 0) heading = event.webkitCompassHeading;
         else if ((event.absolute === true || event.type === 'deviceorientationabsolute')
             && [event.alpha, event.beta, event.gamma].every(Number.isFinite)) {
             const alpha = event.alpha * Math.PI / 180;
-            const beta = event.beta * Math.PI / 180;
-            const x = -Math.sin(alpha) * Math.cos(beta);
-            const y = Math.cos(alpha) * Math.cos(beta);
+            const betaRadians = beta * Math.PI / 180;
+            const x = -Math.sin(alpha) * Math.cos(betaRadians);
+            const y = Math.cos(alpha) * Math.cos(betaRadians);
             // Heading is undefined when the phone's top edge points vertically.
             if (Math.hypot(x, y) > 0.01) heading = Math.atan2(x, y) * 180 / Math.PI;
             else facingElement?.closest('.phone-hold-row')?.classList.remove('is-visible');
