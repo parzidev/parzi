@@ -67,7 +67,7 @@
             const lifetime = item.kind === 'social' ? 15000 : item.kind === 'ambient' ? 8000 : 45000;
             if ((item.stillRelevant && !item.stillRelevant()) || now - item.receivedAt > lifetime || (item.anchor && !validAnchor(item.anchor))) speechQueue.splice(i, 1);
         }
-        if (!activeSpeech && !document.hidden && now >= speechReadyAt && speechQueue.length) {
+        if (!activeSpeech && !nazarEntryUntil && !nazar?.carrying && !document.hidden && now >= speechReadyAt && speechQueue.length) {
             const next = speechQueue[0];
             if (observationsRead >= 3 && interludes.size < 2 && next.kind === 'visitor' && next.priority <= 3) {
                 const choices = messages.filter(text => !interludes.has(text)
@@ -218,6 +218,10 @@
     const PERCH_FOOT_SPAN = 17;
     // Talon centres in the atlas; the first two landing poses are still airborne.
     const perchFeet = [null, null, [1141, 499], [1566, 499], [276.5, 826], [714, 826], [1149.5, 826], [1570, 826]];
+    // Tip height relative to the top of each sprite crop.
+    const flightTip = [157,143,129,115,107,106,93,84,93,75,56,53,41,41,42,42,42,42,48,55,55,56,56,84,105,100,105,119,127,130,138,144];
+    const perchTip = [272,188,124,52,49,48,49,49];
+    let spriteBeak = null;
     const glyphCanvas = document.createElement('canvas');
     const glyphContext = glyphCanvas.getContext('2d', { willReadFrequently: true });
     const glyphCache = new Map();
@@ -274,6 +278,8 @@
     let consoleTrip = null;
     let stolenLetter = null;
     let heldLetter = null;
+    let nazarEntryUntil = 0;
+    let nazar = null;
     let lastPointer = null;
     function consolePoint(element) {
         try {
@@ -397,6 +403,12 @@
     function crow(element) {
         claimConsole('visit', consolePoint(element) ? element : null);
     }
+    crow.nazar = () => {
+        const heading = document.getElementById('profile-heading');
+        if (!initialized || !heading || document.hidden || consoleTrip || heldLetter || nazar?.carrying) return;
+        if (!validAnchor(heading)) heading.scrollIntoView({ block: 'center', behavior: 'instant' });
+        deliverNazar(heading);
+    };
     crow.steal = () => {
         if (stolenLetter || consoleTrip?.kind === 'steal') return 'z';
         const heading = document.getElementById('profile-heading');
@@ -469,6 +481,11 @@
 
         if (!state || isOwnerStale(state)) {
             state = createState();
+            const heading = document.getElementById('profile-heading');
+            if (heading && validAnchor(heading) && Math.random() < 0.2) {
+                nazarEntryUntil = Date.now() + 5000;
+                if (!reducedMotion.matches) state.x = getCurrentWindowShape().x - crowSize - 4;
+            }
             writeState(state);
         }
 
@@ -487,6 +504,7 @@
             lastSharedState = sharedState;
         }
 
+        if (state.ownerId !== instanceId) nazarEntryUntil = 0;
         if (state.ownerId !== instanceId && (consoleTrip || heldLetter)) {
             restoreLetter();
             consoleTrip = null;
@@ -500,7 +518,7 @@
 
         if (state.ownerId === instanceId) {
             updateOwnerState(now);
-            if (consoleTrip?.kind !== 'sleep') maybeSpeakWhileIdle(Date.now());
+            if (consoleTrip?.kind !== 'sleep' && !nazarEntryUntil && !nazar?.carrying) maybeSpeakWhileIdle(Date.now());
             updateFacing(Date.now());
             if (now - lastWriteAt > WRITE_INTERVAL) {
                 writeState(state);
@@ -523,6 +541,15 @@
     function updateOwnerState(now) {
         const time = Date.now();
         towerSurfaces = getTowerSurfaces();
+        if (nazarEntryUntil) {
+            // Wait just offscreen until the intro has painted the name and the bird is ready.
+            const heading = document.getElementById('profile-heading');
+            if (time >= nazarEntryUntil || consoleTrip || state.perch || document.hidden || !validAnchor(heading)) nazarEntryUntil = 0;
+            else if (!bot.dataset.renderer || !deliverNazar(heading)) {
+                state.updatedAt = time;
+                return;
+            }
+        }
         if (consoleUpdate(time)) return;
         state.motion ||= 'flight';
         const towerVisible = towerSurfaces.length > 0;
@@ -871,7 +898,7 @@
         return { x: win.x + contact.x, y: win.y + contact.y };
     }
 
-    function getLocalPerchSurface(element, selector) {
+    function getLocalPerchSurface(element, selector, measureDot = false) {
         const rect = element.getBoundingClientRect();
         const style = getComputedStyle(element);
         if (!rect.width || !rect.height || style.visibility !== 'visible' || style.display === 'none' || Number(style.opacity) === 0) return null;
@@ -888,6 +915,7 @@
         const key = [font, style.fontKerning, style.letterSpacing, style.wordSpacing, style.lineHeight, style.textTransform, style.textAlign, rect.width, rect.height, crowSize, ...nodes.map(node => node.textContent)].join('|');
         let cached = textPerchCache.get(element);
         if (!cached || cached.key !== key) {
+            let dot = null;
             const roof = new Float32Array(Math.ceil(rect.width));
             roof.fill(Infinity);
             const range = document.createRange();
@@ -909,6 +937,11 @@
                     // Range includes the font box; alpha pixels locate the actual ink within it.
                     const fontScale = bounds.height / (ink.ascent + ink.descent);
                     const baseline = bounds.top - rect.top + ink.ascent * fontScale;
+                    if (ink.dot) dot = {
+                        x: bounds.left - rect.left + ink.dot.x * fontScale,
+                        y: baseline + ink.dot.y * fontScale,
+                        size: Math.max(11, Math.round(ink.dot.size * fontScale * 1.27))
+                    };
                     ink.columns.forEach((top, column) => {
                         if (!Number.isFinite(top)) return;
                         const x = Math.round(bounds.left - rect.left + (ink.left + column) * fontScale);
@@ -928,10 +961,10 @@
                 // Both feet need an unbroken, nearly level patch of painted letter.
                 if (Number.isFinite(bottom) && bottom - top <= 3 * crowSize / BOT_SIZE) points.push({ x, y: top + 0.5 });
             }
-            cached = { key, points };
+            cached = { key, points, dot };
             textPerchCache.set(element, cached);
         }
-        return cached.points.length ? { rect, points: cached.points } : null;
+        return cached.points.length || measureDot ? { rect, points: cached.points, dot: cached.dot } : null;
     }
 
     function getGlyphInk(glyph, font, kerning) {
@@ -964,6 +997,25 @@
             }
         }
         const ink = { left, columns, ascent: metrics.fontBoundingBoxAscent, descent: metrics.fontBoundingBoxDescent };
+        // The first separate band of ink is the dot. The stem may have different bearings.
+        if (glyph === 'i') {
+            let x0 = width * 2, x1 = -1, y0 = height * 2;
+            for (let y = 0; y < height * 2; y++) {
+                let painted = false;
+                for (let x = 0; x < width * 2; x++) {
+                    if (pixels[(y * width * 2 + x) * 4 + 3] < 96) continue;
+                    x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+                    y0 = Math.min(y0, y); painted = true;
+                }
+                if (!painted && x1 >= 0) {
+                    if (y - y0 < height) ink.dot = {
+                        x: left + (x0 + x1 + 1) / 4, y: top + (y0 + y) / 4,
+                        size: Math.max(x1 - x0 + 1, y - y0) / 2
+                    };
+                    break;
+                }
+            }
+        }
         if (glyphCache.size > 96) glyphCache.clear();
         glyphCache.set(key, ink);
         return ink;
@@ -972,6 +1024,77 @@
     function invalidateTextPerches() {
         textPerchCache = new WeakMap();
         glyphCache.clear();
+        if (nazar && !nazar.carrying) placeNazar();
+    }
+
+    function deliverNazar(heading) {
+        const surface = getLocalPerchSurface(heading, '.name');
+        if (!surface?.dot) return false;
+        const perch = { windowId: instanceId, selector: '.name', index: 0, direction: 'right', nazar: true,
+            ratio: (surface.dot.x - crowSize * 0.30) / surface.rect.width, called: true, spoke: true };
+        const point = getPerchPoint(perch);
+        if (!point) return false;
+        nazarEntryUntil = 0;
+        const bead = nazar?.bead || document.createElement('img');
+        bead.className = 'nazar-bead';
+        bead.alt = '';
+        bead.src = 'images/nazar.svg';
+        bead.style.width = bead.style.height = Math.min(surface.dot.size, 15) + 'px';
+        bead.style.left = bead.style.top = '0';
+        nazar = { heading, bead, carrying: true };
+        if (reducedMotion.matches) {
+            placeNazar();
+            return true;
+        }
+        bot.appendChild(bead);
+        state.ownerId = state.windowId = instanceId;
+        approachPerch({ perch, point });
+        writeState(state);
+        return true;
+    }
+
+    function placeNazar() {
+        const { heading, bead } = nazar;
+        // Removing the z can leave no flat perch on narrow screens, but the i is still there.
+        const dot = getLocalPerchSurface(heading, '.name', true)?.dot;
+        if (!dot) return;
+        bead.style.width = bead.style.height = dot.size + 'px';
+        bead.style.left = dot.x + 'px';
+        bead.style.top = dot.y + 'px';
+        bead.style.transform = '';
+        if (nazar.carrying) {
+            heading.appendChild(bead);
+            nazar.carrying = false;
+            startSpeech({ kind: 'nazar', text: 'just in case.' }, Date.now());
+        }
+    }
+
+    function carryNazar(time, localX, localY) {
+        const { bead, heading } = nazar;
+        if (state.ownerId !== instanceId || !state.perch?.nazar || document.hidden) {
+            bead.remove();
+            nazar = null;
+            return;
+        }
+        const perched = state.motion === 'perched';
+        if (perched && !state.gesture) state.gesture = { kind: 'pick', at: time };
+        const age = perched ? time - state.gesture.at : 0;
+        const tip = raven?.beakPoint || spriteBeak;
+        let x = tip?.x ?? crowSize * 0.84, y = (tip?.y ?? crowSize * 0.43) - 1;
+        let swing = Math.sin(time / 180) * (perched ? 2 : 9);
+        if (age >= 300) {
+            const surface = getLocalPerchSurface(heading, '.name');
+            if (!surface?.dot) return;
+            nazar.release ||= { x, y };
+            const t = Math.min(1, (age - 300) / 250);
+            const { rect, dot } = surface;
+            x = nazar.release.x * (1 - t) + (rect.left + dot.x - localX) * t;
+            y = nazar.release.y * (1 - t * t) + (rect.top + dot.y - localY - dot.size / 2) * t * t;
+            bead.style.width = bead.style.height = (Math.min(dot.size, 15) + Math.max(0, dot.size - 15) * t) + 'px';
+            swing *= 1 - t;
+            if (t === 1) { placeNazar(); return; }
+        }
+        bead.style.transform = `translate(${x}px, ${y}px) translateX(-50%) rotate(${swing}deg)`;
     }
 
     function takeOff() {
@@ -1059,6 +1182,11 @@
         const feet = perching ? perchFeet[frame] : null;
         const x = feet ? PERCH_FOOT_X - (feet[0] - sourceX) * scale : perching ? (72 - (right - left) * scale) / 2 - 2 * scale : 55 - (right - 28 - sourceX) * scale;
         const y = feet ? PERCH_FOOT_Y - (feet[1] - sourceY) * scale : perching ? 68 - (bottom - sourceY) * scale : 42 - ([188, 377, 561, 761][Math.floor(frame / 8)] - sourceY) * scale;
+        const tipX = x + (right - sourceX - 1) * scale;
+        spriteBeak = {
+            x: (bot.dataset.direction === 'left' ? 72 - tipX : tipX) * crowSize / 72,
+            y: (Math.max(0, y - lift) + (top - sourceY + (perching ? perchTip : flightTip)[frame]) * scale) * crowSize / 72
+        };
         context.setTransform(2, 0, 0, 2, 0, 0);
         context.clearRect(0, 0, 72, 72);
         if (bot.dataset.direction === 'left') { context.translate(72, 0); context.scale(-1, 1); }
@@ -1113,8 +1241,9 @@
         // A local observation stays readable when the shared bird visits another window.
         const speech = secretSpeech || activeSpeech;
         const onTower = !secretSpeech && state.perch?.towerId && state.perch.windowId === instanceId;
-        const anchor = !consoleTrip && !heldLetter && !onTower && speech?.anchor?.getBoundingClientRect();
-        const local = !consoleTrip && !heldLetter && !onTower && speech && speech.kind !== 'ambient';
+        const anchored = !consoleTrip && !heldLetter && !onTower && !nazar?.carrying && speech?.kind !== 'nazar';
+        const anchor = anchored && speech?.anchor?.getBoundingClientRect();
+        const local = anchored && speech && speech.kind !== 'ambient';
         const localX = anchor ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, anchor.left + anchor.width / 2 - crowSize / 2)) : local ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, state.x - win.x)) : state.x - win.x;
         const localY = anchor ? Math.max(Math.min(150, window.innerHeight - crowSize - 16), Math.min(window.innerHeight - crowSize - 16, anchor.bottom + 12)) : local ? Math.max(Math.min(160, window.innerHeight / 2), Math.min(window.innerHeight - crowSize - 16, state.y - win.y)) : state.y - win.y;
         const isVisible = localX > -crowSize && localY > -crowSize && localX < window.innerWidth && localY < window.innerHeight;
@@ -1140,6 +1269,7 @@
             catch { useSprite(); }
         }
 
+        if (nazar?.carrying) carryNazar(time, localX, localY);
         if (heldLetter) {
             const point = raven?.beakPoint;
             let x = point?.x ?? crowSize * (bot.dataset.direction === 'left' ? .20 : .80);
@@ -1173,6 +1303,7 @@
             if (bubble.textContent !== line) bubble.textContent = line;
             bubble.classList.add('is-visible');
             bubble.style.marginLeft = '0px';
+            bubble.classList.toggle('is-aside', speech.kind === 'nazar' && localY < 60);
             const bounds = bubble.getBoundingClientRect();
             const offset = bounds.left < 16 ? 16 - bounds.left : bounds.right > window.innerWidth - 16 ? window.innerWidth - 16 - bounds.right : 0;
             bubble.style.marginLeft = `${offset}px`;

@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../js/wanderer.js', import.meta.url), 'utf8');
 const flightSource = await readFile(new URL('../js/raven-flight.js', import.meta.url), 'utf8');
 const { galataMessages, anatomyReplies } = JSON.parse(await readFile(new URL('../data/crow-messages.json', import.meta.url), 'utf8'));
-function setup({ blocked = false, mobile = false, reduced = false, loaded = false, remote = false, rendererFailure = false, tower = null, flight = false, initialNow = 100000, perches = {}, random = Math.random } = {}) {
+function setup({ blocked = false, mobile = false, reduced = false, loaded = false, remote = false, rendererFailure = false, tower = null, flight = false, initialNow = 100000, perches = {}, random = Math.random, ink = null } = {}) {
     let now = initialNow;
     let frame;
     const events = () => ({
@@ -17,7 +17,7 @@ function setup({ blocked = false, mobile = false, reduced = false, loaded = fals
     const element = () => ({
         ...events(), dataset: {}, style: {}, textContent: '', offsetWidth: mobile ? 72 : 81,
         classList: { values: new Set(), add(x) { this.values.add(x); }, remove(x) { this.values.delete(x); }, toggle(x, on) { on ? this.add(x) : this.remove(x); }, contains(x) { return this.values.has(x); } },
-        setAttribute() {}, cloneNode() { return element(); }, replaceWith() {}, getContext() { return null; },
+        setAttribute() {}, cloneNode() { return element(); }, replaceWith() {}, getContext() { return ink; },
         getBoundingClientRect() { return { left: -30, right: 200 }; }
     });
     const bubble = element();
@@ -40,7 +40,7 @@ function setup({ blocked = false, mobile = false, reduced = false, loaded = fals
     const context = { document, window, CustomEvent: class { constructor(type, { detail }) { this.type = type; this.detail = detail; } }, Date: Clock, Image: class {}, console,
         Math: Object.assign(Object.create(Math), { random }),
         performance: { now: () => now, getEntriesByType: () => [] },
-        getComputedStyle: () => ({ visibility: 'visible', display: 'block', opacity: '1' }),
+        getComputedStyle: () => ({ visibility: 'visible', display: 'block', opacity: '1', fontSize: '80px' }),
         localStorage: { getItem(key) { if (blocked) throw Error('denied'); return storage.get(key) ?? null; }, setItem(key, value) { if (blocked) throw Error('denied'); storage.set(key, value); } },
         setTimeout() {}, setInterval() {}, requestAnimationFrame(callback) { frame = callback; },
         fetch: async () => ({ ok: true, json: async () => data }) };
@@ -720,6 +720,70 @@ function headingFor(app) {
     return { heading, node };
 }
 function settle(app, ms = 4000) { for (let n = 0; n < ms; n += 50) app.step(50); }
+
+function nazarVisit(chance, reduced = false) {
+    const perches = {};
+    // A flat z and a separate 10px dot, followed by 5px of clear space above the stem.
+    const ink = {
+        setTransform() {}, fillText() {},
+        measureText(glyph) {
+            this.width = glyph === 'i' ? 10 : 32;
+            return { fontBoundingBoxAscent: 70, fontBoundingBoxDescent: 10,
+                actualBoundingBoxAscent: 60, actualBoundingBoxDescent: 0,
+                actualBoundingBoxLeft: 0, actualBoundingBoxRight: this.width };
+        },
+        getImageData(_x, _y, width, height) {
+            const data = new Uint8Array(width * height * 4);
+            for (let y = 2; y < height - 2; y++) {
+                if (this.width === 10 && y >= 22 && y < 32) continue;
+                data.fill(255, (y * width + 2) * 4, (y * width + width - 2) * 4);
+            }
+            return { data };
+        }
+    };
+    const app = setup({ perches, random: () => chance, reduced, flight: true, ink });
+    const { node, heading } = headingFor(app);
+    Object.defineProperty(node, 'textContent', { get: () => node.data });
+    perches['.name'] = [heading];
+    app.document.getElementById = id => id === 'profile-heading' ? heading : null;
+    app.document.createRange = () => ({
+        setStart(_node, i) { this.i = i; }, setEnd() {},
+        getBoundingClientRect() { return { left: 300 + this.i * 40, top: 300, width: 40, height: 80 }; }
+    });
+    app.bot.appendChild = heading.appendChild = function(child) { child.parent = this; app.bead = child; };
+    return { app, node, heading };
+}
+
+test('the crow carries the bead before speaking and the dot follows the stolen z', async () => {
+    const { app, heading, node } = nazarVisit(0.1);
+    await app.ready();
+    const lines = [];
+    app.window.addEventListener('parzi:crow-spoke', e => lines.push(e.detail.text));
+    settle(app, 1000);
+    assert.equal(app.bead.parent, app.bot);
+    assert.equal(lines.length, 0);
+    settle(app, 5600);
+    const bead = app.bead;
+    assert.equal(bead.parent, heading);
+    assert.equal(bead.style.left, '165px');
+    assert.equal(bead.style.top, '15px');
+    assert.equal(node.data, 'parzi');
+    assert.deepEqual(lines, ['just in case.']);
+    app.window.crow.steal(); settle(app);
+    assert.equal(bead.style.left, '125px');
+    app.window.crow.return(); settle(app);
+    assert.equal(bead.style.left, '165px');
+    assert.equal(lines.filter(line => line === 'just in case.').length, 1);
+});
+
+test('an ordinary visit can request the bead with reduced motion and without a flight', async () => {
+    const { app, heading } = nazarVisit(0.7, true);
+    await app.ready(); settle(app, 1000);
+    assert.equal(app.bead, undefined);
+    app.window.crow.nazar();
+    assert.equal(app.bead.parent, heading);
+    assert.equal(app.bead.alt, '');
+});
 
 test('console pointer call claims local flight and thoughts do not mutate state', async () => {
     const app = setup({remote: true}); await app.ready();
