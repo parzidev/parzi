@@ -5,7 +5,6 @@
   const reports = {
     taco:'Aşçı, tepside kalan sade tacolara peynir ekleyebiliyor. Garson da müşteri büfeye yürürken tepsiyi önünden almıyor.',
     pizza:'Aşçı hamuru hazırlayıp pizzayı fırına veriyor. Pişince çıkarıp tezgâha bırakıyor.',
-    steak:'Bifteği pişirebiliyor. Sırada aynı masanın farklı pişirme isteklerini denemek var.',
     coffee:'Kahveciyi aşçı ve garsonla denedim. Fincanların hazırlanması ve masaya götürülmesi çalışıyor. Diğer kahve çeşitlerini denemeye devam ediyorum.',
     ice:'İki top çikolata, bir top çilek. Botun hem aromayı hem de top sayısını takip etmesi gerekecek.',
     cracker:'Yılbaşı menüsünde başlangıç olarak masaya bırakılan küçük bir parti hediyesi.'
@@ -35,7 +34,10 @@
     const ingredients = dish.ingredients ? '<p>' + dish.ingredients + '</p>' : '';
     const variants = dish.variants.length ? '<p class="extras"><b>Seçenekler</b><br>' + dish.variants.join(' · ') + '</p>' : '';
     $('ticket').innerHTML = caption + sprite(dish.id) + '<h3>' + dish.name + '</h3>' + ingredients +
-      variants + (note ? '<p class="report">' + note + '</p>' : '');
+      variants + (note ? '<p class="report">' + note + '</p>' : '') +
+      (window.PLATEUP_DECISIONS?.some(g => (window.plateupDishKey?.(g.key) || g.key) === dish.id) ? '<p><button class="graph-link" data-graph="' + dish.id + '">Bot kararlarını gör ↗</button></p>' : '');
+    const graph = $('ticket').querySelector('[data-graph]');
+    if (graph) graph.onclick = () => window.selectPlateupDecision?.(graph.dataset.graph);
   }
   function render(keep = false) {
     const pages = Math.ceil(matches.length / size());
