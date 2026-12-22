@@ -3,10 +3,10 @@
 
   // Start above the entrance and move to the right around the gallery.
   const books = {
-    // Turkish rendering of the ending. https://edinburghuniversitypress.com/pub/media/ebooks/9781474411431.pdf#page=57
+    // Constance Garnett’s translation. https://www.gutenberg.org/files/36034/36034-h/36034-h.htm
     1: {
-      lang: 'tr', title: 'Beyaz Geceler', author: 'F. M. Dostoyevski', subtitle: 'Bir Hayalperestin Anıları',
-      quote: 'Bir insanın bütün ömrü için bir dakikalık mutluluk az mı?'
+      title: 'White Nights', author: 'Fyodor Dostoevsky', subtitle: 'Memoirs of a Dreamer',
+      quote: 'My God, a whole moment of happiness! Is that too little for the whole of a man’s life?'
     },
     // Parzi’s wording of the passage in Part I, chapter V.
     2: {
