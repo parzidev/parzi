@@ -13,7 +13,7 @@
   <script defer src="./mains.js"></script>
   <script defer src="./sides.js"></script>
   <script defer src="./sweets.js"></script>
-  <link rel="stylesheet" href="./decisions.css">
+  <link rel="stylesheet" href="./decisions.css?v=13">
   <script defer src="./decisions-data.js"></script>
   <script defer src="./decisions.js?v=2"></script>
   <script defer src="./menu.js?v=1.1.1"></script>
@@ -41,13 +41,29 @@
         <a href="https://github.com/parzidev/parzisfriend/releases/latest">ZIP indir ↓</a>
       </div>
     </section>
+    <section id="model" class="live-model" aria-labelledby="live-title">
+      <div>
+        <h2 id="live-title">Biftekçi · 13. gün</h2>
+        <p>Gerçek oyun · PPO · 54 güncelleme</p>
+        <p>13. günde 5 masa tamamlandı. 14. günün sonucu kaydedilmedi.</p>
+      </div>
+      <table aria-label="Gerçek oyunda günü geçmek için yapılan denemeler">
+        <thead><tr><th scope="col">Gün</th><th scope="col">10</th><th scope="col">11</th><th scope="col">12</th><th scope="col">13</th></tr></thead>
+        <tbody><tr><th scope="row">Deneme</th><td>6</td><td>5</td><td>1</td><td>2</td></tr></tbody>
+      </table>
+      <div class="release-links">
+        <a href="https://github.com/parzidev/parzisfriend/releases/download/ppo-day13-r49/parzisfriend-day13.zip">Deneysel mod + model ↓</a>
+        <a href="https://github.com/parzidev/parzisfriend/releases/download/ppo-day13-r49/model-day13.zip">Yalnız model ↓</a>
+        <a href="https://github.com/parzidev/parzisfriend/tree/experiment/ppo-day15/models/steak-day13">Kurulum ve veriler ↗</a>
+        <a href="https://github.com/parzidev/parzisfriend/tree/experiment/ppo-day15">Kaynak kod ↗</a>
+      </div>
+    </section>
     <section id="decisions" class="decisions" aria-labelledby="decisions-title">
       <div class="decision-heading"><div><h2 id="decisions-title">Botların kararları</h2><p>20 menü · Menü başına 16 simülasyon<br>15 günü tamamlayan denemeler 225/320 → 284/320</p></div><div id="decision-sprite"></div><label>Menü <select id="decision-menu"></select></label></div>
       <div class="decision-controls"><label>Bot <select id="decision-role"></select></label><label>Karar <select id="decision-head"></select></label><div class="model-controls" role="group" aria-label="Model"><button data-model="0">İlk model</button><button data-model="1">Seçilen model</button></div></div>
       <div class="decision-meta"><strong id="decision-result"></strong><span id="decision-stats"></span></div>
       <div class="graph-scroll" id="graph-wrap"><svg id="decision-graph" viewBox="0 0 700 290" role="img"></svg></div><p id="decision-key" class="decision-key"><span>— Pozitif bağlantı</span><span>╌ Negatif bağlantı</span></p><p id="decision-totals" class="decision-totals"></p>
       <div class="decision-example"><button id="decision-prev" aria-label="Önceki örnek">←</button><span id="decision-index"></span><button id="decision-next" aria-label="Sonraki örnek">→</button><span id="decision-change"></span></div>
-      <p class="decision-real">Biftekçi · Gerçek oyun<br>Ekip 10. günü 31. denemede geçti. Beş masada 16 isteğin hepsini zamanında karşıladı.</p>
       <details><summary>Menüleri karşılaştır</summary><div class="decision-table"><table><thead><tr><th>Menü</th><th>İlk model · biten deneme / gün</th><th>Seçilen model · biten deneme / gün</th></tr></thead><tbody id="decision-table"></tbody></table></div></details>
     </section>
     <section class="contribute" aria-labelledby="contribute-title">
