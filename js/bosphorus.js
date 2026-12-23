@@ -23,6 +23,7 @@
         let width = 0, height = 0, scale = 1, frame = 0, lastFrame = 0;
         let elapsed = 0, flight = -100, visible = true, ink, paper, lightMode;
         let lastVoyage = null, voyageTimer = 0;
+        let snowbank = null, snowLoading = false;
         let rain = false, snow = false, fog = false, storm = false, wind = 0, night = false, lastMinute = -1, hour = 12, sky = 'clear';
         let lettering = [], textRight = 0, textBottom = 0, daylightStart = 7, daylightEnd = 19;
         const clock = new Intl.DateTimeFormat('en-GB', {
@@ -64,6 +65,22 @@
                 wind = 2;
             }
             lastMinute = Math.floor(Date.now() / 60000);
+            if (!snow && snowbank) {
+                visibility.unobserve(snowbank.layer);
+                inView.delete(snowbank.layer);
+                visible = inView.size > 0;
+                snowbank.remove();
+                snowbank = null;
+            } else if (snow && !snowbank && !snowLoading) {
+                snowLoading = true;
+                import('./snow.js?v=20261224').then(({attachSnow}) => {
+                    if (!snow) return;
+                    snowbank = attachSnow(host, motion, draw);
+                    visibility.observe(snowbank.layer);
+                    draw();
+                }).catch(() => { /* Keep the ferry and snowfall usable offline. */ })
+                    .finally(() => { snowLoading = false; });
+            }
         }
 
         function line(points, alpha = 1, weight = .7, color = ink) {
@@ -257,10 +274,11 @@
             if (rain || snow) for (let i = 0; i < count; i++) {
                 const depth = seeded(i + 700);
                 const fall = t * (snow ? 9 + depth*14 : (storm ? 95 : 55) + depth*45);
-                const y = (seeded(i+800)*water + fall) % water;
+                const bottom = snow ? height : water;
+                const y = (seeded(i+800)*bottom + fall) % bottom;
                 const drift = snow ? wind*.65*t + 5*Math.sin(t*1.1+i) : fall*(.12+wind*.046);
                 const x = ((seeded(i+600)*width - drift) % width + width) % width;
-                const fade = Math.min(1, y/9, (water-y)/9, x/20, (width-x)/20);
+                const fade = Math.min(1, y/9, (bottom-y)/9, x/20, (width-x)/20);
                 if (snow) {
                     const r = .55 + depth*.95;
                     ellipse(x, y, r, r, fade*(.34+depth*.46), ink, 0);
@@ -381,6 +399,7 @@
                 const size = i>2?2.8:3.7;
                 path(`M${gx-size*2} ${gy+wing}q${size} -3 ${size*2} 0q${size} -3 ${size*2} ${wing}`,null,i>2?burst*.62:.62,.8);
             }
+            snowbank?.paint(ctx, width, height, t, !lightMode);
             if (document.documentElement.dataset.anatomy === 'on') {
                 const styles = getComputedStyle(document.documentElement);
                 const accent = styles.getPropertyValue('--anatomy-accent').trim() || '#8a5141';
@@ -489,7 +508,18 @@
         document.fonts?.ready.then(()=>{measureLettering();draw();});
         new MutationObserver(()=>{environment();draw();}).observe(document.documentElement,{attributes:true,attributeFilter:['class','data-theme','data-retro','style']});
         if(card) new MutationObserver(()=>{environment();draw();}).observe(card,{attributes:true,attributeFilter:['class','data-wind-speed','data-weather-period','data-sky','data-preview-time']});
-        new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;resume();}).observe(host);
+        // A tall snowman can still be in view after the ferry scrolls offscreen.
+        const inView = new Set([host]);
+        const visibility = new IntersectionObserver(entries => {
+            for (const entry of entries) {
+                if (entry.target !== host && entry.target !== snowbank?.layer) continue;
+                if (entry.isIntersecting) inView.add(entry.target);
+                else inView.delete(entry.target);
+            }
+            visible = inView.size > 0;
+            resume();
+        });
+        visibility.observe(host);
         document.addEventListener('visibilitychange',resume);
         motion.addEventListener('change',resume);
         // Static reduced-motion scenes still follow Istanbul daylight and updated weather.

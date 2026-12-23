@@ -6,9 +6,10 @@ import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../js/wanderer.js', import.meta.url), 'utf8');
 const flightSource = await readFile(new URL('../js/raven-flight.js', import.meta.url), 'utf8');
 const { galataMessages, anatomyReplies } = JSON.parse(await readFile(new URL('../data/crow-messages.json', import.meta.url), 'utf8'));
-function setup({ blocked = false, mobile = false, reduced = false, loaded = false, remote = false, rendererFailure = false, tower = null, flight = false, initialNow = 100000, perches = {}, random = Math.random, ink = null } = {}) {
+function setup({ blocked = false, mobile = false, reduced = false, loaded = false, remote = false, rendererFailure = false, beakRenderer = false, imagesReady = false, tower = null, flight = false, initialNow = 100000, perches = {}, random = Math.random, ink = null } = {}) {
     let now = initialNow;
     let frame;
+    let renderedBeak = { x: 58, y: 30 };
     const events = () => ({
         handlers: {},
         addEventListener(name, callback) { (this.handlers[name] ||= []).push(callback); },
@@ -32,12 +33,22 @@ function setup({ blocked = false, mobile = false, reduced = false, loaded = fals
         querySelectorAll: selector => perches[selector] || [], getElementById: () => null };
     const window = { ...events(), innerWidth: mobile ? 375 : 1200, innerHeight: mobile ? 667 : 800,
         screenX: 0, screenY: 0, matchMedia: () => ({ matches: reduced }) };
+    if (beakRenderer) window.RavenRenderer = class {
+        ready = Promise.resolve(true);
+        get beakPoint() { return renderedBeak; }
+        draw({ gesture, time }) {
+            const age = gesture?.kind === 'pick' ? (time - gesture.at) / 650 : 0;
+            renderedBeak = { x: 58, y: 30 + (beakRenderer === 'moving' ? Math.sin(Math.min(1, age) * Math.PI) * 12 : 0) };
+            return true;
+        }
+        static turnToward() { return null; }
+    };
     if (rendererFailure) window.RavenRenderer = class { constructor() { throw Error('no GPU'); } static turnToward() { return null; } };
     const storage = new Map();
     if (remote) storage.set('wanderBotState', JSON.stringify({ x: 3000, y: 3000, targetX: 3000, targetY: 3000, updatedAt: now, ownerId: 'other', windowId: 'other', message: '', messageUntil: 0 }));
     const data = { messages: ['old greeting'], transitionMessages: [], perchMessages: ['ordinary perch'], galataMessages, anatomyReplies, events: { towerStep: 'took the stairs. last two, anyway.', towerClick: 'yes, galata. found somewhere to sit.', towerAgain: 'you can turn the tower. i’m keeping this spot.' } };
     class Clock extends Date { static now() { return now; } }
-    const context = { document, window, CustomEvent: class { constructor(type, { detail }) { this.type = type; this.detail = detail; } }, Date: Clock, Image: class {}, console,
+    const context = { document, window, CustomEvent: class { constructor(type, { detail }) { this.type = type; this.detail = detail; } }, Date: Clock, Image: class { complete = imagesReady; naturalWidth = imagesReady ? 1800 : 0; naturalHeight = 900; }, console,
         Math: Object.assign(Object.create(Math), { random }),
         performance: { now: () => now, getEntriesByType: () => [] },
         getComputedStyle: () => ({ visibility: 'visible', display: 'block', opacity: '1', fontSize: '80px' }),
@@ -48,7 +59,7 @@ function setup({ blocked = false, mobile = false, reduced = false, loaded = fals
     vm.createContext(context);
     if (flight) vm.runInContext(flightSource, context);
     vm.runInContext(source, context);
-    return { document, window, bot, bubble, get canvas() { return paintedCanvas; }, storage,
+    return { document, window, bot, bubble, get beak() { return renderedBeak; }, get canvas() { return paintedCanvas; }, storage,
         async ready() { await new Promise(resolve => setImmediate(resolve)); document.dispatchEvent({ type: 'DOMContentLoaded' }); },
         send(text, priority = 0) { window.dispatchEvent({ type: 'parzi:visitor-message', detail: { text, priority } }); },
         setTime(time) { now = time; },
@@ -939,4 +950,151 @@ test('explicit ferry and tower requests cannot overwrite a sleeping console task
         assert.equal(after.gesture.kind, 'sleep');
         assert.equal(after.gesture.at, before.gesture.at);
     }
+});
+
+
+function carrotRequest(app, point = { x: 700, y: 610, size: 12 }) {
+    const visit = { taken: 0, finished: 0, point, carried: [], calls: [] };
+    app.bot.appendChild = carrot => visit.carried.push(carrot);
+    const create = app.document.createElement;
+    app.document.createElement = name => Object.assign(create(name), { remove() { this.removed = true; } });
+    app.window.dispatchEvent({ type: 'parzi:snow-carrot', detail: {
+        locate() { visit.calls.push('locate'); return visit.point; },
+        take() {
+            const state = crowState(app);
+            visit.contact = { x: state.x + app.beak.x - app.window.screenX, y: state.y + app.beak.y - app.window.screenY };
+            visit.calls.push('take'); visit.taken++; return visit.point;
+        },
+        done() { visit.calls.push('done'); visit.finished++; }
+    } });
+    return visit;
+}
+
+for (const options of [{}, { flight: true }, { reduced: true, flight: true }, { beakRenderer: 'moving', flight: true }]) {
+    test(`snow carrot is picked at the beak and carried to another visible perch ${JSON.stringify(options)}`, async () => {
+        const ferry = ferryFixture();
+        const app = setup({ beakRenderer: true, ...options, perches: { '.ferry-perch': [ferry] } });
+        await app.ready();
+        const visit = carrotRequest(app);
+        assert.equal(visit.finished, 0);
+        assert.equal(visit.taken, 0);
+        for (let i = 0; i < 180 && !visit.taken; i++) app.step(50);
+        assert.equal(visit.taken, 1);
+        assert.ok(Math.hypot(visit.contact.x - visit.point.x, visit.contact.y - visit.point.y) < 8);
+        assert.equal(visit.carried.length, 1);
+        assert.match(visit.carried[0].style.cssText, /#d0803b/);
+        assert.match(visit.carried[0].style.cssText, /width:12px/);
+        assert.match(visit.carried[0].style.transform, /translate\(58px,/);
+        assert.equal(visit.finished, 0);
+        app.step(350);
+        assert.equal(crowState(app).perch?.selector, '.ferry-perch');
+        let landed = false;
+        for (let i = 0; i < 260 && !visit.finished; i++) {
+            app.step(50);
+            if (crowState(app).motion === 'perched') landed = true;
+        }
+        assert.ok(landed);
+        assert.equal(visit.finished, 1);
+        assert.equal(visit.carried[0].removed, true);
+        app.step(1000);
+        assert.equal(visit.taken, 1);
+        assert.equal(visit.finished, 1);
+        assert.ok(![...app.storage.values()].some(value => /carrot|locate|takenAt/.test(value)));
+    });
+}
+
+test('snow carrot with no available perch departs in normal flight', async () => {
+    const app = setup({ beakRenderer: true, flight: true }); await app.ready();
+    const visit = carrotRequest(app);
+    for (let i = 0; i < 400 && !visit.finished; i++) app.step(50);
+    assert.equal(visit.taken, 1);
+    assert.equal(visit.finished, 1);
+    assert.equal(crowState(app).perch, null);
+    assert.equal(crowState(app).motion, 'flight');
+});
+
+for (const reason of ['unready', 'remote', 'hidden', 'console', 'perched', 'invalid']) {
+    test(`snow carrot immediately releases an unavailable crow: ${reason}`, async () => {
+        const app = setup({ beakRenderer: reason !== 'unready', remote: reason === 'remote' });
+        if (reason !== 'unready') await app.ready();
+        if (reason === 'hidden') app.document.hidden = true;
+        if (reason === 'console') app.window.crow();
+        if (reason === 'perched') app.window.dispatchEvent({ type: 'parzi:cursor-meeting', detail: { x: 300, y: 300 } });
+        const visit = carrotRequest(app, reason === 'invalid' ? null : undefined);
+        assert.equal(visit.finished, 1);
+        assert.equal(visit.taken, 0);
+        assert.equal(visit.carried.length, 0);
+    });
+}
+
+for (const reason of ['hidden', 'remote', 'removed', 'take-null', 'console', 'pagehide', 'ferry', 'tower', 'timeout']) {
+    test(`snow carrot cancellation completes once: ${reason}`, async () => {
+        const ferry = ferryFixture(), tower = towerFixture();
+        const app = setup({ beakRenderer: true, flight: true, tower, perches: { '.ferry-perch': [ferry] } }); await app.ready();
+        let takes = 0, finishes = 0, valid = true;
+        app.window.dispatchEvent({ type: 'parzi:snow-carrot', detail: {
+            locate: () => valid ? { x: 700, y: 610, size: 12 } : null,
+            take: () => { takes++; return null; }, done: () => { finishes++; }
+        } });
+        app.step(100);
+        if (reason === 'hidden') { app.document.hidden = true; app.document.dispatchEvent({ type: 'visibilitychange' }); }
+        if (reason === 'remote') app.storage.set('wanderBotState', JSON.stringify({ ...crowState(app), ownerId: 'other', updatedAt: 100100 }));
+        if (reason === 'removed') valid = false;
+        if (reason === 'console') app.window.crow();
+        if (reason === 'pagehide') app.window.dispatchEvent({ type: 'pagehide' });
+        if (reason === 'ferry') app.window.dispatchEvent({ type: 'parzi:ferry' });
+        if (reason === 'tower') app.window.dispatchEvent({ type: 'parzi:galata-perch-request', detail: { id: 'step-a' } });
+        if (reason === 'timeout') app.step(23000);
+        for (let i = 0; i < 200 && !finishes; i++) app.step(50);
+        assert.equal(finishes, 1);
+        assert.equal(takes, reason === 'take-null' ? 1 : 0);
+        app.window.dispatchEvent({ type: 'pagehide' }); app.step(100);
+        assert.equal(finishes, 1);
+        if (reason === 'console') assert.equal(app.window.crow.thoughts, 'on my way.');
+        if (reason === 'remote') assert.equal(crowState(app).ownerId, 'other');
+    });
+}
+
+test('a second snow request is declined without cancelling the accepted visit', async () => {
+    const app = setup({ beakRenderer: true }); await app.ready();
+    const first = carrotRequest(app);
+    const second = carrotRequest(app);
+    assert.equal(second.finished, 1);
+    assert.equal(first.finished, 0);
+    app.document.hidden = true; app.document.dispatchEvent({ type: 'visibilitychange' });
+    assert.equal(first.finished, 1);
+    assert.equal(second.finished, 1);
+});
+
+
+test('snow carrot uses the loaded sprite beak and preserves a small nose size', async () => {
+    const ink = { setTransform() {}, clearRect() {}, translate() {}, scale() {}, drawImage() {} };
+    const app = setup({ imagesReady: true, flight: true, ink }); await app.ready();
+    const visit = carrotRequest(app, { x: 700, y: 610, size: 5 });
+    for (let i = 0; i < 440 && !visit.finished; i++) app.step(50);
+    assert.equal(visit.taken, 1);
+    assert.equal(visit.finished, 1);
+    assert.match(visit.carried[0].style.cssText, /width:5px;height:2px/);
+    assert.equal(app.bot.dataset.renderer, 'sprite');
+});
+
+test('a carried carrot is removed when ownership moves away', async () => {
+    const app = setup({ beakRenderer: true, flight: true }); await app.ready();
+    const visit = carrotRequest(app);
+    for (let i = 0; i < 180 && !visit.taken; i++) app.step(50);
+    assert.equal(visit.taken, 1);
+    app.storage.set('wanderBotState', JSON.stringify({ ...crowState(app), ownerId: 'other', updatedAt: crowState(app).updatedAt }));
+    app.step(50);
+    assert.equal(visit.finished, 1);
+    assert.equal(visit.carried[0].removed, true);
+});
+
+
+test('hiding a stale local snow visit does not reclaim a remote owner', async () => {
+    const app = setup({ beakRenderer: true }); await app.ready();
+    const visit = carrotRequest(app);
+    app.storage.set('wanderBotState', JSON.stringify({ ...crowState(app), ownerId: 'other' }));
+    app.document.hidden = true; app.document.dispatchEvent({ type: 'visibilitychange' });
+    assert.equal(visit.finished, 1);
+    assert.equal(crowState(app).ownerId, 'other');
 });

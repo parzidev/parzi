@@ -34,15 +34,16 @@ const weatherModule = (function () {
         // Her 30 dakikada bir hava durumunu güncelle
         setInterval(getWeatherData, 30 * 60 * 1000);
 
-        // Local-only deep link for checking the morning without DevTools.
+        // Local previews leave the live weather untouched on the public site.
         if (['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) {
-            const morning = '#sabah';
-            const showMorning = () => preview('clear', scenes.clear[4]);
-            if (location.hash === morning) showMorning();
-            window.addEventListener('hashchange', event => {
-                if (location.hash === morning) showMorning();
-                else if (new URL(event.oldURL).hash === morning) stopPreview();
-            });
+            const samples = new Map([['#sabah', 'clear'], ['#kar', 'snow']]);
+            function showSample(event) {
+                const sample = samples.get(location.hash);
+                if (sample) preview(sample, scenes[sample][4]);
+                else if (event && samples.has(new URL(event.oldURL).hash)) stopPreview();
+            }
+            showSample();
+            window.addEventListener('hashchange', showSample);
         }
 
         return this;

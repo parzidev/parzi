@@ -274,7 +274,111 @@
     let returnEvent = performance.getEntriesByType('navigation')[0]?.type === 'back_forward' ? 'backNavigation' : '';
     if (returnEvent) returnLineAt = Date.now() + 2300;
 
-    // Console destinations stay local; DOM references never enter shared storage.
+    // Local destinations and callbacks never enter shared storage.
+    let carrotTrip = null;
+    function finishCarrot() {
+        const trip = carrotTrip;
+        if (!trip) return;
+        carrotTrip = null;
+        trip.carrot?.remove();
+        try { trip.done(); } catch { /* The snow scene may already have gone away. */ }
+    }
+    function cancelCarrotFlight() {
+        if (!carrotTrip) return;
+        finishCarrot();
+        const latest = readState() || state;
+        if (latest.ownerId === instanceId && state.ownerId === instanceId) { takeOff(); writeState(state); }
+    }
+    function carrotPoint(callback) {
+        try {
+            const point = callback();
+            if (Number.isFinite(point?.x) && Number.isFinite(point?.y) && Number.isFinite(point?.size)
+                && point.x >= 0 && point.x < window.innerWidth && point.y >= 0 && point.y < window.innerHeight)
+                return { x: point.x, y: point.y, size: Math.max(4, Math.min(14, point.size)) };
+        } catch { /* A removed snow scene cancels the visit. */ }
+        return null;
+    }
+    function carrotDestination(origin) {
+        const candidates = [];
+        perchSelectors.forEach(selector => document.querySelectorAll(selector).forEach((element, index) => {
+            const surface = getLocalPerchSurface(element, selector);
+            if (!surface?.points.length) return;
+            const perch = { windowId: instanceId, selector, index, ratio: .5,
+                direction: state.direction, called: true, spoke: true };
+            candidates.push({ perch, point: getPerchPoint(perch) });
+        }));
+        candidates.push(...towerSurfaces.map(towerCandidate));
+        const win = getCurrentWindowShape();
+        return candidates.find(({ point }) => point && point.x >= win.x + 4 && point.y >= win.y + 4
+            && point.x + crowSize < win.x + window.innerWidth - 4
+            && point.y + crowSize < win.y + window.innerHeight - 4
+            && distance(point.x + crowSize / 2 - win.x, point.y + crowSize / 2 - win.y, origin.x, origin.y) > 140);
+    }
+    function updateCarrot(time) {
+        const trip = carrotTrip;
+        if (!trip) return false;
+        if (document.hidden || state.ownerId !== instanceId || time - trip.at > 22000) {
+            finishCarrot();
+            if (state.ownerId === instanceId) takeOff();
+            return false;
+        }
+        if (trip.carrot) {
+            if (trip.destination && time - trip.takenAt >= 280) {
+                approachPerch(trip.destination, true);
+                trip.destination = null;
+            }
+            if (state.motion === 'perched') {
+                trip.landedAt ||= time;
+                if (time - trip.landedAt >= 1600) finishCarrot();
+            } else if (!state.perch && time - trip.takenAt > 4500) finishCarrot();
+            return false;
+        }
+        const point = carrotPoint(trip.locate);
+        if (!point) { finishCarrot(); takeOff(); return false; }
+        const win = getCurrentWindowShape();
+        const tip = raven?.beakPoint || spriteBeak;
+        const x = tip?.x ?? crowSize * (trip.direction === 'left' ? .2 : .8);
+        const y = tip?.y ?? crowSize * .4;
+        state.targetX = win.x + point.x - x;
+        state.targetY = win.y + point.y - y;
+        const elapsed = Math.max(0, Math.min(100, time - state.updatedAt));
+        if (state.motion !== 'perched' && window.RavenFlight?.advance) window.RavenFlight.advance(state, elapsed, { reducedMotion: reducedMotion.matches });
+        else {
+            const blend = 1 - Math.exp(-elapsed / 220);
+            state.x += (state.targetX - state.x) * blend;
+            state.y += (state.targetY - state.y) * blend;
+        }
+        state.bank = 0;
+        state.updatedAt = time;
+        const gap = distance(state.x + x - win.x, state.y + y - win.y, point.x, point.y);
+        if (gap < 10 && state.motion !== 'perched') {
+            state.motion = 'perched'; state.motionAt = time;
+            state.vx = state.vy = 0;
+            return true;
+        }
+        if (state.motion === 'perched' && gap < (trip.pickAt ? 6 : 3) && tip) {
+            if (!trip.pickAt) { trip.pickAt = time; state.gesture = { kind: 'pick', at: time }; }
+            if (time - trip.pickAt >= 320) {
+                const taken = carrotPoint(trip.take);
+                if (!taken) { finishCarrot(); takeOff(); return false; }
+                const carrot = document.createElement('span');
+                carrot.setAttribute('aria-hidden', 'true');
+                carrot.style.cssText = `position:absolute;left:0;top:0;width:${taken.size}px;height:${Math.max(2, Math.min(4, taken.size * .33))}px;background:#d0803b;clip-path:polygon(0 0,100% 50%,0 100%);transform-origin:0 50%;pointer-events:none`;
+                trip.carrot = carrot;
+                trip.takenAt = time;
+                bot.appendChild(carrot);
+                takeOff(true);
+                trip.destination = carrotDestination(taken);
+                if (trip.destination) {
+                    trip.destination.perch.called = trip.destination.perch.spoke = true;
+                    state.targetX = trip.destination.point.x;
+                    state.targetY = trip.destination.point.y;
+                }
+                writeState(state);
+            }
+        }
+        return true;
+    }
     let consoleTrip = null;
     let stolenLetter = null;
     let heldLetter = null;
@@ -294,6 +398,7 @@
         } catch { return null; }
     }
     function claimConsole(kind, element = null) {
+        finishCarrot();
         state = readState() || state || createState();
         state.ownerId = state.windowId = instanceId;
         state.perch = null;
@@ -504,7 +609,7 @@
             lastSharedState = sharedState;
         }
 
-        if (state.ownerId !== instanceId) nazarEntryUntil = 0;
+        if (state.ownerId !== instanceId) { nazarEntryUntil = 0; finishCarrot(); }
         if (state.ownerId !== instanceId && (consoleTrip || heldLetter)) {
             restoreLetter();
             consoleTrip = null;
@@ -518,7 +623,7 @@
 
         if (state.ownerId === instanceId) {
             updateOwnerState(now);
-            if (consoleTrip?.kind !== 'sleep' && !nazarEntryUntil && !nazar?.carrying) maybeSpeakWhileIdle(Date.now());
+            if (!carrotTrip && consoleTrip?.kind !== 'sleep' && !nazarEntryUntil && !nazar?.carrying) maybeSpeakWhileIdle(Date.now());
             updateFacing(Date.now());
             if (now - lastWriteAt > WRITE_INTERVAL) {
                 writeState(state);
@@ -550,6 +655,7 @@
                 return;
             }
         }
+        if (updateCarrot(time)) return;
         if (consoleUpdate(time)) return;
         state.motion ||= 'flight';
         const towerVisible = towerSurfaces.length > 0;
@@ -796,8 +902,9 @@
         return { perch, point: getPerchPoint(perch) };
     }
 
-    function approachPerch(candidate) {
+    function approachPerch(candidate, carryingCarrot = false) {
         if (!candidate?.point) return;
+        if (!carryingCarrot) finishCarrot();
         roofScene = null;
         state.gesture = null;
         state.perch = candidate.perch;
@@ -1028,6 +1135,7 @@
     }
 
     function deliverNazar(heading) {
+        finishCarrot();
         const surface = getLocalPerchSurface(heading, '.name');
         if (!surface?.dot) return false;
         const perch = { windowId: instanceId, selector: '.name', index: 0, direction: 'right', nazar: true,
@@ -1097,7 +1205,8 @@
         bead.style.transform = `translate(${x}px, ${y}px) translateX(-50%) rotate(${swing}deg)`;
     }
 
-    function takeOff() {
+    function takeOff(carryingCarrot = false) {
+        if (!carryingCarrot) finishCarrot();
         roofScene = null;
         state.gesture = null;
         state.perch = null;
@@ -1169,6 +1278,7 @@
         }
         bot.dataset.motion = state.motion || 'flight';
         if (state.gesture?.kind === 'sleep') frame = 4;
+        if (carrotTrip?.pickAt && !carrotTrip.carrot) frame = time - carrotTrip.pickAt < 300 ? 5 : 4;
         bot.dataset.frame = String(frame);
         const key = `${perching}-${frame}-${lift}-${bot.dataset.direction}`;
         if (key === lastDrawnFrame) return;
@@ -1212,7 +1322,7 @@
         const dx = state.targetX - state.x;
         state.direction ||= state.perch?.direction || (dx < 0 ? 'left' : 'right');
         // Keep the bearing during small lateral corrections near a target.
-        const desired = consoleTrip?.direction || state.perch?.direction || (Math.abs(dx) > 14 ? (dx < 0 ? 'left' : 'right') : state.direction);
+        const desired = (carrotTrip && !carrotTrip.carrot ? carrotTrip.direction : null) || consoleTrip?.direction || state.perch?.direction || (Math.abs(dx) > 14 ? (dx < 0 ? 'left' : 'right') : state.direction);
         if (desired === state.direction) {
             state.turnRequestedAt = 0;
         } else {
@@ -1241,7 +1351,7 @@
         // A local observation stays readable when the shared bird visits another window.
         const speech = secretSpeech || activeSpeech;
         const onTower = !secretSpeech && state.perch?.towerId && state.perch.windowId === instanceId;
-        const anchored = !consoleTrip && !heldLetter && !onTower && !nazar?.carrying && speech?.kind !== 'nazar';
+        const anchored = !carrotTrip && !consoleTrip && !heldLetter && !onTower && !nazar?.carrying && speech?.kind !== 'nazar';
         const anchor = anchored && speech?.anchor?.getBoundingClientRect();
         const local = anchored && speech && speech.kind !== 'ambient';
         const localX = anchor ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, anchor.left + anchor.width / 2 - crowSize / 2)) : local ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, state.x - win.x)) : state.x - win.x;
@@ -1258,7 +1368,7 @@
         const facing = state.turn && window.RavenRenderer && !reducedMotion.matches
             ? RavenRenderer.sampleTurn(state.turn, Date.now()).facing
             : Number(bot.dataset.direction === 'left');
-        const tilt = ['landing', 'perched'].includes(state.motion) ? 0
+        const tilt = (carrotTrip && !carrotTrip.carrot) || ['landing', 'perched'].includes(state.motion) ? 0
             : Number.isFinite(state.bank) && window.RavenFlight ? state.bank
                 : Math.min(7, Math.abs(state.targetX - state.x) * 0.018) * (1 - 2 * facing);
 
@@ -1269,6 +1379,15 @@
             catch { useSprite(); }
         }
 
+        if (carrotTrip?.carrot) {
+            const tip = raven?.beakPoint || spriteBeak;
+            const pivotX = footX * crowSize / BOT_SIZE, pivotY = PERCH_FOOT_Y * crowSize / BOT_SIZE;
+            const x = pivotX + ((tip?.x ?? crowSize * (bot.dataset.direction === 'left' ? .2 : .8)) - pivotX) * towerScale;
+            const y = pivotY + ((tip?.y ?? crowSize * .4) - pivotY) * towerScale;
+            const angle = (bot.dataset.direction === 'left' ? 155 : 25) + Math.sin(time / 180) * 5;
+            const halfHeight = parseFloat(carrotTrip.carrot.style.height) / 2 || 1;
+            carrotTrip.carrot.style.transform = `translate(${x}px, ${y - halfHeight}px) rotate(${angle}deg)`;
+        }
         if (nazar?.carrying) carryNazar(time, localX, localY);
         if (heldLetter) {
             const point = raven?.beakPoint;
@@ -1501,6 +1620,7 @@
 
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
+            cancelCarrotFlight();
             restoreLetter();
             if (consoleTrip) {
                 consoleTrip = null;
@@ -1562,7 +1682,9 @@
         document.fonts.addEventListener('loadingdone', invalidateTextPerches);
     }
 
+    window.addEventListener('pagehide', cancelCarrotFlight);
     window.addEventListener('beforeunload', () => {
+        finishCarrot();
         const windows = readWindows();
         delete windows[instanceId];
         writeStorage(WINDOWS_KEY, JSON.stringify(windows));
@@ -1573,6 +1695,31 @@
             latestState.updatedAt = 0;
             writeState(latestState);
         }
+    });
+
+    window.addEventListener('parzi:snow-carrot', event => {
+        const detail = event.detail;
+        if (typeof detail?.done !== 'function') return;
+        const latest = readState() || state;
+        if (!initialized || document.hidden || !latest || latest.ownerId !== instanceId
+            || carrotTrip || consoleTrip || heldLetter || nazar?.carrying || nazarEntryUntil || roofScene
+            || latest.perch || ![undefined, 'flight'].includes(latest.motion)
+            || !bot.dataset.renderer || (bot.dataset.renderer === 'sprite' && (!flightImage.complete || !flightImage.naturalWidth || !perchImage.complete || !perchImage.naturalWidth))
+            || typeof detail.locate !== 'function' || typeof detail.take !== 'function') {
+            try { detail.done(); } catch { /* Rejected scenes need no cleanup here. */ }
+            return;
+        }
+        const point = carrotPoint(detail.locate);
+        if (!point) { try { detail.done(); } catch {} return; }
+        state = latest;
+        carrotTrip = { locate: detail.locate, take: detail.take, done: detail.done, at: Date.now(),
+            direction: point.x + getCurrentWindowShape().x > state.x + crowSize / 2 ? 'right' : 'left' };
+        state.motion = 'approach';
+        state.motionAt = Date.now();
+        state.gesture = null;
+        state.direction = carrotTrip.direction;
+        state.windowId = instanceId;
+        writeState(state);
     });
 
     window.addEventListener('parzi:ferry', () => {

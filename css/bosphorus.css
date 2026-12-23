@@ -5,10 +5,21 @@
     height: 100%;
     pointer-events: none;
     overflow: hidden;
+    overflow: clip;
     color: var(--text-color);
     isolation: isolate;
 }
 #bosphorus canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+#bosphorus.with-snow {
+    overflow: visible;
+    isolation: auto;
+}
+#bosphorus .snow-balls {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    z-index: 2;
+}
 #bosphorus .ferry-perch {
     position: absolute;
     width: 14px;
@@ -31,4 +42,40 @@
 #bosphorus .bosphorus-boat:focus-visible {
     outline: 1px dashed var(--muted-text);
     outline-offset: 5px;
+}
+#bosphorus .snow-ledge {
+    position: absolute;
+    z-index: 2;
+    inset: auto 0 0;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    pointer-events: auto;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+    -webkit-tap-highlight-color: transparent;
+}
+#bosphorus .snow-ledge span {
+    position: absolute;
+    left: 0;
+    top: 100%;
+    border-radius: 50%;
+    touch-action: none;
+}
+#bosphorus .snow-ledge.grabbing { cursor: grabbing; }
+#bosphorus .snow-ledge:focus-visible { outline: 1px dashed var(--muted-text); outline-offset: -2px; }
+#bosphorus .snow-ledge:focus-visible::after {
+    content: '';
+    position: absolute;
+    left: var(--snow-x);
+    bottom: var(--snow-y);
+    transform: translate(-50%, 50%);
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1px solid #222;
+    box-shadow: 0 0 0 1px #fff;
+    pointer-events: none;
 }

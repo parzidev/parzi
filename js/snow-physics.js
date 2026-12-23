@@ -1,0 +1,288 @@
+// Coordinates are CSS pixels; the ledge is y=0 and positive y points upward.
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+const MAX_BALLS = 12;
+
+export function createSnow(initialWidth) {
+  let nextId = 1;
+  let gesture = null;
+  let baseline;
+  const world = {
+    width: 0, ceiling: Infinity, heights: new Float32Array(), balls: [], active: null,
+    resize, step, down, move, up, cancel,
+  };
+  const depth = x => world.heights[clamp(Math.round(x), 0, world.heights.length - 1)] || 0;
+  const floor = ball => depth(ball.x) + ball.r;
+  const byId = id => world.balls.find(ball => ball.id === id);
+  const children = ball => world.balls.filter(other => other.supportId === ball.id);
+  const radiusLimit = () => Math.max(0.5, Math.min(30, world.width / 2, (world.ceiling - 31) / 2));
+  const stackY = (ball, other) => other.y + other.r + ball.r - 0.5;
+  const fits = (ball, other) => {
+    // A dragged lower ball cannot be supported by one of its own descendants.
+    const visited = new Set([ball.id]);
+    for (let support = other; support; support = byId(support.supportId)) {
+      if (visited.has(support.id)) return false;
+      visited.add(support.id);
+    }
+    return stackY(ball, other) + ball.r <= world.ceiling - 4;
+  };
+  function attach(ball, other) {
+    ball.supportId = other.id;
+    ball.x = other.x; ball.y = stackY(ball, other);
+    ball.vx = ball.vy = 0;
+    ball.grounded = false;
+  }
+  function slideOff(ball, other) {
+    let root = other;
+    while (root.supportId && byId(root.supportId)) root = byId(root.supportId);
+    const reach = Math.max(root.r, other.r) + ball.r + 5;
+    let direction = ball.x < root.x ? -1 : 1;
+    if (root.x + direction * reach < ball.r || root.x + direction * reach > world.width - ball.r) direction *= -1;
+    ball.supportId = null;
+    ball.x = clamp(root.x + direction * reach, ball.r, world.width - ball.r);
+    ball.y = Math.min(ball.y, world.ceiling - 4 - ball.r);
+    ball.vx = direction * 80;
+    ball.vy = Math.min(ball.vy, -25);
+  }
+  function resize(width) {
+    const previous = world.heights;
+    world.width = Math.max(1, Number(width) || 1);
+    world.heights = new Float32Array(Math.ceil(world.width) + 1);
+    baseline = new Float32Array(world.heights.length);
+    for (let x = 0; x < baseline.length; x++) {
+      baseline[x] = 9 + 2 * Math.sin(x / 49) + Math.sin(x / 19) + 4 * Math.exp(-(((x % 370 - 170) / 30) ** 2));
+      world.heights[x] = x < previous.length ? previous[x] : baseline[x];
+    }
+    for (const ball of world.balls) {
+      ball.r = Math.min(ball.r, radiusLimit());
+      ball.x = clamp(ball.x, ball.r, Math.max(ball.r, world.width - ball.r));
+      ball.y = Math.max(ball.y, floor(ball));
+    }
+    if (gesture) gesture.x = clamp(gesture.x, 0, world.width);
+  }
+  function dig(x, radius, amount) {
+    let removed = 0;
+    for (let i = Math.max(0, Math.floor(x - radius)); i <= Math.min(world.heights.length - 1, Math.ceil(x + radius)); i++) {
+      const cut = Math.min(world.heights[i], amount * Math.max(0, 1 - Math.abs(i - x) / (radius + 1)));
+      world.heights[i] -= cut;
+      removed += cut;
+    }
+    return removed;
+  }
+  function makeBall(x, r) {
+    if (world.balls.length >= MAX_BALLS) {
+      const oldest = world.balls.find(ball => !ball.held &&
+        !ball.supportId && !children(ball).length && ball.grounded &&
+        Math.abs(ball.vx) < 2 && ball.vy === 0);
+      if (oldest) dissolve(oldest);
+    }
+    if (world.balls.length >= MAX_BALLS) return null;
+    r = Math.min(r, radiusLimit());
+    const ball = { id: nextId++, x: clamp(x, r, world.width - r), y: 0, r, vx: 0, vy: 0, held: true, supportId: null, grounded: false };
+    ball.y = floor(ball);
+    world.balls.push(ball);
+    return ball;
+  }
+  function down(x, y) {
+    if (gesture || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    x = clamp(x, 0, world.width);
+    // Prefer the upper ball when mobile hit areas overlap.
+    const candidates = world.balls.filter(ball => Math.hypot(x - ball.x, y - ball.y) <= ball.r + 10)
+      .sort((a, b) => b.y - a.y);
+    let ball = candidates[0];
+    const existing = !!ball;
+    if (!ball && (y < -16 || y > depth(x) + 24)) return false;
+    gesture = { ball, x, y, startX: x, startY: y, offsetX: ball ? ball.x - x : 0, offsetY: ball ? ball.y - y : 0, distance: 0, lifted: existing, existing, vx: 0, vy: 0, idle: 0, originalSupport: ball?.supportId ?? null, rollX: x };
+    // A snow press stays empty until actual horizontal rolling collects snow.
+    // Existing figures stay connected until the gesture becomes a drag.
+    if (ball) ball.vx = ball.vy = 0;
+    world.active = ball || null;
+    return true;
+  }
+  function move(x, y, dt = 1 / 60) {
+    if (!gesture || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const g = gesture;
+    let ball = g.ball;
+    x = clamp(x, 0, world.width);
+    dt = clamp(Number(dt) || 1 / 60, 1 / 240, 0.12);
+    const dx = x - g.x, dy = y - g.y;
+    g.distance += Math.hypot(dx, dy);
+    g.vx = clamp(dx / dt, -1400, 1400);
+    g.vy = clamp(dy / dt, -1400, 1400);
+    g.idle = 0;
+    if (!ball) {
+      if (Math.abs(x - g.startX) < 7 || Math.abs(y - g.startY) > 22 || y > depth(x) + 24 || y < -16) {
+        g.x = x; g.y = y;
+        return true;
+      }
+      ball = makeBall(g.startX, 5);
+      if (!ball) { g.x = x; g.y = y; return true; }
+      g.ball = ball;
+      g.offsetY = ball.y - g.startY;
+      world.active = ball;
+    }
+    if (g.existing && g.distance < 7) { g.x = x; g.y = y; return true; }
+    ball.held = true;
+    ball.supportId = null;
+    ball.grounded = false;
+    if (!g.lifted && y - g.startY > 22) g.lifted = true;
+    if (!g.lifted) {
+      let area = 0;
+      const travel = x - g.rollX;
+      const steps = Math.min(1000, Math.ceil(Math.abs(travel)));
+      for (let i = 1; i <= steps; i++) area += dig(g.rollX + travel * i / steps, 2, 2.8);
+      g.rollX = x;
+      ball.r = Math.min(radiusLimit(), Math.sqrt(ball.r * ball.r + area * 1.35 / Math.PI));
+      ball.x = clamp(x + g.offsetX, ball.r, world.width - ball.r);
+      ball.y = floor(ball);
+    } else {
+      ball.x = clamp(x + g.offsetX, ball.r, world.width - ball.r);
+      ball.y = Math.max(floor(ball), Math.min(world.ceiling - 4 - ball.r, y + g.offsetY));
+    }
+    g.x = x; g.y = y;
+    return true;
+  }
+  function dissolve(ball) {
+    let root = ball;
+    while (root.supportId && byId(root.supportId)) root = byId(root.supportId);
+    const group = [];
+    const collect = item => { group.push(item); children(item).forEach(collect); };
+    collect(root);
+    // A pressed top ball is detached while held; put it back in its group.
+    if (!group.includes(ball)) group.push(ball);
+    for (const item of group) {
+      const spread = Math.max(32, item.r * 3);
+      for (let x = Math.max(0, Math.floor(item.x - spread)); x <= Math.min(world.heights.length - 1, Math.ceil(item.x + spread)); x++) {
+        const profile = Math.max(0, 1 - ((x - item.x) / spread) ** 2);
+        world.heights[x] = Math.min(27, world.heights[x] + item.r * 0.32 * profile * profile);
+      }
+    }
+    world.balls = world.balls.filter(item => !group.includes(item));
+  }
+  function up() {
+    if (!gesture) return false;
+    const g = gesture, ball = g.ball;
+    if (!ball) { gesture = null; world.active = null; return true; }
+    if (g.distance < 7 && g.existing) {
+      ball.supportId = g.originalSupport;
+      let base = ball;
+      while (base.supportId && byId(base.supportId)) base = byId(base.supportId);
+      let top = base, count = 1;
+      while (children(top).length) { top = children(top)[0]; count++; }
+      if (count >= 3) dissolve(top);
+    }
+    ball.held = false;
+    ball.vx = g.lifted && g.distance >= 7 && g.idle < 0.14 ? g.vx * 0.78 : 0;
+    ball.vy = g.lifted && g.distance >= 7 && g.idle < 0.14 ? g.vy * 0.78 : 0;
+    if (g.distance >= 7 && g.lifted && Math.abs(ball.vx) < 300 && ball.vy <= 120) {
+      const target = world.balls.filter(other => other !== ball && !other.held &&
+        (other.grounded || other.supportId) && !children(other).length &&
+        Math.abs(ball.x - other.x) < Math.max(14, (ball.r + other.r) * 0.52) &&
+        ball.y >= stackY(ball, other) - 14 && ball.y <= stackY(ball, other) + 16)
+        .sort((a, b) => b.y - a.y)[0];
+      if (target) {
+        if (fits(ball, target)) attach(ball, target);
+        else slideOff(ball, target);
+      }
+    }
+    gesture = null;
+    world.active = null;
+    return true;
+  }
+  function cancel() {
+    if (!gesture) return false;
+    gesture.vx = gesture.vy = 0;
+    gesture.idle = 1;
+    // Cancellation releases gently and never activates the tap action.
+    gesture.distance = Math.max(gesture.distance, 8);
+    return up();
+  }
+  function tick(dt) {
+    for (const ball of world.balls) {
+      if (ball.held) continue;
+      const support = byId(ball.supportId);
+      if (support && !support.held) {
+        if (fits(ball, support)) { attach(ball, support); continue; }
+        slideOff(ball, support);
+      }
+      ball.supportId = null;
+      const oldY = ball.y;
+      ball.vy -= 650 * dt;
+      ball.x += ball.vx * dt;
+      ball.y += ball.vy * dt;
+      if (ball.y + ball.r > world.ceiling - 4) {
+        ball.y = Math.max(floor(ball), world.ceiling - 4 - ball.r);
+        if (ball.vy > 0) ball.vy *= -0.25;
+      }
+      if (ball.x < ball.r || ball.x > world.width - ball.r) {
+        ball.x = clamp(ball.x, ball.r, world.width - ball.r);
+        ball.vx *= -0.36;
+      }
+      if (ball.vy <= 0) {
+        const supports = world.balls.filter(other => other !== ball && !other.held && (other.grounded || other.supportId) && other.y < oldY && !children(other).some(child => child !== ball))
+          .sort((a, b) => b.y - a.y);
+        for (const other of supports) {
+          const top = other.y + other.r + ball.r - 0.5;
+          if (Math.abs(ball.x - other.x) < Math.max(14, (ball.r + other.r) * 0.52) && oldY >= top - 14 && ball.y <= top + 0.5 && Math.abs(ball.vx) < 300) {
+            if (fits(ball, other)) attach(ball, other);
+            else slideOff(ball, other);
+            break;
+          }
+        }
+      }
+      if (!ball.supportId && ball.y <= floor(ball)) {
+        ball.y = floor(ball);
+        ball.vy = ball.vy < -100 ? -ball.vy * 0.2 : 0;
+        ball.vx *= Math.exp(-8 * dt);
+        if (Math.abs(ball.vx) < 2) ball.vx = 0;
+        ball.grounded = ball.vy === 0;
+      } else ball.grounded = false;
+    }
+    for (let i = 0; i < world.balls.length; i++) {
+      for (let j = i + 1; j < world.balls.length; j++) {
+        const a = world.balls[i], b = world.balls[j];
+        if (a.held || b.held || a.supportId === b.id || b.supportId === a.id) continue;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const distance = Math.hypot(dx, dy), overlap = a.r + b.r - distance;
+        if (overlap <= 0) continue;
+        // An invalid upper ball must slide away, never rest on collision correction.
+        const upper = a.y > b.y ? a : b, lower = upper === a ? b : a;
+        if (upper.y > lower.y + lower.r * 0.4 && !fits(upper, lower)) {
+          slideOff(upper, lower);
+          continue;
+        }
+        const nx = distance > 0.001 ? dx / distance : 1;
+        const ny = distance > 0.001 ? dy / distance : 0;
+        // Resting figures remain anchors when another ball hits them.
+        const fixedA = a.supportId || children(a).length;
+        const fixedB = b.supportId || children(b).length;
+        if (fixedA && fixedB) continue;
+        const shareA = fixedA ? 0 : fixedB ? 1 : 0.5;
+        const shareB = 1 - shareA;
+        a.x = clamp(a.x - nx * overlap * shareA, a.r, world.width - a.r);
+        b.x = clamp(b.x + nx * overlap * shareB, b.r, world.width - b.r);
+        a.y = Math.max(floor(a), a.y - ny * overlap * shareA);
+        b.y = Math.max(floor(b), b.y + ny * overlap * shareB);
+        const approach = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+        if (approach < 0) {
+          const impulse = -approach * 1.2;
+          a.vx -= nx * impulse * shareA; a.vy -= ny * impulse * shareA;
+          b.vx += nx * impulse * shareB; b.vy += ny * impulse * shareB;
+        }
+      }
+    }
+  }
+  function step(dt) {
+    dt = clamp(Number(dt) || 0, 0, 0.1);
+    if (gesture) gesture.idle += dt;
+    for (const ball of world.balls) ball.r = Math.min(ball.r, radiusLimit());
+    for (let x = 0; x < world.heights.length; x++) {
+      // Tracks refill slowly; deposited mounds gradually settle to the same cap.
+      const target = baseline[x];
+      world.heights[x] += clamp(target - world.heights[x], -dt * 0.07, dt * 0.16);
+    }
+    const steps = Math.ceil(dt / (1 / 120));
+    for (let i = 0; i < steps; i++) tick(dt / steps);
+  }
+  resize(initialWidth);
+  return world;
+}
