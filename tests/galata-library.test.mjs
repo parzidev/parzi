@@ -32,7 +32,12 @@ test('each volume, including a server addition, has boards, a spine, pages and d
     const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
     assert(size.y > size.x && size.x > size.z && size.z > .25,book.title);
     const maps = new Set(model.children.map(m => m.material.map).filter(Boolean));
-    assert.equal(maps.size,4);
+    assert.equal(maps.size,3);
+    model.updateMatrixWorld(true);
+    const fromBack = new THREE.Raycaster(new THREE.Vector3(0,0,-4),new THREE.Vector3(0,0,1));
+    const back = fromBack.intersectObjects(model.children)[0].object;
+    assert.equal(back.geometry.type,'BoxGeometry',book.title);
+    assert.equal(back.material.map,null,book.title);
     let released = 0;
     maps.forEach(map => map.addEventListener('dispose', () => released++));
     view.GalataBindings.dispose(model);
@@ -50,16 +55,27 @@ test('a direct link to a new server book opens the matching edition without alte
   }
   const dialog = element(), document = {body:element(), createElement:type => type==='dialog' ? dialog : element()};
   const host = {GalataCatalog:catalog,GalataBindings:{jacket:element},addEventListener:(key,fn)=>listeners[key]=fn};
+  const files = ['15-tr.pdf','02-en.pdf','01-tr.pdf','01-en.pdf'].map(name => ({type:'file',name,size:1000}));
+  files.push({type:'file',name:'09-en.pdf',size:0},{type:'directory',name:'09-tr.pdf',size:1000});
   const fetch = async url => ({ok:true,json:async () => url.endsWith('catalog.json')
-    ? [extra,extra,{...extra,id:1},{...extra,id:1000}] : [{type:'file',name:'15-tr.pdf',size:1000}]});
+    ? [extra,extra,{...extra,id:1},{...extra,id:1000}] : files});
   const location = {hash:''};
-  vm.runInNewContext(await script('library'), {window:host,document,location,fetch,AbortController,
+  vm.runInNewContext(await script('library'), {window:host,document,location,fetch,AbortController,localStorage:{getItem:()=>'24'},
     matchMedia:()=>({matches:true}), ResizeObserver:class {observe(){}},cancelAnimationFrame(){}});
   location.hash='#library/15';
   await listeners.hashchange();
   assert.equal(nodes.get('#binding-title').textContent,extra.title);
   assert.equal(nodes.get('.leaf-no').textContent,'15 / 15');
   assert.equal(catalog.length,14);
+  const rows = () => nodes.get('.editions').children.map(row => row.children.map(el => el.textContent));
+  assert.deepEqual(rows(),[['Turkish','Read']]);
+  for (const [id,expected] of [
+    ['09',[]], ['03',[]], ['02',[['English','Read']]], ['01',[['Turkish','Read'],['English','Read']]], ['15',[['Turkish','Read']]]
+  ]) {
+    location.hash='#library/'+id;
+    await listeners.hashchange();
+    assert.deepEqual(rows(),expected,id);
+  }
   const read = nodes.get('.editions').children[0].children[1];
   assert.equal(read.textContent,'Read');
   read.onclick();

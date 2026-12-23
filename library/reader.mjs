@@ -23,7 +23,7 @@ function selection() {
  const id = Number(params.get('id')), lang = params.get('lang') || 'tr';
  if (!Number.isInteger(id) || id < 1 || id > 999 || !['tr','en'].includes(lang)) return null;
  const book = (window.GalataCatalog || []).find(book => Number(book.id) === id);
- return {id,lang,key:keyOf(id,lang),title:book?.en || book?.title || `Book ${id}`,local:params.get('local') === '1'};
+ return {id,lang,key:keyOf(id,lang),title:book?.en || book?.title || `Book ${id}`};
 }
 function displayTitle(record) {
  const book = (window.GalataCatalog || []).find(book => Number(book.id) === Number(record.id));
@@ -122,7 +122,6 @@ async function open(data, info, isSaved) {
  ++generation; rendering?.cancel(); textRendering?.cancel();
  $('viewport').scrollTo(0,0);
  pdf?.destroy(); pdf = null; bytes = data; edition = info; saved = isSaved; zoom = 1;
- $('import').disabled = false;
  $('title').textContent = info.title; $('edition').textContent = info.lang === 'tr' ? 'TURKISH PDF' : 'ENGLISH PDF';
  document.title = `${info.title} · Galata`; updateControls(); status('Opening PDF…');
  try {
@@ -132,7 +131,7 @@ async function open(data, info, isSaved) {
   if (token !== loadGeneration) { loaded.destroy(); return; }
   pdf = loaded; page = Math.max(1,Math.min(pdf.numPages,Number(read(progressKey())) || info.page || 1));
   $('saved').hidden = true; updateControls(); status(isSaved ? 'Saved on this device · Available offline' : ''); void render();
- } catch (error) { if (token === loadGeneration) { bytes = null; updateControls(); status('Could not open PDF. Choose a valid, unencrypted PDF.',true); } }
+ } catch (error) { if (token === loadGeneration) { bytes = null; updateControls(); status('Could not open PDF.',true); } }
 }
 let routeGeneration = 0;
 async function route() {
@@ -142,9 +141,7 @@ async function route() {
  pdf?.destroy(); pdf = null; bytes = null; saved = false; updateControls();
  $('canvas').width = 0; $('canvas').height = 0; $('paper').style.height = '0px'; $('text-layer').replaceChildren();
  edition = info;
- $('import').disabled = false;
  $('title').textContent = info.title; $('edition').textContent = info.lang === 'tr' ? 'TURKISH PDF' : 'ENGLISH PDF';
- if (info.local) { status('Choose a PDF.'); $('import').focus(); return; }
  status('Opening book…');
  try { const record = await stored('get',info.key); if (token !== routeGeneration) return; if (record) { await open(new Uint8Array(await record.blob.arrayBuffer()),{...info,title:displayTitle(record)},true); return; } } catch { /* Reading from the server remains available when device storage is unavailable. */ }
  if (token !== routeGeneration) return;
@@ -163,13 +160,12 @@ async function route() {
   const data = new Uint8Array(await response.arrayBuffer());
   if (token !== routeGeneration) return;
   await open(data,info,false);
- } catch { if (token === routeGeneration) status(navigator.onLine ? 'This edition is not on the server yet. Use Open PDF to choose a file.' : 'You are offline. Open a saved book.',true); }
+ } catch { if (token === routeGeneration) status(navigator.onLine ? 'This edition is unavailable.' : 'You are offline. Open a saved book.',true); }
 }
 async function showSaved() {
  $('saved').hidden = false;
  const list = $('saved-list'); list.replaceChildren();
  if (!pdf) status('');
- $('import').disabled = !edition;
  try {
   const records = (await stored('getAll')).sort((a,b) => a.key.localeCompare(b.key));
   if (!records.length) { const empty = document.createElement('p'); empty.className = 'empty'; empty.textContent = 'No saved books.'; list.append(empty); }
@@ -201,22 +197,6 @@ $('save').onclick = async () => {
  } catch (error) { status(error.name === 'QuotaExceededError' ? 'Not enough device storage. Delete a saved book.' : error instanceof DOMException ? 'Browser storage is unavailable.' : error.message || 'Could not save book.',true); }
  updateControls();
 };
-$('import').onclick = () => $('file').click();
-async function importFile(file, title) {
- if (!file) return;
- if (!edition) { status('Choose a book from the library first.',true); return; }
- const info = {...edition}, token = ++routeGeneration;
- if (typeof title === 'string' && title.trim()) info.title = title.trim().slice(0,150);
- try { const contents = await file.arrayBuffer(); if (token === routeGeneration) await open(new Uint8Array(contents),info,false); } catch { status('Could not read file.',true); }
-}
-$('file').onchange = event => {
- const file = event.target.files[0]; event.target.value = '';
- void importFile(file);
-};
-addEventListener('message', event => {
- if (parent === window || event.source !== parent || event.origin !== location.origin || event.data?.type !== 'galata:import' || !edition?.local) return;
- if (event.data.file instanceof File) void importFile(event.data.file, event.data.title);
-});
 $('previous').onclick = () => go(page-1); $('next').onclick = () => go(page+1);
 $('page-form').onsubmit = event => { event.preventDefault(); go($('page').value); $('page').blur(); };
 $('out').onclick = () => { zoom = Math.max(.5,zoom-.15); void render(); };

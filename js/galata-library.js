@@ -35,9 +35,7 @@
         <p class="edition-status" role="status"></p>
       </div>
     </section>
-    <div class="reading" hidden>
-      <div class="external-bar" hidden><button class="archive-back">← Back to book</button><a target="_blank" rel="noopener noreferrer">Internet Archive ↗</a></div>
-    </div>
+    <div class="reading" hidden></div>
     <p class="library-error" role="alert" hidden></p>`;
   document.body.append(dialog);
   const $ = selector => dialog.querySelector(selector);
@@ -56,7 +54,6 @@
   let fromIndex = false;
   let renderer, camera, model, scene, animation, dragging;
   let yaw = -.38, pitch = -.1;
-  const keys = new Set();
   const coverById = new Map();
 
   function getBindings() {
@@ -114,7 +111,6 @@
         if (!signal.aborted) files = new Set(rows.filter(row => row.type==='file' && row.size>0).map(row => row.name));
       }).catch(() => { if (!signal.aborted) files = false; })
       .finally(() => { if (!signal.aborted && current) editions(); });
-    readSaved();
     return loadCatalog();
   }
   function loadCatalog() {
@@ -147,88 +143,29 @@
       .finally(() => { catalogRequest = null; });
     return catalogRequest;
   }
-  function readSaved() {
-    let open;
-    try { open = indexedDB.open('galata-reader',1); } catch { return; }
-    open.onupgradeneeded = () => open.result.createObjectStore('editions',{keyPath:'key'});
-    open.onsuccess = () => {
-      const db = open.result;
-      const all = db.transaction('editions').objectStore('editions').getAllKeys();
-      all.onsuccess = () => {
-        keys.clear();
-        all.result.forEach(key => keys.add(key));
-        if (current) editions();
-      };
-      db.close();
-    };
-  }
-
   function editions() {
-    const book = current;
     const list = $('.editions');
     list.replaceChildren();
     for (const lang of ['tr','en']) {
-      const key = pad(book.id) + '-' + lang;
-      const label = lang === 'tr' ? 'Turkish' : 'English';
+      if (!files || !files.has(pad(current.id) + '-' + lang + '.pdf')) continue;
       const row = document.createElement('div');
       const name = document.createElement('span');
-      name.textContent = label;
-      row.append(name);
-      const action = (text, fn) => {
-        const el = button(text, fn);
-        el.setAttribute('aria-label', label + ' · ' + text);
-        row.append(el);
-      };
-      const available = keys.has(key) || files && files.has(key + '.pdf');
-      if (available) {
-        let page;
-        try { page = Number(localStorage.getItem('galata:page:'+key)); } catch {}
-        action(page > 1 ? 'Continue · ' + page : 'Read', () => openReader(lang));
-      } else if (lang==='tr' && book.archiveTr) {
-        action(book.adaptation || 'Read in archive', () => openReader(lang, 'archive'));
-      } else if (lang==='en' && book.lending) {
-        const link = document.createElement('a');
-        link.href = 'https://archive.org/details/' + book.lending;
-        link.target = '_blank'; link.rel = 'noopener noreferrer';
-        link.textContent = 'Archive record ↗';
-        row.append(link);
-      }
-      action('Open PDF', () => {
-        const picker = document.createElement('input');
-        picker.type = 'file';
-        picker.accept = 'application/pdf,.pdf';
-        picker.onchange = () => {
-          if (picker.files[0] && current === book && dialog.open) openReader(lang, 'local', picker.files[0]);
-        };
-        picker.click();
-      });
+      name.textContent = lang === 'tr' ? 'Turkish' : 'English';
+      const read = button('Read', () => openReader(lang));
+      read.setAttribute('aria-label', name.textContent + ' · Read');
+      row.append(name, read);
       list.append(row);
     }
-    $('.edition-status').textContent = files === false ? 'Could not reach the server.' : files === null ? 'Looking for editions…' : '';
+    $('.edition-status').textContent = files === false ? 'Could not reach the server.' : '';
   }
 
-  function openReader(lang, mode, file) {
+  function openReader(lang) {
     if (frame) return;
     originButton = document.activeElement;
-    const archive = mode === 'archive';
     frame = document.createElement('iframe');
-    frame.title = archive ? 'Internet Archive · ' + current.title : 'PDF reader';
+    frame.title = 'PDF reader';
     frame.referrerPolicy = 'no-referrer';
-    const bar = $('.external-bar');
-    bar.hidden = !archive;
-    if (archive) {
-      bar.querySelector('a').href = 'https://archive.org/details/' + current.archiveTr;
-      frame.src = 'https://archive.org/embed/' + current.archiveTr;
-    } else {
-      frame.src = 'library/reader.html' + (lang ? '#id=' + pad(current.id) + '&lang=' + lang + (mode === 'local' ? '&local=1' : '') : '');
-    }
-    if (file) {
-      const target = frame;
-      const title = current.title;
-      target.addEventListener('load', () => {
-        if (target === frame) target.contentWindow.postMessage({type:'galata:import', file, title}, location.origin);
-      }, {once:true});
-    }
+    frame.src = 'library/reader.html' + (lang ? '#id=' + pad(current.id) + '&lang=' + lang : '');
     reader.hidden = false;
     for (const el of dialog.children) if (el !== reader) el.inert = true;
     reader.append(frame);
@@ -239,7 +176,6 @@
     frame.remove(); frame = null; reader.hidden = true;
     for (const el of dialog.children) el.inert = false;
     (originButton?.isConnected ? originButton : $('.return')).focus({preventScroll:true});
-    readSaved();
   }
   window.addEventListener('message', e => {
     if (e.origin === location.origin && frame && e.source === frame.contentWindow && e.data?.type === 'galata:close-reader') closeReader();
@@ -429,7 +365,6 @@
   $('.return').onclick = back;
   $('.floors').onclick = () => { location.hash = '#floors'; };
   $('.saved').onclick = () => openReader();
-  $('.archive-back').onclick = closeReader;
   $('.previous').onclick = () => navigate(books[(books.indexOf(current)+books.length-1) % books.length].id);
   $('.next').onclick = () => navigate(books[(books.indexOf(current)+1) % books.length].id);
   dialog.addEventListener('cancel', e => { e.preventDefault(); back(); });

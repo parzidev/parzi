@@ -1,5 +1,5 @@
 /* Scope is deliberately restricted to /library/. PDF bytes live in IndexedDB. */
-const CACHE = 'galata-reader-v6-pdfjs-6.5.438';
+const CACHE = 'galata-reader-v7-pdfjs-6.5.438';
 const SHELL = ['./reader.html','./reader.css','./reader.mjs','../js/galata-catalog.js','./vendor/assets.json'];
 self.addEventListener('install', event => {
  event.waitUntil((async () => {

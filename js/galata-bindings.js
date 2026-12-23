@@ -12,6 +12,12 @@
     ['#615c4b', '#e0cba2', 0.40], ['#675441', '#e0ca9f', 0.48]
   ];
 
+  // Plain boards follow the printed fronts. Shelf spines keep their own cloth colors.
+  const boardColors = [
+    '#090909', '#542d2a', '#746f6a', '#f8f7f5', '#155d83', '#0e1c23', '#362e2d',
+    '#2b2c2c', '#62b9c8', '#000f1c', '#101010', '#c2c7cb', '#63829e', '#091633'
+  ];
+
   function canvas(w, h) {
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
@@ -50,109 +56,6 @@
     return String(text || '').toLocaleUpperCase(book.lang || 'en');
   }
 
-  function artwork(ctx, id) {
-    // A small, distinct emblem for each story, drawn in a common engraved vocabulary.
-    ctx.save(); ctx.translate(256, 455); ctx.lineWidth = 2.7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    if (id === 1) { // Moonlit bridge, waterfront roofs and reflected light
-      circle(ctx, 0, -112, 24);
-      ctx.globalAlpha = .3;
-      for (let i = 0; i < 12; i++) {
-        const x = -160 + i * 27, roof = -40 - (i * 17 % 55);
-        ctx.fillRect(x, roof, 25, 65 - roof);
-        line(ctx, [[x, roof], [x + 12, roof - 13], [x + 25, roof]]);
-      }
-      ctx.globalAlpha = 1;
-      line(ctx, [[-155, 16], [-115, 16], [-95, 3], [95, 3], [115, 16], [155, 16]]);
-      line(ctx, [[-145, 30], [-110, 30], [-95, 18], [95, 18], [110, 30], [145, 30]]);
-      ctx.beginPath(); ctx.moveTo(-105, 30); ctx.quadraticCurveTo(0, 122, 105, 30); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-92, 30); ctx.quadraticCurveTo(0, 99, 92, 30); ctx.stroke();
-      for (let x = -90; x <= 90; x += 15) line(ctx, [[x, 3], [x, -7]]);
-      for (let i = 0; i < 9; i++) {
-        let y = 69 + i * 9, offset = (i % 3) * 13;
-        line(ctx, [[-154 + offset, y], [-38 - offset / 2, y]]);
-        line(ctx, [[36 + offset / 2, y], [154 - offset, y]]);
-        line(ctx, [[-18 - offset / 3, y + 3], [24 + offset / 3, y + 3]]);
-      }
-    } else if (id === 2) { // descending stair
-      line(ctx, [[-100, -105], [-100, 105], [110, 105]]);
-      for (let i = 0; i < 6; i++) line(ctx, [[-75 + i * 30, -80 + i * 30], [-45 + i * 30, -80 + i * 30], [-45 + i * 30, -50 + i * 30]]);
-      circle(ctx, 72, -75, 12);
-    } else if (id === 3) { // window and rain
-      line(ctx, [[-83, 100], [-83, -105], [83, -105], [83, 100], [-83, 100], [-83, 0], [83, 0]]);
-      line(ctx, [[0, -105], [0, 100]]);
-      for (let x = -60; x < 80; x += 28) line(ctx, [[x, -80], [x - 12, -48]]);
-      line(ctx, [[-62, 70], [-25, 38], [5, 62], [40, 28], [70, 53]]);
-    } else if (id === 4) { // winding path and trees
-      ctx.beginPath(); ctx.moveTo(-40, 120); ctx.bezierCurveTo(100, 40, -95, 10, 25, -105); ctx.stroke();
-      for (let x of [-105, 94]) { line(ctx, [[x, 90], [x, -60]]); line(ctx, [[x - 34, -25], [x, -83], [x + 34, -25]]); }
-    } else if (id === 5) { // imagined city
-      for (let i = 0; i < 5; i++) { const x = -120 + i * 48, top = -30 - (i % 3) * 37; line(ctx, [[x, 105], [x, top], [x + 39, top], [x + 39, 105]]); line(ctx, [[x, top], [x + 19, top - 23], [x + 39, top]]); }
-      line(ctx, [[-135, 105], [135, 105]]);
-    } else if (id === 6) { // A working sailboat on a rough sea
-      ctx.globalAlpha = .7;
-      ctx.beginPath(); ctx.moveTo(0, -125); ctx.lineTo(3, 30); ctx.lineTo(92, 30); ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = .35;
-      ctx.beginPath(); ctx.moveTo(-7, -103); ctx.lineTo(-83, 30); ctx.lineTo(-7, 30); ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 1;
-      line(ctx, [[-120, 45], [-90, 75], [78, 75], [115, 45], [-120, 45]]);
-      line(ctx, [[0, 45], [0, -125], [92, 30], [0, 30], [-83, 30], [0, -103]]);
-      for (let i = 0; i < 8; i++) line(ctx, [[8 + i * 8, -93 + i * 15], [8 + i * 8, 23]]);
-      for (let i = 0; i < 8; i++) {
-        const y = 85 + i * 8, shift = i % 2 ? 15 : 0;
-        line(ctx, [[-155, y], [-110 + shift, y - 5], [-65 + shift, y], [-20 + shift, y - 5], [25 + shift, y], [70 + shift, y - 5], [120 + shift, y], [155, y - 4]]);
-      }
-    } else if (id === 7) { // wolf, moon and plain
-      circle(ctx, 60, -75, 35);
-      line(ctx, [[-110, 75], [-75, 37], [-48, 32], [-30, -15], [-10, 20], [25, 30], [48, 58], [20, 64], [10, 100]]);
-      line(ctx, [[-75, 38], [-90, 100], [-110, 100]]); line(ctx, [[-130, 108], [130, 108]]);
-    } else if (id === 8) { // sun and horizon
-      circle(ctx, 0, -35, 64); circle(ctx, 0, -35, 78);
-      for (let y = 66; y <= 106; y += 13) line(ctx, [[-125, y], [125, y]]);
-    } else if (id === 9) { // shuttered room
-      line(ctx, [[-100, -105], [100, -105], [100, 100], [-100, 100], [-100, -105]]);
-      for (let y = -75; y <= 60; y += 24) line(ctx, [[-75, y], [75, y]]);
-      line(ctx, [[-120, 110], [120, 110]]);
-    } else if (id === 10) { // egg and emerging bird
-      ctx.beginPath(); ctx.ellipse(0, 5, 78, 105, 0, 0, Math.PI * 2); ctx.stroke();
-      line(ctx, [[-65, 20], [-35, 5], [-13, 27], [9, 2], [35, 25], [65, 8]]);
-      line(ctx, [[-40, -47], [0, -67], [40, -47], [0, -55], [-40, -47]]);
-    } else if (id === 11) { // Portrait and its altered reflection
-      ctx.strokeRect(-105, -125, 210, 250); ctx.strokeRect(-95, -115, 190, 230);
-      ctx.strokeRect(-86, -106, 172, 212);
-      ctx.globalAlpha = .3; ctx.fillRect(0, -104, 84, 208); ctx.globalAlpha = 1;
-      ctx.beginPath(); ctx.ellipse(0, -35, 40, 55, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-67, 103); ctx.quadraticCurveTo(-60, 28, -20, 24); ctx.lineTo(0, 40); ctx.lineTo(20, 24); ctx.quadraticCurveTo(60, 28, 67, 103); ctx.stroke();
-      line(ctx, [[0, -89], [0, 40]]);
-      line(ctx, [[-29, -44], [-12, -47]]); line(ctx, [[12, -46], [29, -42]]);
-      line(ctx, [[-19, -13], [0, -9], [19, -14]]);
-      for (let i = 0; i < 9; i++) line(ctx, [[6 + i * 4, -82 + i * 3], [6 + i * 4, 4 - i * 2]]);
-      for (let i = 0; i < 5; i++) { circle(ctx, -96 + i * 48, -115, 3); circle(ctx, -96 + i * 48, 115, 3); }
-    } else if (id === 12) { // clock and flowers
-      circle(ctx, 0, -34, 62); line(ctx, [[0, -85], [0, -34], [34, -13]]);
-      for (let x of [-77, 77]) { line(ctx, [[x, 112], [x, 30]]); circle(ctx, x, 24, 15); }
-      line(ctx, [[-110, 112], [110, 112]]);
-    } else if (id === 13) { // cafe table and Paris roofs
-      line(ctx, [[-125, -25], [-90, -65], [-55, -25], [-20, -90], [20, -25], [55, -75], [95, -25], [125, -25]]);
-      ctx.beginPath(); ctx.ellipse(0, 35, 72, 17, 0, 0, Math.PI * 2); ctx.stroke();
-      line(ctx, [[0, 52], [0, 105], [-45, 105], [45, 105]]); line(ctx, [[-15, 10], [-15, 28], [15, 28], [15, 10], [-15, 10]]);
-    } else { // stalks and a page
-      ctx.strokeRect(-70, -105, 140, 210);
-      for (let x of [-35, 0, 35]) { line(ctx, [[x, 75], [x, -65]]); for (let y = -45; y < 40; y += 24) { line(ctx, [[x, y], [x - 13, y - 13]]); line(ctx, [[x, y + 9], [x + 13, y - 4]]); } }
-    }
-    // Short engraved accents complete each vignette without introducing extra text.
-    const details = [
-      [[-118,-82],[-106,-82],[-112,-88],[-112,-76]],
-      [[55,-30],[78,-30],[78,-15]], [[-48,84],[-20,60],[8,78]],
-      [[-108,-8],[-94,-24],[-80,-8]], [[-100,73],[-100,59],[-88,59]],
-      [[-103,112],[-70,112]], [[-50,65],[-34,50],[-19,65]],
-      [[-100,-98],[-88,-98]], [[-60,82],[60,82]],
-      [[-15,-80],[0,-90],[15,-80]], [[-94,-102],[-94,-80]],
-      [[-12,-34],[12,-34]], [[44,74],[62,90]], [[-55,88],[55,88]]
-    ];
-    line(ctx, details[id - 1]);
-    ctx.restore();
-  }
-
   function wrapped(ctx, text, maxWidth, maxSize, maxLines) {
     let size = maxSize, lines;
     do {
@@ -175,21 +78,6 @@
   function style(book) {
     const edition = editions[editionId(book) - 1];
     return { color: edition[0], depth: edition[2] };
-  }
-
-  function backCanvas(book, id, colors, small) {
-    const c = canvas(small ? 256 : 512, small ? 384 : 768), ctx = c.getContext('2d');
-    ctx.scale(c.width / 512, c.height / 768);
-    cloth(ctx, 512, 768, colors[0], id);
-    ctx.strokeStyle = colors[1]; ctx.fillStyle = colors[1];
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    // A quiet printer's device on the cloth back.
-    ctx.globalAlpha = .38;
-    ctx.save(); ctx.translate(128, 200); ctx.scale(.5, .5); artwork(ctx, id); ctx.restore();
-    ctx.globalAlpha = .65; ctx.lineWidth = 1;
-    line(ctx, [[155, 594], [357, 594]]);
-    ctx.font = '19px Georgia, serif'; ctx.fillText(upper(book.author, book), 256, 630, 350);
-    return c;
   }
 
   function coverRatio(book) {
@@ -277,7 +165,9 @@
     const colors = editions[id - 1], d = colors[2], small = !!options.small;
     const group = new THREE.Group(); group.userData.depth = d;
     const material = (color, map) => new THREE.MeshStandardMaterial({ color, map: map || null, roughness: 0.9 });
-    const clothMat = material(colors[0]), paperMat = material('#f4ead5', pages(small));
+    const boardColor = book.cover && boardColors[book.id - 1];
+    const clothMat = material(boardColor ? new THREE.Color(boardColor).convertSRGBToLinear() : colors[0]);
+    const paperMat = material('#f4ead5', pages(small));
     const source = coverSource(book);
     // Unlit sRGB artwork preserves the printed cover's colors under the scene lights.
     const frontMat = new THREE.MeshBasicMaterial({ map: texture(coverPlaceholder(book, !!source)), toneMapped: false });
@@ -297,7 +187,6 @@
       };
       image.src = source;
     }
-    const backMat = material('#ffffff', texture(backCanvas(book, id, colors, small)));
     const spineMat = material('#ffffff', texture(spineCanvas(book, small)));
     const add = (geometry, mat, x, y, z) => { const mesh = new THREE.Mesh(geometry, mat); mesh.position.set(x, y, z); group.add(mesh); return mesh; };
     const h = 3, w = h * coverRatio(book), board = 0.045;
@@ -311,7 +200,6 @@
     add(new THREE.BoxGeometry(w, h, board), clothMat, 0, 0, d / 2 - board / 2);
     add(new THREE.BoxGeometry(w, h, board), clothMat, 0, 0, -d / 2 + board / 2);
     add(new THREE.PlaneGeometry(w, h), frontMat, 0, 0, d / 2 + .001);
-    const back = add(new THREE.PlaneGeometry(w, h), backMat, 0, 0, -d / 2 - .001); back.rotation.y = Math.PI;
     add(new THREE.BoxGeometry(.09, h, d - .018), clothMat, -w / 2 + .045, 0, 0);
     const sp = add(new THREE.PlaneGeometry(d - .018, h), spineMat, -w / 2 - .001, 0, 0); sp.rotation.y = -Math.PI / 2;
     // Narrow woven headbands, inset between the boards.

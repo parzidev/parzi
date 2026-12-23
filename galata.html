@@ -10,7 +10,7 @@
   <script defer src="js/galata-surfaces.js?v=20261212-stone"></script>
   <script defer src="js/galata-model.js?v=20261212-books"></script>
   <script defer src="js/galata-catalog.js?v=20261223-isbn"></script>
-  <script defer src="js/galata-bindings.js?v=20261223-editions"></script>
+  <script defer src="js/galata-bindings.js?v=20261223-plain"></script>
   <script defer src="js/galata-windows.js?v=20261223-library"></script>
   <script defer src="js/galata-interior-exhibits.js?v=20261207-survey"></script>
   <script defer src="js/galata-stacks.js?v=20261223-editions"></script>
@@ -23,11 +23,11 @@
     if (window.self === window.top) {
       const libraryStyle = document.createElement('link');
       libraryStyle.rel = 'stylesheet';
-      libraryStyle.href = 'css/galata-library.css?v=20261223-editions';
+      libraryStyle.href = 'css/galata-library.css?v=20261223-read';
       document.head.appendChild(libraryStyle);
       document.addEventListener('DOMContentLoaded', () => {
         const library = document.createElement('script');
-        library.src = 'js/galata-library.js?v=20261223-editions';
+        library.src = 'js/galata-library.js?v=20261223-read';
         document.head.appendChild(library);
       });
       const logger = document.createElement('script');
