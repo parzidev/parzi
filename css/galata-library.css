@@ -24,7 +24,7 @@ html:has(#galata-library[open]) { overflow:hidden; }
   --mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;
   --margin:clamp(18px,4vw,76px);
   position:fixed; inset:0; width:100%; max-width:none; height:100%; height:100dvh;
-  max-height:none; margin:0; padding:0; border:0; overflow:auto; overscroll-behavior:contain;
+  max-height:none; margin:0; padding:0; border:0; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable;
   color-scheme:light; color:var(--ink);
   background:#f0efe9;
 }
@@ -85,8 +85,12 @@ html:has(#galata-library[open]) { overflow:hidden; }
 .turntable .cover-jacket { width:auto; height:auto; max-width:95%; max-height:80%; object-fit:contain; }
 .spin { display:flex; align-items:center; gap:5px; min-height:44px; font:13px var(--mono); color:var(--fade); }
 .spin svg { width:34px; height:20px; }
-.entry { max-width:460px; }
+.entry {
+  /* Anchor the arrows to the viewport and let the book details grow below them. */
+  align-self:start; margin-block-start:max(0px, 45svh - 15rem); max-width:460px;
+}
 .leaf-nav { display:flex; align-items:center; gap:18px; font:13px var(--mono); color:var(--fade); }
+.leaf-no { min-width:7ch; text-align:center; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .leaf-nav button { font:22px var(--serif); min-height:44px; min-width:32px; }
 .leaf-nav button:first-child { margin-left:-7px; }
 .entry h2 { margin:14px 0 10px; font:400 clamp(39px,4.6vw,76px)/1.02 var(--serif); letter-spacing:-.04em; text-wrap:balance; }
@@ -112,7 +116,7 @@ html:has(#galata-library[open]) { overflow:hidden; }
   .shelves { --columns:4; width:86%; --space:4vw; --row-gap:38px; }
   .volume { grid-template-columns:100%; gap:6px; padding:2px 7vw max(26px,env(safe-area-inset-bottom)); align-content:start; }
   .turntable { height:clamp(260px,46svh,480px); }
-  .entry { width:100%; margin:auto; }
+  .entry { width:100%; margin:0 auto; }
   .entry h2 { margin:2px 0 7px; font-size:clamp(36px,8vw,49px); }
   .entry blockquote { margin:20px 0; }
   .editions div { font-size:13px; gap:12px; }
