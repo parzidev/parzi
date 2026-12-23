@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const books = [...window.GalataCatalog];
+  const builtInCount = books.length;
   const pad = id => String(id).padStart(2, '0');
   const base = 'https://archive.parzi.dev/public/';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -82,9 +83,15 @@
     }
   }, {root:dialog,rootMargin:'400px 0px'});
   function buildShelf() {
-    if (shelf.childElementCount === books.length) return;
+    if (coverById.size === books.length) return;
+    let section;
     for (const book of books) {
-      if (coverById.has(book.id)) continue;
+      if (section !== book.section) {
+        section = book.section;
+        const heading = document.createElement('h2');
+        heading.textContent = section;
+        shelf.append(heading);
+      }
       const el = button('', () => navigate(book.id));
       el.className = 'binding';
       el.setAttribute('aria-label', book.title + ' — ' + book.author);
@@ -121,17 +128,18 @@
         const extra = new Map();
         const str = value => typeof value === 'string' ? value.trim().slice(0,150) : '';
         for (const row of rows) {
-          if (!Number.isInteger(row?.id) || row.id < 15 || row.id > 999 || extra.has(row.id)) continue;
+          if (!Number.isInteger(row?.id) || row.id <= builtInCount || row.id > 999 || extra.has(row.id)) continue;
           if (!(str(row.en) || str(row.title)) || !str(row.author)) continue;
           extra.set(row.id,{id:row.id, title:str(row.en) || str(row.title), tr:str(row.tr) || str(row.title),
-            author:str(row.author), quote:str(row.quote), lang:row.lang === 'tr' ? 'tr' : 'en'});
+            author:str(row.author), quote:str(row.quote), lang:row.lang === 'tr' ? 'tr' : 'en',
+            section:'More Books'});
         }
         const next = [...extra.values()];
-        if (JSON.stringify(books.slice(14)) !== JSON.stringify(next)) {
-          books.splice(14, books.length - 14, ...next);
-          for (const [id,cover] of coverById) {
-            if (id > 14) { coverObserver?.unobserve(cover); cover.remove(); coverById.delete(id); }
-          }
+        if (JSON.stringify(books.slice(builtInCount)) !== JSON.stringify(next)) {
+          books.splice(builtInCount, books.length - builtInCount, ...next);
+          coverObserver?.disconnect();
+          coverById.clear();
+          shelf.replaceChildren();
           window.GalataTower?.setLibraryBooks(books);
         }
         if (dialog.open && !current && window.GalataBindings) buildShelf();
@@ -323,7 +331,7 @@
       if (room || location.hash === '#floors') {
         const entering = tower && !tower.touring();
         if (tower?.showFloors(room)) {
-          if (entering && books.length > 14) tower.setLibraryBooks(books);
+          if (entering && books.length > builtInCount) tower.setLibraryBooks(books);
           return;
         }
       } else if (tower?.touring()) tower.exitTour();
@@ -340,7 +348,7 @@
     try {
       await getBindings();
       const id = Number(match[1]);
-      if (id > 14) await dialog.catalogReady;
+      if (id > builtInCount) await dialog.catalogReady;
       if (pageId !== token) return;
       if (!id) fromIndex = true;
       show(id);

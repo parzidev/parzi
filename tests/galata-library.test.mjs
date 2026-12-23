@@ -9,10 +9,10 @@ const script = name => readFile(new URL('../js/galata-' + name + '.js', import.m
 const window = {};
 vm.runInNewContext(await script('catalog'), {window});
 const catalog = window.GalataCatalog;
-const extra = {id:15, title:'New book', tr:'Yeni kitap', author:'Yazar', lang:'tr'};
+const extra = {id:28, title:'New book', tr:'Yeni kitap', author:'Yazar', lang:'tr'};
 
 test('the fourteen window books retain both titles, quotes and available archive records', () => {
-  assert.deepEqual(Array.from(catalog, b => b.id), Array.from({length:14}, (_,i) => i+1));
+  assert.deepEqual(Array.from(catalog.slice(0,14), b => b.id), Array.from({length:14}, (_,i) => i+1));
   assert(catalog.every(b => b.tr && b.title && b.quote && b.author));
   assert.equal(catalog[0].tr, 'Beyaz Geceler');
   assert.equal(catalog[0].title, 'White Nights');
@@ -20,6 +20,23 @@ test('the fourteen window books retain both titles, quotes and available archive
   assert.equal(catalog.filter(b => b.archiveTr).length, 4);
   assert.equal(catalog.find(b => b.id===11).adaptation, 'Graphic novel');
   assert.equal(catalog.filter(b => b.lending).length, 9);
+});
+
+test('the new shelves keep the supplied order, English passages and local edition covers', async () => {
+  const additions = catalog.slice(14);
+  assert.deepEqual(Array.from(additions,b=>b.id),Array.from({length:13},(_,i)=>i+15));
+  assert.deepEqual(Array.from(additions,b=>b.title),[
+    'Asya','The Tartar Steppe','The Loiterer','The Sorrows of Young Werther','Hunger','Oblomov',
+    'Understanding Human Nature','Games People Play','Love’s Executioner','Nonviolent Communication',
+    'Feeling Good Together','Digital Fortress','11/22/63'
+  ]);
+  assert.equal(additions[2].tr,'Aylak Adam');
+  assert.equal(additions[2].quote,"I think a person's name is the least relevant thing about them.");
+  assert.equal(additions[4].quote,'…had already forgotten the very look of happiness.');
+  for (const book of additions) {
+    const cover = await readFile(new URL('../'+book.cover,import.meta.url));
+    assert.equal(cover.readUInt16BE(0),0xffd8,book.title);
+  }
 });
 
 test('each volume, including a server addition, has boards, a spine, pages and disposable textures', async () => {
@@ -55,31 +72,44 @@ test('a direct link to a new server book opens the matching edition without alte
   }
   const dialog = element(), document = {body:element(), createElement:type => type==='dialog' ? dialog : element()};
   const host = {GalataCatalog:catalog,GalataBindings:{jacket:element},addEventListener:(key,fn)=>listeners[key]=fn};
-  const files = ['15-tr.pdf','02-en.pdf','01-tr.pdf','01-en.pdf'].map(name => ({type:'file',name,size:1000}));
+  const files = ['28-tr.pdf','02-en.pdf','01-tr.pdf','01-en.pdf'].map(name => ({type:'file',name,size:1000}));
   files.push({type:'file',name:'09-en.pdf',size:0},{type:'directory',name:'09-tr.pdf',size:1000});
   const fetch = async url => ({ok:true,json:async () => url.endsWith('catalog.json')
-    ? [extra,extra,{...extra,id:1},{...extra,id:1000}] : files});
+    ? [extra,extra,{...extra,id:1},{...extra,id:15},{...extra,id:27},{...extra,id:1000}] : files});
   const location = {hash:''};
   vm.runInNewContext(await script('library'), {window:host,document,location,fetch,AbortController,localStorage:{getItem:()=>'24'},
     matchMedia:()=>({matches:true}), ResizeObserver:class {observe(){}},cancelAnimationFrame(){}});
-  location.hash='#library/15';
+  location.hash='#library/28';
   await listeners.hashchange();
   assert.equal(nodes.get('#binding-title').textContent,extra.title);
-  assert.equal(nodes.get('.leaf-no').textContent,'15 / 15');
-  assert.equal(catalog.length,14);
+  assert.equal(nodes.get('.leaf-no').textContent,'28 / 28');
+  assert.equal(catalog.length,27);
+  location.hash='#library/shelf';
+  await listeners.hashchange();
+  const headings = nodes.get('.shelves').children.filter(el=>el.className!=='binding');
+  assert.deepEqual(headings.map(el=>el.textContent),[
+    'Literature','Psychology & Communication','Favorite Novels','More Books'
+  ]);
+  location.hash='#library/28';
+  await listeners.hashchange();
   const rows = () => nodes.get('.editions').children.map(row => row.children.map(el => el.textContent));
   assert.deepEqual(rows(),[['Turkish','Read']]);
   for (const [id,expected] of [
-    ['09',[]], ['03',[]], ['02',[['English','Read']]], ['01',[['Turkish','Read'],['English','Read']]], ['15',[['Turkish','Read']]]
+    ['09',[]], ['03',[]], ['02',[['English','Read']]], ['01',[['Turkish','Read'],['English','Read']]],
+    ['15',[]], ['27',[]], ['28',[['Turkish','Read']]]
   ]) {
     location.hash='#library/'+id;
     await listeners.hashchange();
     assert.deepEqual(rows(),expected,id);
+    if (Number(id) <= catalog.length) {
+      assert.equal(nodes.get('#binding-title').textContent,catalog[Number(id)-1].title);
+      assert.equal(nodes.get('blockquote').textContent,catalog[Number(id)-1].quote);
+    }
   }
   const read = nodes.get('.editions').children[0].children[1];
   assert.equal(read.textContent,'Read');
   read.onclick();
-  assert.equal(nodes.get('.reading').children[0].src,'library/reader.html#id=15&lang=tr');
+  assert.equal(nodes.get('.reading').children[0].src,'library/reader.html#id=28&lang=tr');
 });
 
 test('round stacks face the camera, admit door clicks and grow from the server catalog', async () => {
@@ -112,14 +142,27 @@ test('round stacks face the camera, admit door clicks and grow from the server c
     assert.equal(ids.size,count);
     assert.equal(hit(new THREE.Vector3(0,1.4,4.14))?.libraryDoor,true);
   }
-  checkBooks(14);
-  const enlarged = [...catalog, ...Array.from({length: 85},(_,i)=>({...extra,id:15+i}))];
+  checkBooks(catalog.length);
+  const sections = new Map();
+  room.traverseVisible(item => {
+    if (!item.userData.bookId) return;
+    const book = catalog[item.userData.bookId - 1];
+    const angle = Math.atan2(item.position.x,-item.position.z);
+    const bay = Math.abs(angle) < .43 ? 'center' : angle < 0 ? 'left' : 'right';
+    if (!sections.has(bay)) sections.set(bay,[]);
+    sections.get(bay).push(book.id);
+    assert.equal(book.section,{center:'Literature',left:'Psychology & Communication',right:'Favorite Novels'}[bay]);
+  });
+  assert.deepEqual(sections.get('center'),Array.from({length:20},(_,i)=>i+1));
+  assert.deepEqual(sections.get('left'),[21,22,23,24,25]);
+  assert.deepEqual(sections.get('right'),[26,27]);
+  const enlarged = [...catalog, ...Array.from({length: 99-catalog.length},(_,i)=>({...extra,id:catalog.length+1+i}))];
   const result = stacks.setLibraryBooks(enlarged);
   assert.equal(result.placed,enlarged.length);
   assert.equal(result.overflow.length,0);
   checkBooks(result.placed);
   stacks.setLibraryBooks(catalog);
-  checkBooks(14);
+  checkBooks(catalog.length);
   stacks.setInside(false);
   assert.equal(hit(new THREE.Vector3(0,1.4,4.14)),undefined);
 });

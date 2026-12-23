@@ -145,7 +145,7 @@ async function route() {
  status('Opening book…');
  try { const record = await stored('get',info.key); if (token !== routeGeneration) return; if (record) { await open(new Uint8Array(await record.blob.arrayBuffer()),{...info,title:displayTitle(record)},true); return; } } catch { /* Reading from the server remains available when device storage is unavailable. */ }
  if (token !== routeGeneration) return;
- if (info.id > 14) {
+ if (info.id > (window.GalataCatalog?.length || 0)) {
   try {
    const response = await fetch(API + 'catalog.json',{credentials,referrerPolicy:'no-referrer'});
    const book = (await response.json()).find(row => row?.id === info.id);

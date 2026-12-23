@@ -252,10 +252,10 @@
         light.castShadow = false;
         ground.material.opacity = 0;
         if (inLibrary()) {
-          sky.intensity = .47;
-          sky.color.setHex(0xffead3);
-          sky.groundColor.setHex(0xa78974);
-          light.intensity = .16;
+          sky.intensity = .24;
+          sky.color.setHex(0xe3e0d5);
+          sky.groundColor.setHex(0x896854);
+          light.intensity = .08;
         }
       }
     }
@@ -316,9 +316,9 @@
           roomLights.add(source);
         };
         // The reading bay and the entrance are lit independently of the sun outside.
-        lamp(0xffebcf, 1.34, 5.2, -.48, -.96, -2.54);
-        lamp(0xffc28c, .84, 5.5, .72, -1.26, 2.48);
-        lamp(0xffe1b8, .78, 8.5, 0, -1.1, 0);
+        lamp(0xffebcf, 1.48, 4.55, -.23, -1.47, -2.25);
+        lamp(0xffd098, 1.22, 4.6, .76, -1.48, 2.52);
+        lamp(0xffe1bd, .50, 7.6, 0, -1.9, 0);
         scene.add(roomLights);
       }
       if (roomLights) roomLights.visible = inside;
