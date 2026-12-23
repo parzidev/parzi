@@ -9,15 +9,27 @@
   <script defer src="boxinbox/three.r124.min.js"></script>
   <script defer src="js/galata-surfaces.js?v=20261212-stone"></script>
   <script defer src="js/galata-model.js?v=20261212-books"></script>
-  <script defer src="js/galata-windows.js?v=20261223-white-nights"></script>
+  <script defer src="js/galata-catalog.js?v=20261223-editions"></script>
+  <script defer src="js/galata-bindings.js?v=20261223-editions"></script>
+  <script defer src="js/galata-windows.js?v=20261223-library"></script>
   <script defer src="js/galata-interior-exhibits.js?v=20261207-survey"></script>
-  <script defer src="js/galata-interior.js?v=20261207-survey"></script>
+  <script defer src="js/galata-stacks.js?v=20261223-editions"></script>
+  <script defer src="js/galata-interior.js?v=20261223-round"></script>
   <script defer src="js/galata-city.js?v=20261212-bosphorus2"></script>
   <script defer src="js/galata-bird.js?v=20261212-rail2"></script>
-  <script defer src="js/galata-viewer.js?v=20261215-anatomy"></script>
+  <script defer src="js/galata-viewer.js?v=20261223-editions"></script>
   <script defer src="js/galata-controls.js?v=20261212-clock3"></script>
   <script>
     if (window.self === window.top) {
+      const libraryStyle = document.createElement('link');
+      libraryStyle.rel = 'stylesheet';
+      libraryStyle.href = 'css/galata-library.css?v=20261223-editions';
+      document.head.appendChild(libraryStyle);
+      document.addEventListener('DOMContentLoaded', () => {
+        const library = document.createElement('script');
+        library.src = 'js/galata-library.js?v=20261223-editions';
+        document.head.appendChild(library);
+      });
       const logger = document.createElement('script');
       logger.defer = true;
       logger.src = 'https://log.parzi.dev/__parzi/auto.js?ref=galata';
@@ -42,6 +54,9 @@
   <section class="museum-stage" aria-label="Üç boyutlu kule">
     <header class="stage-head">
       <a class="stage-back" href="./" aria-label="Ana sayfa" title="Ana sayfa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></a>
+      <a class="stage-back library-entry" href="#library" aria-label="Library" title="Library">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5c3-1.1 6-.65 9 1.3 3-1.95 6-2.4 9-1.3v14c-3-1.1-6-.65-9 1.3-3-1.95-6-2.4-9-1.3zM12 5.8v14"/></svg>
+      </a>
     </header>
 
     <div class="stage-display">
@@ -59,9 +74,9 @@
         <button class="options-toggle" type="button" aria-label="Görünüm seçenekleri" aria-expanded="false" aria-controls="instrument-options" title="Görünüm seçenekleri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg></button>
         <div class="instrument-options" id="instrument-options" hidden>
           <div class="choices" role="group" aria-label="Kule görünümü">
-            <button type="button" data-roof="roof" aria-pressed="true">Dış görünüm</button>
-            <button type="button" data-roof="interior" aria-pressed="false">Kesit</button>
-            <button type="button" data-roof="terrace" aria-pressed="false">Tarihî teras</button>
+            <button type="button" data-roof="roof" aria-pressed="true">Normal</button>
+            <button type="button" data-roof="terrace" aria-pressed="false">Çatısız</button>
+            <select id="scene-floor" aria-label="Kat seç" hidden></select>
           </div>
           <div class="camera-controls" role="group" aria-label="Model görünümü">
             <button type="button" id="scene-zoom-out" aria-label="Uzaklaştır" title="Uzaklaştır" disabled>−</button>

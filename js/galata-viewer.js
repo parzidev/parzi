@@ -251,6 +251,12 @@
         light.position.set(-55, 100, 65);
         light.castShadow = false;
         ground.material.opacity = 0;
+        if (inLibrary()) {
+          sky.intensity = .47;
+          sky.color.setHex(0xffead3);
+          sky.groundColor.setHex(0xa78974);
+          light.intensity = .16;
+        }
       }
     }
     function setLiveSceneTime() {
@@ -295,8 +301,45 @@
     let interiorBounds = null;
     let cutaway = false;
     let inspection = null;
+    let libraryPaused = false;
     let autoFrame = nastenka || !edge;
     let selectedFloorId = '';
+    const inLibrary = () => cutaway && selectedFloorId === 'basement' && !inspection;
+    let roomZoom = 1;
+    let roomLights;
+    function setReadingLights(inside) {
+      if (inside && !roomLights) {
+        roomLights = new THREE.Group();
+        const lamp = (color, strength, range, x, y, z) => {
+          const source = new THREE.PointLight(color, strength, range, 1.6);
+          source.position.set(x, y, z);
+          roomLights.add(source);
+        };
+        // The reading bay and the entrance are lit independently of the sun outside.
+        lamp(0xffebcf, 1.34, 5.2, -.48, -.96, -2.54);
+        lamp(0xffc28c, .84, 5.5, .72, -1.26, 2.48);
+        lamp(0xffe1b8, .78, 8.5, 0, -1.1, 0);
+        scene.add(roomLights);
+      }
+      if (roomLights) roomLights.visible = inside;
+    }
+    const roomLook = new THREE.Vector3();
+    const roomEntry = document.querySelector('.library-entry');
+    const homeLink = document.querySelector('.stage-back:not(.library-entry)');
+    function clearTourHash() {
+      if (location.hash === '#floors' || location.hash === '#library') {
+        history.replaceState(null,'',location.pathname + location.search);
+      }
+    }
+    function exitTour() {
+      if (!cutaway) return;
+      clearTourHash();
+      setView(model.group.userData.roofMode);
+      canvas.focus({preventScroll:true});
+    }
+    if (!edge) homeLink?.addEventListener('click', event => {
+      if (cutaway) { event.preventDefault(); exitTour(); }
+    });
     const exhibitRay = new THREE.Raycaster();
     const inspectionScene = new THREE.Scene();
     const inspectionSky = new THREE.HemisphereLight(0xfaf8f1, 0xaaa398, .66);
@@ -312,7 +355,7 @@
     const originalCanvasLabel = canvas.getAttribute('aria-label');
 
     function frameCamera(viewCamera, viewWidth, viewHeight) {
-      viewCamera.fov = !edge && viewWidth < 600 ? 42 : 35;
+      viewCamera.fov = inLibrary() ? roomFov() : !edge && viewWidth < 600 ? 42 : 35;
       viewCamera.aspect = viewWidth / Math.max(1, viewHeight);
       if (edge && !nastenka) viewCamera.setViewOffset(viewWidth, viewHeight, viewWidth < 600 ? 0 : -viewWidth * .12, 0, viewWidth, viewHeight);
       else if (nastenka) viewCamera.setViewOffset(viewWidth, viewHeight, 0, -viewHeight * .04, viewWidth, viewHeight);
@@ -392,7 +435,7 @@
       canvas.focus({ preventScroll: edge || window.innerWidth > 760 });
     }
     function exhibitAt(clientX, clientY) {
-      if (!cutaway || inspection || !interior) return null;
+      if (libraryPaused || !cutaway || inspection || !interior) return null;
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return null;
       exhibitRay.setFromCamera(new THREE.Vector2((clientX - rect.left) / rect.width * 2 - 1,
@@ -413,7 +456,7 @@
       if (!hit) return null;
       let root = hit.object;
       while (root && root !== interior.group) {
-        if (root.userData.exhibit) return root;
+        if (root.userData.libraryDoor || root.userData.library || root.userData.exhibit) return root;
         root = root.parent;
       }
       return null;
@@ -435,7 +478,9 @@
     document.getElementById('exhibit-zoom-in')?.addEventListener('click', () => { if (inspection) zoom(.85); });
     document.getElementById('exhibit-zoom-out')?.addEventListener('click', () => { if (inspection) zoom(1.15); });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && inspection) { event.preventDefault(); closeExhibit(); }
+      if (libraryPaused || event.key !== 'Escape') return;
+      if (inspection) { event.preventDefault(); closeExhibit(); }
+      else if (cutaway && document.getElementById('instrument-options')?.hidden) { event.preventDefault(); exitTour(); }
     });
     let elevation = nastenka ? .07 : 0.16;
     let distance = edge ? 109 : 140;
@@ -520,12 +565,26 @@
       render();
     });
 
+    // Inside the room the camera turns in place. Zoom changes its lens, never its position.
+    function roomFov() {
+      const aspect = width / Math.max(1, height);
+      const lens = Math.max(Math.tan(THREE.MathUtils.degToRad(27)), Math.min(.98, .485 / aspect));
+      return THREE.MathUtils.radToDeg(2 * Math.atan(lens / roomZoom));
+    }
+    function turnRoom(dx,dy) {
+      const units = 2 * Math.tan(THREE.MathUtils.degToRad(roomFov() / 2)) / height;
+      azimuth += dx * units;
+      elevation = THREE.MathUtils.clamp(elevation + dy * units,-1.18,1.18);
+      autoFrame = false;
+    }
     function fitOverview() {
       const verticalScale = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const horizontalScale = verticalScale * camera.aspect;
       const level = cutaway && interior?.levels.find(item => item.id === selectedFloorId);
       if (nastenka) {
         distance = Math.max(33 / verticalScale / .94, 10 / horizontalScale / .92);
+      } else if (level?.id === 'basement') {
+        camera.fov = roomFov();
       } else if (level) {
         distance = Math.max(30, 12 / horizontalScale / .82 + 5, 5 / verticalScale / .82 + 5);
       } else {
@@ -534,14 +593,19 @@
       }
     }
     function frameCutaway(level) {
-      if (level) target.set(0, level.height, 0);
+      if (level?.id === 'basement') {
+        roomZoom = 1;
+        target.set(0, level.height + .35, 0);
+      } else if (level) target.set(0, level.height, 0);
       else interiorBounds.getCenter(target);
-      azimuth = .20;
-      elevation = level ? .18 : .08;
+      azimuth = inLibrary() ? 0 : .20;
+      elevation = inLibrary() ? 0 : level ? .18 : .08;
+      frameCamera(camera, width, height);
       autoFrame = true;
       fitOverview();
     }
     function resetView() {
+      if (libraryPaused) return;
       if (inspection) {
         target.set(0, 0, 0);
         inspection.zoom = 1;
@@ -601,11 +665,20 @@
     }
 
     function render(invalidatePerches = true) {
+      if (libraryPaused) return;
       if (invalidatePerches) visiblePerches = null;
-      if (cutaway && !inspection) azimuth = Math.max(-Math.PI / 4, Math.min(Math.PI / 4, azimuth));
-      const horizontal = Math.cos(elevation) * distance;
-      camera.position.set(target.x + Math.sin(azimuth) * horizontal, target.y + Math.sin(elevation) * distance, target.z + Math.cos(azimuth) * horizontal);
-      camera.lookAt(target);
+      if (inLibrary()) {
+        const horizontal = Math.cos(elevation);
+        camera.position.copy(target);
+        camera.fov = roomFov();
+        roomLook.set(-Math.sin(azimuth) * horizontal, Math.sin(elevation), -Math.cos(azimuth) * horizontal);
+        camera.lookAt(roomLook.add(target));
+      } else {
+        if (cutaway && !inspection) azimuth = Math.max(-Math.PI / 4, Math.min(Math.PI / 4, azimuth));
+        const horizontal = Math.cos(elevation) * distance;
+        camera.position.set(target.x + Math.sin(azimuth) * horizontal, target.y + Math.sin(elevation) * distance, target.z + Math.cos(azimuth) * horizontal);
+        camera.lookAt(target);
+      }
       camera.updateProjectionMatrix();
       if (city) city.update(camera, { width, height, azimuth, elevation, visible: !cutaway && !inspection });
       if (!inspection) {
@@ -628,6 +701,7 @@
       }
     }
     function resize() {
+      if (libraryPaused) return;
       width = Math.max(1, container.clientWidth);
       height = Math.max(1, container.clientHeight);
       renderer.setSize(width, height, false);
@@ -673,7 +747,10 @@
       camera.position.add(movement);
     }
     function zoom(factor, clientX, clientY) {
-      if (inspection) {
+      if (libraryPaused) return;
+      if (inLibrary()) {
+        roomZoom = THREE.MathUtils.clamp(roomZoom / factor, .76, 4.6);
+      } else if (inspection) {
         inspection.zoom = Math.max(.35, Math.min(3, inspection.zoom * factor));
         distance = Math.max(inspection.radius * .65, inspection.fitDistance * inspection.zoom);
       } else {
@@ -698,7 +775,7 @@
       render();
     }
     function canScrollFloors() {
-      return !edge && window.parent === window && cutaway && interior && !inspection;
+      return !libraryPaused && !edge && window.parent === window && cutaway && interior && !inspection;
     }
     function endFloorGesture(event) {
       if (!floorGesture || (event && event.pointerId !== floorGesture.pointerId)) return;
@@ -717,10 +794,17 @@
         Math.abs(level.height - target.y) < Math.abs(levels[best].height - target.y) ? index : best, 0);
       const next = Math.max(0, Math.min(levels.length - 1, current + steps));
       if (next === current) return;
-      selectedFloorId = levels[next].id;
+      selectFloor(levels[next].id);
+    }
+    function selectFloor(id) {
+      if (!canScrollFloors()) return;
+      selectedFloorId = id;
+      const hash = inLibrary() ? '#library' : '#floors';
+      if (location.hash !== hash) history.replaceState(null, '', hash);
       interior.selectLevel(selectedFloorId);
-      frameCutaway(levels[next]);
+      frameCutaway(interior.levels.find(level => level.id === id));
       updateSceneLabels();
+      setSceneTime(timeSlider.valueAsNumber);
       render();
     }
     function accumulateFloorScroll(amount) {
@@ -735,6 +819,7 @@
       if (event.button === 1 && canScrollFloors()) event.preventDefault();
     });
     canvas.addEventListener('pointerdown', event => {
+      if (libraryPaused) return;
       if (event.pointerType === 'mouse' && event.button === 1 && canScrollFloors()) {
         event.preventDefault();
         endFloorGesture();
@@ -758,7 +843,28 @@
         pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
       }
     });
+    // The door sits behind the marble surround on the +Z side of the tower.
+    // Project the surround to keep the target aligned when panning or zooming.
+    const portal = new THREE.Vector3();
+    function atEntrance(event) {
+      if (edge || cutaway || inspection || libraryPaused || camera.position.z <= 8.45) return false;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return false;
+      let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+      for (const x of [-1.75, 1.75]) for (const y of [1.55, 5.2]) {
+        portal.set(x, y, 8.45).project(camera);
+        if (portal.z < -1 || portal.z > 1) return false;
+        const px = rect.left + (portal.x + 1) * rect.width / 2;
+        const py = rect.top + (1 - portal.y) * rect.height / 2;
+        left = Math.min(left,px); right = Math.max(right,px);
+        top = Math.min(top,py); bottom = Math.max(bottom,py);
+      }
+      const radius = event.pointerType === 'touch' ? 24 : 16;
+      return Math.abs(event.clientX - (left + right) / 2) <= Math.max(radius,(right - left) / 2)
+        && Math.abs(event.clientY - (top + bottom) / 2) <= Math.max(radius,(bottom - top) / 2);
+    }
     canvas.addEventListener('pointermove', event => {
+      if (libraryPaused) return;
       if (floorGesture) {
         if (event.pointerId !== floorGesture.pointerId) return;
         if (!(event.buttons & 4) || !canScrollFloors()) { endFloorGesture(event); return; }
@@ -768,7 +874,15 @@
         return;
       }
       const previous = pointers.get(event.pointerId);
-      if (!previous) return;
+      if (!previous) {
+        if (!edge && !cutaway && event.pointerType === 'mouse') {
+          canvas.style.cursor = atEntrance(event) ? 'pointer' : '';
+        } else if (event.pointerType === 'mouse' && selectedFloorId === 'basement') {
+          const hit = exhibitAt(event.clientX,event.clientY)?.userData;
+          canvas.style.cursor = hit?.bookId || hit?.libraryDoor ? 'pointer' : '';
+        }
+        return;
+      }
       const dx = event.clientX - previous.x;
       const dy = event.clientY - previous.y;
       const moved = previous.moved || Math.hypot(event.clientX - previous.startX, event.clientY - previous.startY) > 4;
@@ -780,15 +894,19 @@
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
         const midpointX = (a.x + b.x) / 2, midpointY = (a.y + b.y) / 2;
-        const anchor = inspection ? null : zoomAnchor(midpointX - dx * .5, midpointY - dy * .5);
-        panCamera(dx * .5, dy * .5, anchor);
+        if (inLibrary()) turnRoom(dx * .5,dy * .5);
+        else {
+          const anchor = inspection ? null : zoomAnchor(midpointX - dx * .5, midpointY - dy * .5);
+          panCamera(dx * .5, dy * .5, anchor);
+        }
         const nextDistance = Math.hypot(a.x - b.x, a.y - b.y);
         if (pinchDistance && nextDistance) zoom(pinchDistance / nextDistance, midpointX, midpointY);
         else render();
         pinchDistance = nextDistance;
       } else if (pointers.size === 1) {
         autoFrame = false;
-        if (event.shiftKey || previous.button === 2) {
+        if (inLibrary()) turnRoom(dx,dy);
+        else if (event.shiftKey || previous.button === 2) {
           panCamera(dx, dy);
         } else {
           azimuth -= dx * 0.008;
@@ -812,13 +930,24 @@
       return contact ? visible.find(point => point.id === contact.id) : null;
     }
     canvas.addEventListener('pointerup', event => {
+      if (libraryPaused) return;
       if (floorGesture && event.pointerId !== floorGesture.pointerId) return;
       if (floorGesture && event.pointerId === floorGesture.pointerId) { endFloorGesture(event); return; }
       const pointer = pointers.get(event.pointerId);
       if (!edge && pointer && pointer.button === 0 && !pointer.moved && event.isPrimary && performance.now() - pointer.started <= 600 &&
           Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY) <= 4) {
+        if (atEntrance(event)) { location.hash = '#library'; return; }
         const root = exhibitAt(event.clientX, event.clientY);
-        if (root) { showExhibitRipple(event.clientX, event.clientY); openExhibit(root); }
+        if (root) {
+          if (root.userData.libraryDoor) { exitTour(); return; }
+          if (root.userData.library) {
+            if (inLibrary() && !root.userData.bookId) return;
+            window.GalataLibrary?.open(root.userData.bookId);
+          } else {
+            showExhibitRipple(event.clientX, event.clientY);
+            openExhibit(root);
+          }
+        }
       }
       if (!edge || !pointer || pointer.moved || Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY) > 4 || !event.isPrimary || performance.now() - pointer.started > 600 || window.parent === window) return;
       const visible = getVisiblePerches();
@@ -846,6 +975,7 @@
     canvas.addEventListener('lostpointercapture', endPointer);
     if (!edge) canvas.addEventListener('contextmenu', event => event.preventDefault());
     if (!edge) canvas.addEventListener('wheel', event => {
+      if (libraryPaused) return;
       if (floorGesture && canScrollFloors()) {
         const scale = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
           : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? height : 1;
@@ -859,6 +989,7 @@
       zoom(Math.exp(Math.max(-1, Math.min(1, event.deltaY * scale * .001))), event.clientX, event.clientY);
     }, { passive: false });
     canvas.addEventListener('keydown', event => {
+      if (libraryPaused) return;
       if (edge) {
         switch (event.key) {
           case 'ArrowLeft': case 'ArrowDown': turnPreview(previewAngle - 3); break;
@@ -868,6 +999,20 @@
           default: return;
         }
         event.preventDefault();
+        return;
+      }
+      if (inLibrary() && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)) {
+        event.preventDefault();
+        const angle = .18 / roomZoom;
+        if (event.key === 'Home' || event.key === 'End') {
+          azimuth = event.key === 'Home' ? 0 : Math.PI; elevation = 0; roomZoom = 1;
+        } else {
+          if (event.key === 'ArrowLeft') azimuth += angle;
+          if (event.key === 'ArrowRight') azimuth -= angle;
+          if (event.key === 'ArrowUp') elevation = Math.min(1.18, elevation + angle);
+          if (event.key === 'ArrowDown') elevation = Math.max(-1.18, elevation - angle);
+        }
+        render();
         return;
       }
       switch (event.key) {
@@ -891,7 +1036,33 @@
       interior.group.visible = false;
       scene.add(interior.group);
     }
+    const floorPicker = document.getElementById('scene-floor');
+    floorPicker?.addEventListener('change', () => selectFloor(floorPicker.value));
     function updateSceneLabels() {
+      canvas.style.cursor = '';
+      if (floorPicker) {
+        floorPicker.hidden = edge || !cutaway || !!inspection;
+        if (!floorPicker.hidden && !floorPicker.options.length) {
+          floorPicker.add(new Option('Tüm katlar',''));
+          for (const level of interior.levels) {
+            floorPicker.add(new Option(/^\d+$/.test(level.id) ? level.label + '. kat' : level.label,level.id));
+          }
+        }
+        floorPicker.value = selectedFloorId;
+      }
+      if (!edge) {
+        const inside = inLibrary();
+        main.classList.toggle('touring',cutaway);
+        main.classList.toggle('in-library',inside);
+        setReadingLights(inside);
+        homeLink?.setAttribute('aria-label',inside ? 'Back to tower' : cutaway ? 'Kuleye dön' : 'Ana sayfa');
+        homeLink?.setAttribute('title',inside ? 'Back to tower' : cutaway ? 'Kuleye dön' : 'Ana sayfa');
+        roomEntry?.setAttribute('href',inside ? '#library/shelf' : '#library');
+        roomEntry?.setAttribute('aria-label',inside ? 'Books' : 'Library');
+        roomEntry?.setAttribute('title',inside ? 'Books' : 'Library');
+        if (!inspection) canvas.setAttribute('aria-label',inside ? 'Galata Library. Use the arrow keys to look around, Home for the books, End for the door.' : originalCanvasLabel);
+        if (inside) window.GalataLibrary?.loadCatalog();
+      }
       const level = cutaway && interior?.levels.find(item => item.id === selectedFloorId);
       const roof = model.group.userData.roofMode;
       if (sceneTitle) sceneTitle.textContent = inspection ? inspection.root.userData.exhibit.title
@@ -901,6 +1072,7 @@
         : cutaway ? 'Tüm katlar' : '';
     }
     function setView(roof, levelId = '') {
+      if (libraryPaused) return false;
       if (inspection) closeExhibit();
       if (roof === 'interior') {
         try {
@@ -920,6 +1092,7 @@
       } else {
         cutaway = false;
         selectedFloorId = '';
+        frameCamera(camera,width,height);
         model.group.visible = true;
         if (interior) interior.group.visible = false;
         model.setRoof(roof);
@@ -933,7 +1106,42 @@
       render();
       return true;
     }
-    buttons.forEach(button => button.addEventListener('click', () => setView(button.dataset.roof)));
+    if (!edge) window.GalataTower = {
+      showFloors(library = false) {
+        // Closing a book should keep the reader facing the same shelf.
+        if (cutaway && library === inLibrary()) return true;
+        const shown = setView('interior', library ? 'basement' : '');
+        if (shown) { revealStage(); canvas.focus({preventScroll:true}); }
+        return shown;
+      },
+      touring: () => cutaway,
+      inLibrary,
+      exitTour,
+      setLibraryBooks(books) {
+        if (!interior?.setLibraryBooks) return;
+        interior.setLibraryBooks(books);
+        if (cutaway) render();
+      },
+      pauseLibrary(paused) {
+        const next = Boolean(paused);
+        if (next === libraryPaused) return;
+        libraryPaused = next;
+        if (next) {
+          endFloorGesture();
+          for (const id of pointers.keys()) {
+            if (canvas.hasPointerCapture?.(id)) {
+              try { canvas.releasePointerCapture(id); } catch (_) { /* Gesture already ended. */ }
+            }
+          }
+          pointers.clear();
+          pinchDistance = null;
+        } else resize();
+      }
+    };
+    buttons.forEach(button => button.addEventListener('click', () => {
+      clearTourHash();
+      setView(button.dataset.roof);
+    }));
     document.getElementById('scene-reset')?.addEventListener('click', resetView);
     document.getElementById('scene-zoom-in')?.addEventListener('click', () => zoom(.85));
     document.getElementById('scene-zoom-out')?.addEventListener('click', () => zoom(1.15));
@@ -952,12 +1160,14 @@
       updateRoof();
     }
     timeSlider.addEventListener('input', () => {
+      if (libraryPaused) return;
       followClock = false;
       liveTime.disabled = false;
       setSceneTime(timeSlider.valueAsNumber);
       render();
     });
     liveTime.addEventListener('click', () => {
+      if (libraryPaused) return;
       followClock = true;
       liveTime.disabled = true;
       refreshLights();
@@ -1024,7 +1234,7 @@
       if (button) button.disabled = false;
     });
     function refreshLights() {
-      if (document.hidden || !followClock) return;
+      if (libraryPaused || document.hidden || !followClock) return;
       setLiveSceneTime();
       render();
     }

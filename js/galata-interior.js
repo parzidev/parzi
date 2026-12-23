@@ -16,7 +16,7 @@
     group.name = 'Galata museum cutaway';
     var tau = Math.PI * 2, batches = [], floorGroups = [];
     var definitions = [
-      ['basement', 'Bodrum', 'Bodrum', -3.8],
+      ['basement', 'Bodrum', 'Kütüphane', -3.8],
       ['ground', 'Zemin', 'Giriş · güvenlik · asansörler', 0],
       ['mezzanine', 'Asma', 'Asma kat · geçiş', 4.45],
       ['1', '1', 'Müze mağazası', 8.97],
@@ -173,7 +173,7 @@
         last=bi;outerLast=bo;
       });
       solid(last,Math.PI*1.5,outerLast,Math.PI*1.5);
-      if(lower) for(var y=.5;y<h;y+=.58) for(var j=0;j<22;j++) {
+      if(lower && index>0) for(var y=.5;y<h;y+=.58) for(var j=0;j<22;j++) {
         var angle=Math.PI/2+(j+(Math.floor(y/.58)%2)*.5)*Math.PI/22;
         if(index>0 && Math.abs(angle-south)<.68) continue;
         var blocked=apertures.some(function(b){return Math.abs(angle-b.a)<b.iw/2+.03 && y>b.sill && y<b.sill+b.height;});
@@ -282,6 +282,7 @@
     box(p,'stone',1.1,.2,9.5,0,-.65,-.4);
     box(p,'dark',.68,.48,9.4,0,-.92,-.4);
     box(p,'stone',.22,.65,9.4,-.52,-.82,-.4);box(p,'stone',.22,.65,9.4,.52,-.82,-.4);
+    var libraryStacks=typeof window.createGalataStacks==='function'?window.createGalataStacks(T,p):null;
     // Raised historic south entry belongs to the wall, not a shifted ground datum.
     p=floorGroups[1];
     for(var step=0;step<9;step++) box(p,'stone',1.25,.18,.27,Math.sin(south)*(4.0+step*.22),.18*step,Math.cos(south)*(4.0+step*.22),south);
@@ -331,8 +332,11 @@
     });
     // Source materials are templates only, cloned per floor for independent selection.
     Object.keys(materials).forEach(function(k){materials[k].dispose();});
+    var selectedLibraryLevel=null;
     function selectLevel(id) {
+      selectedLibraryLevel=id;
       var selected=levels.findIndex(function(level){return level.id===id;});
+      if(libraryStacks)libraryStacks.setInside(id==='basement');
       floorGroups.forEach(function(floor,index) {
         floor.visible=selected<0 || index<=selected;
         floor.traverse(function(mesh) {
@@ -345,6 +349,11 @@
         });
       });
     }
-    return {group:group,levels:levels,selectLevel:selectLevel};
+    return {group:group,levels:levels,selectLevel:selectLevel,
+      setLibraryBooks:function(books){
+        var result=libraryStacks?libraryStacks.setLibraryBooks(books):{placed:0,total:books.length,overflow:books,capacity:0};
+        selectLevel(selectedLibraryLevel);return result;
+      },
+      libraryCapacity:libraryStacks?libraryStacks.capacity:0};
   };
 }());

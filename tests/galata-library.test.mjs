@@ -1,0 +1,109 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
+
+const THREE = createRequire(import.meta.url)('../boxinbox/three.r124.min.js');
+const script = name => readFile(new URL('../js/galata-' + name + '.js', import.meta.url), 'utf8');
+const window = {};
+vm.runInNewContext(await script('catalog'), {window});
+const catalog = window.GalataCatalog;
+const extra = {id:15, title:'New book', tr:'Yeni kitap', author:'Yazar', lang:'tr'};
+
+test('the fourteen window books retain both titles, quotes and available archive records', () => {
+  assert.deepEqual(Array.from(catalog, b => b.id), Array.from({length:14}, (_,i) => i+1));
+  assert(catalog.every(b => b.tr && b.title && b.quote && b.author));
+  assert.equal(catalog[0].tr, 'Beyaz Geceler');
+  assert.equal(catalog[0].title, 'White Nights');
+  assert(catalog.every(b => b.lang !== 'tr' && b.cover && b.coverRatio > 0 && b.coverRatio < 1));
+  assert.equal(catalog.filter(b => b.archiveTr).length, 4);
+  assert.equal(catalog.find(b => b.id===11).adaptation, 'Graphic novel');
+  assert.equal(catalog.filter(b => b.lending).length, 9);
+});
+
+test('each volume, including a server addition, has boards, a spine, pages and disposable textures', async () => {
+  const context = new Proxy({measureText: text => ({width:text.length*16})}, {get:(o,k) => o[k] ?? (()=>{})});
+  const document = {createElement:() => ({getContext:() => context})};
+  const view = {};
+  vm.runInNewContext(await script('bindings'), {window:view, THREE, document});
+  for (const book of [...catalog,extra]) {
+    const model = view.GalataBindings.create(book);
+    const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+    assert(size.y > size.x && size.x > size.z && size.z > .25,book.title);
+    const maps = new Set(model.children.map(m => m.material.map).filter(Boolean));
+    assert.equal(maps.size,4);
+    let released = 0;
+    maps.forEach(map => map.addEventListener('dispose', () => released++));
+    view.GalataBindings.dispose(model);
+    assert.equal(released,maps.size);
+  }
+});
+
+test('a direct link to a new server book opens the matching edition without altering the window catalog', async () => {
+  const nodes = new Map(), listeners = {};
+  function element() {
+    return {children:[],style:{setProperty(){}},setAttribute(){},focus(){},addEventListener(){},
+      append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},
+      querySelector(key){if (!nodes.has(key)) nodes.set(key,element()); return nodes.get(key);},
+      showModal(){this.open=true;}};
+  }
+  const dialog = element(), document = {body:element(), createElement:type => type==='dialog' ? dialog : element()};
+  const host = {GalataCatalog:catalog,GalataBindings:{jacket:element},addEventListener:(key,fn)=>listeners[key]=fn};
+  const fetch = async url => ({ok:true,json:async () => url.endsWith('catalog.json')
+    ? [extra,extra,{...extra,id:1},{...extra,id:1000}] : [{type:'file',name:'15-tr.pdf',size:1000}]});
+  const location = {hash:''};
+  vm.runInNewContext(await script('library'), {window:host,document,location,fetch,AbortController,
+    matchMedia:()=>({matches:true}), ResizeObserver:class {observe(){}},cancelAnimationFrame(){}});
+  location.hash='#library/15';
+  await listeners.hashchange();
+  assert.equal(nodes.get('#binding-title').textContent,extra.title);
+  assert.equal(nodes.get('.leaf-no').textContent,'15 / 15');
+  assert.equal(catalog.length,14);
+  const read = nodes.get('.editions').children[0].children[1];
+  assert.equal(read.textContent,'Read');
+  read.onclick();
+  assert.equal(nodes.get('.reading').children[0].src,'library/reader.html#id=15&lang=tr');
+});
+
+test('round stacks face the camera, admit door clicks and grow from the server catalog', async () => {
+  const gradient = {addColorStop(){}};
+  const ctx = new Proxy({measureText: t => ({width:t.length*16}),
+    createRadialGradient:()=>gradient,createLinearGradient:()=>gradient}, {get:(target,key)=>target[key] ?? (()=>{})});
+  const document = {createElement:()=>({getContext:()=>ctx})};
+  const host = {GalataCatalog:catalog};
+  for (const file of ['bindings','stacks']) vm.runInNewContext(await script(file),{window:host,document,THREE});
+  const room = new THREE.Group(), stacks = host.createGalataStacks(THREE, room);
+  stacks.setInside(true);
+  const camera = new THREE.Vector3(0,1.55,0);
+  function hit(point) {
+    const ray = new THREE.Raycaster(camera,point.clone().sub(camera).normalize());
+    const visible = [];
+    room.traverseVisible(item => { if (item.isMesh && item.material.opacity >= .25) visible.push(item); });
+    let object = ray.intersectObjects(visible,false)[0]?.object;
+    while (object && !(object.userData.bookId || object.userData.libraryDoor)) object = object.parent;
+    return object?.userData;
+  }
+  function checkBooks(count) {
+    room.updateMatrixWorld(true);
+    const ids = new Set();
+    room.traverseVisible(item => {
+      if (!item.userData.bookId) return;
+      const point = new THREE.Box3().setFromObject(item).getCenter(new THREE.Vector3());
+      assert.equal(hit(point)?.bookId,item.userData.bookId,item.name);
+      ids.add(item.userData.bookId);
+    });
+    assert.equal(ids.size,count);
+    assert.equal(hit(new THREE.Vector3(0,1.4,4.14))?.libraryDoor,true);
+  }
+  checkBooks(14);
+  const enlarged = [...catalog, ...Array.from({length: 85},(_,i)=>({...extra,id:15+i}))];
+  const result = stacks.setLibraryBooks(enlarged);
+  assert.equal(result.placed,enlarged.length);
+  assert.equal(result.overflow.length,0);
+  checkBooks(result.placed);
+  stacks.setLibraryBooks(catalog);
+  checkBooks(14);
+  stacks.setInside(false);
+  assert.equal(hit(new THREE.Vector3(0,1.4,4.14)),undefined);
+});

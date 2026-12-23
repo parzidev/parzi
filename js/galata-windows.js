@@ -1,80 +1,6 @@
 (() => {
   'use strict';
 
-  // Start above the entrance and move to the right around the gallery.
-  const books = {
-    // Constance Garnett’s translation. https://www.gutenberg.org/files/36034/36034-h/36034-h.htm
-    1: {
-      title: 'White Nights', author: 'Fyodor Dostoevsky', subtitle: 'Memoirs of a Dreamer',
-      quote: 'My God, a whole moment of happiness! Is that too little for the whole of a man’s life?'
-    },
-    // Parzi’s wording of the passage in Part I, chapter V.
-    2: {
-      title: 'Notes from Underground', author: 'Fyodor Dostoevsky',
-      quote: 'The best thing is to do nothing at all, the best thing is conscious inertia.'
-    },
-    // https://fluidself.org/books/fiction/the-book-of-disquiet
-    3: {
-      title: 'The Book of Disquiet', author: 'Fernando Pessoa',
-      quote: 'My past is everything I failed to be.'
-    },
-    // https://linguaromana.byu.edu/2023/04/17/walking-with-robert-walser/
-    4: {
-      title: 'The Walk', author: 'Robert Walser',
-      quote: 'I had risen up, to go home; for it was late now and everything was dark.'
-    },
-    // https://tehne.com/assets/i/upload/library/italo-calvino-invisible-cities-1974.pdf#page=35
-    5: {
-      title: 'Invisible Cities', author: 'Italo Calvino',
-      quote: 'Is what you see always behind you?'
-    },
-    // https://www.gutenberg.org/files/1056/1056-h/1056-h.htm
-    6: {
-      title: 'Martin Eden', author: 'Jack London',
-      quote: 'You did not know me then.'
-    },
-    // https://nwr-site-liner-notes.s3.amazonaws.com/80462.pdf#page=1
-    7: {
-      title: 'Steppenwolf', author: 'Hermann Hesse',
-      quote: 'One day I would learn to laugh.'
-    },
-    // https://resources.finalsite.net/images/v1758082988/rcboeorg/uwetnupevdmyp9l5vz1d/The_Stranger_-_Albert_Camus_-_Matthew_Ward.pdf
-    8: {
-      title: 'The Stranger', author: 'Albert Camus',
-      quote: 'Only the words “yesterday” and “tomorrow” still had any meaning for me.'
-    },
-    // https://press.ici-berlin.org/doi/10.37050/ci-40/kesting_scaling-sleep.html
-    9: {
-      title: 'A Man Asleep', author: 'Georges Perec',
-      quote: 'Sometimes you walk all night, sometimes you sleep all day.'
-    },
-    // https://classicslaunch.org/works/hesse-demian/read/
-    10: {
-      title: 'Demian', author: 'Hermann Hesse',
-      quote: 'I wanted only to try to live in obedience to the promptings which came from my true self.'
-    },
-    // https://www.gutenberg.org/files/174/174-h/174-h.htm
-    11: {
-      title: 'The Picture of Dorian Gray', author: 'Oscar Wilde',
-      quote: 'To get back one’s youth, one has merely to repeat one’s follies.'
-    },
-    // https://www.gutenberg.org/cache/epub/71865/pg71865-images.html
-    12: {
-      title: 'Mrs Dalloway', author: 'Virginia Woolf',
-      quote: 'She felt very young; at the same time unspeakably aged.'
-    },
-    // https://www.fadedpage.com/books/20141111/html.php
-    13: {
-      title: 'A Moveable Feast', author: 'Ernest Hemingway',
-      quote: 'In those days there was no money to buy books.'
-    },
-    // https://voca.arizona.edu/track/id/63881
-    14: {
-      title: 'Stoner', author: 'John Williams',
-      quote: 'The sunlight, passing his window, shone upon the page, and he could not see what was written there.'
-    }
-  };
-
   function fitLines(ctx, text, style, maxSize, maxWidth, maxLines) {
     for (let size = maxSize; ; size -= 2) {
       ctx.font = style + ' ' + size + 'px Georgia, serif';
@@ -193,7 +119,7 @@
 
   function readingRoom(T, bay, number, shared) {
     const { parent, pane, angle, radius, bottom, width, height } = bay;
-    const volume = books[number];
+    const volume = window.GalataCatalog[number - 1];
     const room = new T.Group();
     room.name = 'Gallery ' + number;
     room.rotation.y = angle;
