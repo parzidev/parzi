@@ -8,7 +8,7 @@ export function createSnow(initialWidth) {
   let baseline;
   const world = {
     width: 0, ceiling: Infinity, heights: new Float32Array(), balls: [], active: null,
-    resize, step, down, move, up, cancel,
+    resize, step, down, move, up, cancel, deposit,
   };
   const depth = x => world.heights[clamp(Math.round(x), 0, world.heights.length - 1)] || 0;
   const floor = ball => depth(ball.x) + ball.r;
@@ -145,6 +145,14 @@ export function createSnow(initialWidth) {
     g.x = x; g.y = y;
     return true;
   }
+  function deposit(center, radius, fraction = 1) {
+    const spread = Math.max(32, radius * 3);
+    const end = Math.min(world.heights.length - 1, Math.ceil(center + spread));
+    for (let x = Math.max(0, Math.floor(center - spread)); x <= end; x++) {
+      const profile = Math.max(0, 1 - ((x - center) / spread) ** 2);
+      world.heights[x] = Math.min(27, world.heights[x] + radius * .32 * fraction * profile * profile);
+    }
+  }
   function dissolve(ball) {
     let root = ball;
     while (root.supportId && byId(root.supportId)) root = byId(root.supportId);
@@ -153,13 +161,7 @@ export function createSnow(initialWidth) {
     collect(root);
     // A pressed top ball is detached while held; put it back in its group.
     if (!group.includes(ball)) group.push(ball);
-    for (const item of group) {
-      const spread = Math.max(32, item.r * 3);
-      for (let x = Math.max(0, Math.floor(item.x - spread)); x <= Math.min(world.heights.length - 1, Math.ceil(item.x + spread)); x++) {
-        const profile = Math.max(0, 1 - ((x - item.x) / spread) ** 2);
-        world.heights[x] = Math.min(27, world.heights[x] + item.r * 0.32 * profile * profile);
-      }
-    }
+    for (const item of group) deposit(item.x, item.r);
     world.balls = world.balls.filter(item => !group.includes(item));
   }
   function up() {
@@ -172,7 +174,19 @@ export function createSnow(initialWidth) {
       while (base.supportId && byId(base.supportId)) base = byId(base.supportId);
       let top = base, count = 1;
       while (children(top).length) { top = children(top)[0]; count++; }
-      if (count >= 3) dissolve(top);
+      const figures = world.balls.filter(b => b.grounded && children(b).length);
+      const partner = figures.length === 2 && figures.includes(base)
+        ? figures.find(b => b !== base) : null;
+      if (count >= 3 || (partner && count === 2)) {
+        dissolve(top);
+        if (partner && world.onParting) {
+          // Retire the entire stack from hit testing while it melts.
+          const stack = [];
+          for (let b = partner; b; b = children(b)[0]) stack.push(b);
+          world.balls = world.balls.filter(b => !stack.includes(b));
+          world.onParting(stack, base.x);
+        }
+      }
     }
     ball.held = false;
     ball.vx = g.lifted && g.distance >= 7 && g.idle < 0.14 ? g.vx * 0.78 : 0;

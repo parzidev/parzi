@@ -230,3 +230,23 @@ test('slow fall attaches at geometric contact instead of floating half a pixel a
   tap(snow, top.x, top.y);
   assert.equal(snow.balls.length, 0);
 });
+
+test('only tapping one of exactly two figures passes its partner to the melt animation', () => {
+  const snow = createSnow(800);
+  const figure = (id, x) => [0, 1].map(i => ({
+    id: id + i, x, y: 25 + 30 * i, r: 15, vx: 0, vy: 0,
+    grounded: !i, supportId: i ? id : null, held: false
+  }));
+  const first = figure(1, 150), second = figure(3, 450);
+  const loose = figure(5, 700)[0];
+  snow.balls.push(...first, ...second, loose);
+  const melts = [];
+  snow.onParting = (stack, x) => melts.push([stack, x]);
+  advance(snow, 1);
+  snow.down(first[0].x, first[0].y);
+  snow.cancel();
+  assert.equal(melts.length, 0);
+  tap(snow, first[1].x, first[1].y);
+  assert.deepEqual(melts, [[second, 150]]);
+  assert.deepEqual(snow.balls, [loose]);
+});

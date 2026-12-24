@@ -23,7 +23,7 @@
         let width = 0, height = 0, scale = 1, frame = 0, lastFrame = 0;
         let elapsed = 0, flight = -100, visible = true, ink, paper, lightMode;
         let lastVoyage = null, voyageTimer = 0;
-        let snowbank = null, snowLoading = false;
+        let snowbank = null, snowLoading = false, crosswind = 0;
         let rain = false, snow = false, fog = false, storm = false, wind = 0, night = false, lastMinute = -1, hour = 12, sky = 'clear';
         let lettering = [], textRight = 0, textBottom = 0, daylightStart = 7, daylightEnd = 19;
         const clock = new Intl.DateTimeFormat('en-GB', {
@@ -45,6 +45,9 @@
             const speed = Number(card?.dataset.windSpeed);
             wind = card?.dataset.windSpeed && Number.isFinite(speed) ? Math.min(25, Math.max(0, speed))
                 : sky === 'wind' || conditions?.contains('weather-wind') ? 7 : 2;
+            // Weather bearings indicate where the wind comes from.
+            const bearing = Number(card?.dataset.windDegrees ?? 90);
+            crosswind = -wind * Math.sin(bearing * Math.PI / 180);
             const parts = Object.fromEntries(clock.formatToParts(new Date()).map(p => [p.type, p.value]));
             const preview = card?.dataset.previewTime;
             const sample = /^([01]\d|2[0-3]):[0-5]\d$/.test(preview || '') ? preview.split(':').map(Number) : null;
@@ -73,7 +76,7 @@
                 snowbank = null;
             } else if (snow && !snowbank && !snowLoading) {
                 snowLoading = true;
-                import('./snow.js?v=20261224-four').then(({attachSnow}) => {
+                import('./snow.js?v=20261224-drift').then(({attachSnow}) => {
                     if (!snow) return;
                     snowbank = attachSnow(host, motion, draw);
                     visibility.observe(snowbank.layer);
@@ -276,7 +279,7 @@
                 const fall = t * (snow ? 9 + depth*14 : (storm ? 95 : 55) + depth*45);
                 const bottom = snow ? height : water;
                 const y = (seeded(i+800)*bottom + fall) % bottom;
-                const drift = snow ? wind*.65*t + (4+depth*5)*Math.sin(t*(.56+depth*.37)+i) : fall*(.12+wind*.046);
+                const drift = snow ? -crosswind*.65*t + (4+depth*5)*Math.sin(t*(.56+depth*.37)+i) : fall*(.12+wind*.046);
                 const x = ((seeded(i+600)*width - drift) % width + width) % width;
                 const fade = Math.min(1, y/9, (bottom-y)/9, x/20, (width-x)/20);
                 if (snow) {
@@ -401,7 +404,7 @@
                 const size = i>2?2.8:3.7;
                 path(`M${gx-size*2} ${gy+wing}q${size} -3 ${size*2} 0q${size} -3 ${size*2} ${wing}`,null,i>2?burst*.62:.62,.8);
             }
-            snowbank?.paint(ctx, width, height, t, !lightMode);
+            snowbank?.paint(ctx, width, height, t, !lightMode, crosswind);
             if (document.documentElement.dataset.anatomy === 'on') {
                 const styles = getComputedStyle(document.documentElement);
                 const accent = styles.getPropertyValue('--anatomy-accent').trim() || '#8a5141';
@@ -509,7 +512,7 @@
         }
         document.fonts?.ready.then(()=>{measureLettering();draw();});
         new MutationObserver(()=>{environment();draw();}).observe(document.documentElement,{attributes:true,attributeFilter:['class','data-theme','data-retro','style']});
-        if(card) new MutationObserver(()=>{environment();draw();}).observe(card,{attributes:true,attributeFilter:['class','data-wind-speed','data-weather-period','data-sky','data-preview-time']});
+        if(card) new MutationObserver(()=>{environment();draw();}).observe(card,{attributes:true,attributeFilter:['class','data-wind-speed','data-wind-degrees','data-weather-period','data-sky','data-preview-time']});
         // A tall snowman can still be in view after the ferry scrolls offscreen.
         const inView = new Set([host]);
         const visibility = new IntersectionObserver(entries => {

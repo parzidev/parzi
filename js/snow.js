@@ -1,5 +1,5 @@
-import { createSnow } from './snow-physics.js?v=20261224-powder';
-import { drawSnowbank, drawSnowballs } from './snow-illustration.js?v=20261224-powder';
+import { createSnow } from './snow-physics.js?v=20261224-drift';
+import { drawSnowbank, drawSnowballs, drawThaw } from './snow-illustration.js?v=20261224-drift';
 import { createCoupleObserver } from './snow-couple.js?v=20261224-four';
 
 // The bank stays in the ferry scene. The balls can rise into the page above it.
@@ -23,6 +23,33 @@ export function attachSnow(host, motion, redraw) {
     const couple = createCoupleObserver(world, host, detail => {
         window.dispatchEvent(new CustomEvent('parzi:visitor-message', { detail }));
     });
+
+    const melting = new Set();
+    function depositMelt(scene, fraction) {
+        const x = scene.stack[0].x * world.width / scene.width;
+        const added = fraction - scene.deposited;
+        if (added <= 0) return;
+        for (const ball of scene.stack) world.deposit(x, ball.r, added);
+        scene.deposited = fraction;
+    }
+    function finishMelt(scene) {
+        if (!melting.delete(scene)) return;
+        depositMelt(scene, 1);
+        clearTimeout(scene.timer);
+        window.dispatchEvent(new CustomEvent('parzi:visitor-message', { detail: {
+            text: "she asked him to stay until spring. he did. she couldn't.",
+            priority: 5,
+            stillRelevant: () => layer.isConnected && !document.hidden
+        } }));
+    }
+    world.onParting = (stack, lostX) => {
+        const scene = { stack, lostX, width: world.width, age: 0, deposited: 0 };
+        melting.add(scene);
+        if (motion.matches) scene.timer = setTimeout(() => {
+            finishMelt(scene);
+            redraw();
+        }, 6500);
+    };
 
     // Only the head that's actually drawn can lose its nose.
     const carrots = new Map();
@@ -163,9 +190,9 @@ export function attachSnow(host, motion, redraw) {
         }
     };
 
-    function paintBalls(width, time, dark) {
+    function paintBalls(width, time, dark, wind) {
         carrots.clear();
-        if (!world.balls.length) {
+        if (!world.balls.length && !melting.size) {
             if (layerHeight) {
                 layer.width = layer.height = layerHeight = 0;
                 layer.style.height = '0px';
@@ -173,7 +200,11 @@ export function attachSnow(host, motion, redraw) {
             return;
         }
         // Grow in steps so throwing a ball doesn't reallocate the canvas every frame.
-        const top = Math.max(...world.balls.map(ball => ball.y + ball.r)) + 2;
+        let top = Math.max(0, ...world.balls.map(ball => ball.y + ball.r * 1.28)) + 3;
+        for (const { stack } of melting) {
+            const head = stack[stack.length - 1];
+            top = Math.max(top, head.y + head.r * 1.28 + 3);
+        }
         const ratio = Math.min(devicePixelRatio || 1, 2);
         const height = Math.ceil(top / 64) * 64;
         const pixels = Math.round(width * ratio);
@@ -186,18 +217,29 @@ export function attachSnow(host, motion, redraw) {
         ballsCtx.setTransform(1, 0, 0, 1, 0, 0);
         ballsCtx.clearRect(0, 0, layer.width, layer.height);
         ballsCtx.setTransform(layer.width / width, 0, 0, layer.height / layerHeight, 0, layer.height);
-        drawSnowballs(ballsCtx, world.balls, { dark, time, pointer, reduced: motion.matches, carrots });
+        for (const scene of melting) {
+            const x = scene.stack[0].x * width / scene.width;
+            drawThaw(ballsCtx, scene, x, world.heights[Math.round(x)] ?? 0,
+                { dark, time, wind, reduced: motion.matches });
+        }
+        drawSnowballs(ballsCtx, world.balls, { dark, time, wind, pointer, reduced: motion.matches, carrots, active: world.active });
         for (const head of carrots.keys()) {
             head.carrotReady ??= Date.now() + (preview ? 15000 : 120000 + Math.random() * 45000);
         }
         scheduleVisit();
     }
 
-    function paint(ctx, width, height, time, dark) {
+    function paint(ctx, width, height, time, dark, wind = 0) {
         if (world.width !== width) world.resize(width);
         const dt = Math.min(.1, Math.max(0, time - (lastTime ?? time)));
         lastTime = time;
         if (dt) world.step(dt);
+        for (const scene of melting) {
+            scene.age += dt;
+            const t = Math.max(0, Math.min(1, (scene.age - 1.2) / 5.3));
+            depositMelt(scene, t * t * (3 - 2 * t));
+            if (scene.age >= 6.5) finishMelt(scene);
+        }
         growth = motion.matches ? 1 : Math.min(1, growth + dt / 2.5);
         ctx.save();
         ctx.globalAlpha = 1;
@@ -205,7 +247,7 @@ export function attachSnow(host, motion, redraw) {
         if (growth < 1) ctx.scale(1, .18 + .82 * growth);
         drawSnowbank(ctx, world, dark);
         ctx.restore();
-        paintBalls(width, time, dark);
+        paintBalls(width, time, dark, wind);
 
         while (ledge.childElementCount > world.balls.length) ledge.lastChild.remove();
         world.balls.forEach(({ x, y, r }, i) => {
@@ -222,6 +264,8 @@ export function attachSnow(host, motion, redraw) {
         paint,
         remove() {
             couple.stop();
+            for (const scene of melting) clearTimeout(scene.timer);
+            melting.clear();
             clearTimeout(visitTimer);
             carrots.clear();
             visiting = null;

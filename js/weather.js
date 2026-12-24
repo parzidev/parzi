@@ -74,6 +74,7 @@ const weatherModule = (function () {
     function setDefaultWeather() {
         weatherDescElement.textContent = 'Weather unavailable';
         delete timeCardElement.dataset.windSpeed;
+        delete timeCardElement.dataset.windDegrees;
         delete timeCardElement.dataset.weatherPeriod;
         document.getElementById('weather-portrait').setAttribute('href', initialPortrait);
         delete timeCardElement.dataset.sky;
@@ -160,6 +161,8 @@ const weatherModule = (function () {
         const windSpeed = Math.round(data.wind.speed);
         timeCardElement.dataset.weatherPeriod = String(data.weather[0].icon || '').endsWith('n') ? 'night' : 'day';
         timeCardElement.dataset.windSpeed = String(windSpeed);
+        if (Number.isFinite(data.wind.deg)) timeCardElement.dataset.windDegrees = String(data.wind.deg);
+        else delete timeCardElement.dataset.windDegrees;
         timeCardElement.dataset.sky = previewSky || skyCondition(data);
         const period = timeCardElement.dataset.weatherPeriod === 'night' ? 'aksam' : 'sabah';
         document.getElementById('weather-portrait').setAttribute('href',
