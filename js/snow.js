@@ -1,6 +1,6 @@
 import { createSnow } from './snow-physics.js?v=20261224-powder';
 import { drawSnowbank, drawSnowballs } from './snow-illustration.js?v=20261224-powder';
-import { createCoupleObserver } from './snow-couple.js?v=20261224-pair';
+import { createCoupleObserver } from './snow-couple.js?v=20261224-four';
 
 // The bank stays in the ferry scene. The balls can rise into the page above it.
 export function attachSnow(host, motion, redraw) {
@@ -20,21 +20,9 @@ export function attachSnow(host, motion, redraw) {
     let pointer = null, held = null, lastMove = 0, lastTime = null;
     let growth = motion.matches ? 1 : 0, layerHeight = 0;
 
-    const observeCouple = createCoupleObserver(world);
-    let coupleTimer = 0;
-    function noticeCouple() {
-        clearTimeout(coupleTimer);
-        if (world.balls.length < 4) return;
-        coupleTimer = setTimeout(() => {
-            if (held !== null || !layer.isConnected) return;
-            const message = observeCouple();
-            if (!message) return;
-            window.dispatchEvent(new CustomEvent('parzi:visitor-message', {
-                detail: { text: message.text, priority: 5,
-                    stillRelevant: () => layer.isConnected && message.stillRelevant() }
-            }));
-        }, 1400);
-    }
+    const couple = createCoupleObserver(world, host, detail => {
+        window.dispatchEvent(new CustomEvent('parzi:visitor-message', { detail }));
+    });
 
     // Only the head that's actually drawn can lose its nose.
     const carrots = new Map();
@@ -67,7 +55,6 @@ export function attachSnow(host, motion, redraw) {
                 const point = locate();
                 if (!point) return null;
                 head.carrotTaken = true;
-                noticeCouple();
                 nextVisit = Date.now() + (preview ? 15000 : 90000);
                 redraw();
                 return point;
@@ -106,13 +93,14 @@ export function attachSnow(host, motion, redraw) {
             for (let i = 0; i < 20; i++) world.step(.1);
         }
         redraw();
-        noticeCouple();
+        couple.notice();
     }
     ledge.onpointerdown = event => {
         if (event.button !== 0 || held != null) return;
         measure();
         pointer = point(event);
         if (!world.down(pointer.x, pointer.y)) return;
+        couple.stop();
         held = event.pointerId;
         lastMove = event.timeStamp;
         ledge.setPointerCapture(held);
@@ -169,6 +157,7 @@ export function attachSnow(host, motion, redraw) {
             finish(false);
         }
         else if (held === null && world.down(cursor.x, cursor.y)) {
+            couple.stop();
             held = 'keyboard';
             lastMove = event.timeStamp;
         }
@@ -232,7 +221,7 @@ export function attachSnow(host, motion, redraw) {
         layer,
         paint,
         remove() {
-            clearTimeout(coupleTimer);
+            couple.stop();
             clearTimeout(visitTimer);
             carrots.clear();
             visiting = null;
