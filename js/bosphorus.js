@@ -73,7 +73,7 @@
                 snowbank = null;
             } else if (snow && !snowbank && !snowLoading) {
                 snowLoading = true;
-                import('./snow.js?v=20261224-powder').then(({attachSnow}) => {
+                import('./snow.js?v=20261224-pair').then(({attachSnow}) => {
                     if (!snow) return;
                     snowbank = attachSnow(host, motion, draw);
                     visibility.observe(snowbank.layer);

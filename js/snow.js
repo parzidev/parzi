@@ -1,12 +1,6 @@
 import { createSnow } from './snow-physics.js?v=20261224-powder';
 import { drawSnowbank, drawSnowballs } from './snow-illustration.js?v=20261224-powder';
-
-const coupleLines = [
-    'i asked how they met. both pointed at you.',
-    "they're holding hands. those were my sticks.",
-    'they asked me to take a picture. i took a carrot.',
-    "they've picked a date. nobody tell them about april."
-];
+import { createCoupleObserver } from './snow-couple.js?v=20261224-pair';
 
 // The bank stays in the ferry scene. The balls can rise into the page above it.
 export function attachSnow(host, motion, redraw) {
@@ -26,29 +20,20 @@ export function attachSnow(host, motion, redraw) {
     let pointer = null, held = null, lastMove = 0, lastTime = null;
     let growth = motion.matches ? 1 : 0, layerHeight = 0;
 
-    // A new head or a stolen carrot doesn't make a new couple.
-    const seenCouples = new Set();
+    const observeCouple = createCoupleObserver(world);
     let coupleTimer = 0;
-    function coupleKey() {
-        if (world.balls.length < 4) return null;
-        const bases = world.balls.filter(base => base.grounded &&
-            world.balls.some(ball => ball.supportId === base.id));
-        return bases.length === 2 ? bases[0].id + ':' + bases[1].id : null;
-    }
     function noticeCouple() {
-        if (held !== null || coupleTimer) return;
-        const pair = coupleKey();
-        if (!pair || seenCouples.has(pair)) return;
-        const stillRelevant = () => layer.isConnected && coupleKey() === pair;
+        clearTimeout(coupleTimer);
+        if (world.balls.length < 4) return;
         coupleTimer = setTimeout(() => {
-            coupleTimer = 0;
-            if (held !== null || !stillRelevant()) return;
-            const text = coupleLines[seenCouples.size % coupleLines.length];
-            seenCouples.add(pair);
+            if (held !== null || !layer.isConnected) return;
+            const message = observeCouple();
+            if (!message) return;
             window.dispatchEvent(new CustomEvent('parzi:visitor-message', {
-                detail: { text, priority: 5, stillRelevant }
+                detail: { text: message.text, priority: 5,
+                    stillRelevant: () => layer.isConnected && message.stillRelevant() }
             }));
-        }, 1200);
+        }, 1400);
     }
 
     // Only the head that's actually drawn can lose its nose.
@@ -82,6 +67,7 @@ export function attachSnow(host, motion, redraw) {
                 const point = locate();
                 if (!point) return null;
                 head.carrotTaken = true;
+                noticeCouple();
                 nextVisit = Date.now() + (preview ? 15000 : 90000);
                 redraw();
                 return point;
@@ -120,6 +106,7 @@ export function attachSnow(host, motion, redraw) {
             for (let i = 0; i < 20; i++) world.step(.1);
         }
         redraw();
+        noticeCouple();
     }
     ledge.onpointerdown = event => {
         if (event.button !== 0 || held != null) return;
@@ -215,7 +202,6 @@ export function attachSnow(host, motion, redraw) {
             head.carrotReady ??= Date.now() + (preview ? 15000 : 120000 + Math.random() * 45000);
         }
         scheduleVisit();
-        noticeCouple();
     }
 
     function paint(ctx, width, height, time, dark) {
