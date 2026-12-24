@@ -34,17 +34,17 @@ const weatherModule = (function () {
         // Her 30 dakikada bir hava durumunu güncelle
         setInterval(getWeatherData, 30 * 60 * 1000);
 
-        // Local previews leave the live weather untouched on the public site.
+        const samples = new Map([['#kar', 'snow']]);
         if (['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) {
-            const samples = new Map([['#sabah', 'clear'], ['#kar', 'snow']]);
-            function showSample(event) {
-                const sample = samples.get(location.hash);
-                if (sample) preview(sample, scenes[sample][4]);
-                else if (event && samples.has(new URL(event.oldURL).hash)) stopPreview();
-            }
-            showSample();
-            window.addEventListener('hashchange', showSample);
+            samples.set('#sabah', 'clear');
         }
+        function showSample(event) {
+            const sample = samples.get(location.hash);
+            if (sample) preview(sample, scenes[sample][4]);
+            else if (event && samples.has(new URL(event.oldURL).hash)) stopPreview();
+        }
+        showSample();
+        window.addEventListener('hashchange', showSample);
 
         return this;
     }
