@@ -1,5 +1,12 @@
-import { createSnow } from './snow-physics.js';
-import { drawSnowbank, drawSnowballs } from './snow-illustration.js';
+import { createSnow } from './snow-physics.js?v=20261224-powder';
+import { drawSnowbank, drawSnowballs } from './snow-illustration.js?v=20261224-powder';
+
+const coupleLines = [
+    'i asked how they met. both pointed at you.',
+    "they're holding hands. those were my sticks.",
+    'they asked me to take a picture. i took a carrot.',
+    "they've picked a date. nobody tell them about april."
+];
 
 // The bank stays in the ferry scene. The balls can rise into the page above it.
 export function attachSnow(host, motion, redraw) {
@@ -18,6 +25,31 @@ export function attachSnow(host, motion, redraw) {
     host.append(layer, ledge);
     let pointer = null, held = null, lastMove = 0, lastTime = null;
     let growth = motion.matches ? 1 : 0, layerHeight = 0;
+
+    // A new head or a stolen carrot doesn't make a new couple.
+    const seenCouples = new Set();
+    let coupleTimer = 0;
+    function coupleKey() {
+        if (world.balls.length < 4) return null;
+        const bases = world.balls.filter(base => base.grounded &&
+            world.balls.some(ball => ball.supportId === base.id));
+        return bases.length === 2 ? bases[0].id + ':' + bases[1].id : null;
+    }
+    function noticeCouple() {
+        if (held !== null || coupleTimer) return;
+        const pair = coupleKey();
+        if (!pair || seenCouples.has(pair)) return;
+        const stillRelevant = () => layer.isConnected && coupleKey() === pair;
+        coupleTimer = setTimeout(() => {
+            coupleTimer = 0;
+            if (held !== null || !stillRelevant()) return;
+            const text = coupleLines[seenCouples.size % coupleLines.length];
+            seenCouples.add(pair);
+            window.dispatchEvent(new CustomEvent('parzi:visitor-message', {
+                detail: { text, priority: 5, stillRelevant }
+            }));
+        }, 1200);
+    }
 
     // Only the head that's actually drawn can lose its nose.
     const carrots = new Map();
@@ -183,6 +215,7 @@ export function attachSnow(host, motion, redraw) {
             head.carrotReady ??= Date.now() + (preview ? 15000 : 120000 + Math.random() * 45000);
         }
         scheduleVisit();
+        noticeCouple();
     }
 
     function paint(ctx, width, height, time, dark) {
@@ -213,6 +246,7 @@ export function attachSnow(host, motion, redraw) {
         layer,
         paint,
         remove() {
+            clearTimeout(coupleTimer);
             clearTimeout(visitTimer);
             carrots.clear();
             visiting = null;

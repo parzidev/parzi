@@ -48,8 +48,11 @@ export function createSnow(initialWidth) {
     world.width = Math.max(1, Number(width) || 1);
     world.heights = new Float32Array(Math.ceil(world.width) + 1);
     baseline = new Float32Array(world.heights.length);
+    const drift = (x, spread) => Math.exp(-((x / spread) ** 2));
     for (let x = 0; x < baseline.length; x++) {
-      baseline[x] = 9 + 2 * Math.sin(x / 49) + Math.sin(x / 19) + 4 * Math.exp(-(((x % 370 - 170) / 30) ** 2));
+      baseline[x] = 9 + 1.7 * Math.sin(x / 49) + 1.2 * Math.sin(x / 19)
+        + 5 * drift(x - 18, 24) + 9 * drift(x - world.width + 27, 31)
+        + 4 * drift(x - world.width + 59, 15) + 3.4 * Math.max(0, Math.sin(x / 37 - 2.6)) ** 6;
       world.heights[x] = x < previous.length ? previous[x] : baseline[x];
     }
     for (const ball of world.balls) {
@@ -132,6 +135,7 @@ export function createSnow(initialWidth) {
       for (let i = 1; i <= steps; i++) area += dig(g.rollX + travel * i / steps, 2, 2.8);
       g.rollX = x;
       ball.r = Math.min(radiusLimit(), Math.sqrt(ball.r * ball.r + area * 1.35 / Math.PI));
+      ball.roll = (ball.roll || 0) + travel / ball.r;
       ball.x = clamp(x + g.offsetX, ball.r, world.width - ball.r);
       ball.y = floor(ball);
     } else {

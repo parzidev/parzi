@@ -73,7 +73,7 @@
                 snowbank = null;
             } else if (snow && !snowbank && !snowLoading) {
                 snowLoading = true;
-                import('./snow.js?v=20261224').then(({attachSnow}) => {
+                import('./snow.js?v=20261224-powder').then(({attachSnow}) => {
                     if (!snow) return;
                     snowbank = attachSnow(host, motion, draw);
                     visibility.observe(snowbank.layer);
@@ -276,12 +276,14 @@
                 const fall = t * (snow ? 9 + depth*14 : (storm ? 95 : 55) + depth*45);
                 const bottom = snow ? height : water;
                 const y = (seeded(i+800)*bottom + fall) % bottom;
-                const drift = snow ? wind*.65*t + 5*Math.sin(t*1.1+i) : fall*(.12+wind*.046);
+                const drift = snow ? wind*.65*t + (4+depth*5)*Math.sin(t*(.56+depth*.37)+i) : fall*(.12+wind*.046);
                 const x = ((seeded(i+600)*width - drift) % width + width) % width;
                 const fade = Math.min(1, y/9, (bottom-y)/9, x/20, (width-x)/20);
                 if (snow) {
-                    const r = .55 + depth*.95;
-                    ellipse(x, y, r, r, fade*(.34+depth*.46), ink, 0);
+                    const r = .52 + depth*depth*1.38;
+                    const alpha = fade * (.25 + depth*.56);
+                    if (depth > .63) ellipse(x, y, r*1.52, r*1.61, alpha*.18, ink, 0);
+                    ellipse(x, y, r, r*1.09, alpha * (lightMode ? .68 : .86), ink, 0);
                 } else {
                     const length = (storm ? 7 : 4) + depth*3;
                     line([[x,y],[x-length*(.12+wind*.046), y+length]],
