@@ -51,7 +51,34 @@
     const areas = selectors.map(selector => document.querySelector(selector));
     const remotes = new Map();
     const localLabel = document.querySelector('.visitor-cursor-label');
-    const endpoint = 'wss://log.parzi.dev/__parzi/presence';
+    const endpoint = local && new URLSearchParams(location.search).has('relay')
+        ? 'ws://127.0.0.1:8080/__parzi/presence' : 'wss://log.parzi.dev/__parzi/presence';
+    // Window lights share the cursor connection. Older relays and pages ignore these messages.
+    const windows = new Map();
+    let shoreListener = null, owned = false;
+    const isOwner = id => /^parzi:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id);
+    const lightUp = () => { if (shoreListener) send(['light', country]); };
+    window.parziPresence = {
+        join(listener) {
+            shoreListener = listener;
+            if (owned) listener({ type: 'self' });
+            for (const [id, cc] of windows) listener({ type: 'light', id, owner: isOwner(id), country: cc });
+            lightUp();
+        },
+        leave() { shoreListener = null; send(['dark']); },
+        glow(on) { send(['glow', on ? 1 : 0]); }
+    };
+    function receiveWindow([id, type, value]) {
+        if (type === 'light' && typeof value === 'string' && /^(?:[A-Z]{2})?$/.test(value)) {
+            windows.set(id, value);
+            shoreListener?.({ type, id, owner: isOwner(id), country: value });
+        } else if (type === 'dark') {
+            windows.delete(id);
+            shoreListener?.({ type, id, owner: isOwner(id) });
+        } else if (type === 'glow' && windows.has(id)) {
+            shoreListener?.({ type, id, owner: isOwner(id), on: value === 1 });
+        }
+    }
     let socket, reconnectTimer, sendTimer, localPoint = null, country = '', lastSend = 0;
     let retry = 1000, lastMeeting = 0, activeTouch = null;
 
@@ -145,9 +172,12 @@
         const id = data[0];
         if (id === 'self' && data.length === 2 && data[1] === 'parzi') {
             localLabel.textContent = 'parzi';
+            owned = true;
+            shoreListener?.({ type: 'self' });
             return;
         }
         if (data.length === 1) { remove(id); return; }
+        if (typeof data[1] === 'string') { receiveWindow(data); return; }
         if (data.length !== 5 || !Number.isInteger(data[1]) || data[1] < 0 || data[1] >= areas.length ||
             !Number.isFinite(data[2]) || data[2] < 0 || data[2] > 1 ||
             !Number.isFinite(data[3]) || data[3] < 0 || data[3] > 1 ||
@@ -160,7 +190,7 @@
             element.innerHTML = '<svg viewBox="0 0 15 20" aria-hidden="true"><path d="M1 1v15l3.8-3.5 2.7 5.7 2.6-1.2-2.7-5.7 5.1-.6z" fill="#111" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M1 1v15l3.8-3.5 2.7 5.7 2.6-1.2-2.7-5.7 5.1-.6z" fill="#111" stroke="#111" stroke-width=".7" stroke-linejoin="round"/></svg><span class="remote-cursor-flag"></span>';
             document.body.appendChild(element);
             const flagElement = element.lastElementChild;
-            const owner = /^parzi:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id);
+            const owner = isOwner(id);
             if (owner) {
                 flagElement.className = 'remote-cursor-name';
                 flagElement.textContent = 'parzi';
@@ -184,13 +214,16 @@
         if (document.hidden || (socket && socket.readyState < WebSocket.CLOSING)) return;
         let connection;
         try { connection = new WebSocket(endpoint); socket = connection; } catch (_) { reconnect(); return; }
-        connection.addEventListener('open', () => { retry = 1000; if (localPoint) publish(); });
+        connection.addEventListener('open', () => { retry = 1000; lightUp(); if (localPoint) publish(); });
         connection.addEventListener('message', receive);
         connection.addEventListener('error', () => connection.close());
         connection.addEventListener('close', () => {
             if (socket !== connection) return;
             localLabel.textContent = 'you';
             for (const id of remotes.keys()) remove(id);
+            windows.clear();
+            owned = false;
+            shoreListener?.({ type: 'reset' });
             reconnect();
         });
     };
@@ -201,6 +234,7 @@
     }
     window.addEventListener('parzi:visitor-country', event => {
         country = typeof event.detail === 'string' && /^[A-Z]{2}$/.test(event.detail) ? event.detail : '';
+        lightUp();
         if (localPoint) schedule();
     });
     window.addEventListener('pointerdown', event => {

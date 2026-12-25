@@ -46,12 +46,19 @@
         target.append(legend);
     }
 
+    // The far bank keeps a lamp for this. null means the reading is missing.
+    function announce(asleep) {
+        window.parziAsleep = asleep;
+        window.dispatchEvent(new CustomEvent('parzi:sleep'));
+    }
+
     async function update() {
         if (updating) return;
         updating = true;
         try {
             const { data } = await read('/sleep/suan?view=portfolio');
             if (typeof data?.is_sleeping !== 'boolean') throw new Error('Missing sleep status');
+            announce(data.is_sleeping);
             details.replaceChildren();
             status.classList.remove('loading-value', 'loading-value--long');
             status.textContent = data.is_sleeping ? 'Sleeping' : 'Awake';
@@ -85,6 +92,7 @@
             renderStages(last.stages, details);
             if (end) details.append(part('p', 'sleep-meta', day.format(end) + ' · ' + (start ? time.format(start) + '–' : '') + time.format(end)));
         } catch {
+            announce(null);
             details.replaceChildren();
             status.classList.remove('loading-value', 'loading-value--long');
             status.textContent = 'Unavailable';

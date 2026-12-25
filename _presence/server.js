@@ -20,6 +20,14 @@ function validPointer(value) {
     && (value[3] === '' || countries.has(value[3]));
 }
 
+// ['light', country] opens a window on the far bank, ['glow', 0|1] blinks it, ['dark'] closes it.
+function validWindow(value) {
+  if (!Array.isArray(value)) return false;
+  if (value[0] === 'light') return value.length === 2 && (value[1] === '' || countries.has(value[1]));
+  if (value[0] === 'glow') return value.length === 2 && (value[1] === 0 || value[1] === 1);
+  return value[0] === 'dark' && value.length === 1;
+}
+
 export function createPresenceServer({ idleMs = 12_000, sweepMs = 1_000, heartbeatMs = 15_000, maxRoomSize = 128, ownerSha256 = process.env.PRESENCE_OWNER_SHA256, ownerKey = process.env.LOG_OWNER_KEY, loggerUrl = 'http://log-parzi:5000/api/owner-whitelist', loggerTimeoutMs = 3000 } = {}) {
   const fingerprint = token => createHash('sha256').update(token).digest('hex');
   const tokenFrom = request => {
@@ -154,6 +162,20 @@ export function createPresenceServer({ idleMs = 12_000, sweepMs = 1_000, heartbe
     broadcast(peer, [peer.id]);
   };
 
+  const darken = (peer) => {
+    if (peer.window === null) return;
+    peer.window = null;
+    peer.glow = 0;
+    broadcast(peer, [peer.id, 'dark']);
+  };
+  const updateWindow = (peer, [type, value]) => {
+    if (type === 'dark') return darken(peer);
+    const field = type === 'light' ? 'window' : 'glow';
+    if ((type === 'glow' && peer.window === null) || peer[field] === value) return;
+    peer[field] = value;
+    broadcast(peer, [peer.id, type, value]);
+  };
+
   server.on('upgrade', (request, socket, head) => {
     // Do not retain request headers or network addresses with a peer.
     const room = rooms.get(origins.get(request.headers.origin));
@@ -165,7 +187,7 @@ export function createPresenceServer({ idleMs = 12_000, sweepMs = 1_000, heartbe
     }
     sockets.handleUpgrade(request, socket, head, (connection) => {
       const owner = origins.get(request.headers.origin) === 'production' && isOwner(tokenFrom(request));
-      const peer = { socket: connection, room, id: (owner ? 'parzi:' : '') + randomUUID(), pointer: null, updated: 0, alive: true, tokens: 40, refill: Date.now() };
+      const peer = { socket: connection, room, id: (owner ? 'parzi:' : '') + randomUUID(), pointer: null, window: null, glow: 0, updated: 0, alive: true, tokens: 40, refill: Date.now() };
       room.add(peer);
       if (owner) {
         send(peer, ['self', 'parzi']);
@@ -175,6 +197,8 @@ export function createPresenceServer({ idleMs = 12_000, sweepMs = 1_000, heartbe
       const now = Date.now();
       for (const other of room) {
         if (other.pointer && now - other.updated < idleMs) send(peer, [other.id, ...other.pointer]);
+        if (other.window !== null) send(peer, [other.id, 'light', other.window]);
+        if (other.glow) send(peer, [other.id, 'glow', 1]);
       }
       connection.on('error', () => {});
       connection.on('pong', () => { peer.alive = true; });
@@ -188,6 +212,7 @@ export function createPresenceServer({ idleMs = 12_000, sweepMs = 1_000, heartbe
         let value;
         try { value = JSON.parse(data.toString()); } catch { return; }
         if (Array.isArray(value) && value.length === 0) return hide(peer);
+        if (validWindow(value)) return updateWindow(peer, value);
         if (!validPointer(value)) return;
         peer.pointer = value;
         peer.updated = now;
@@ -196,6 +221,7 @@ export function createPresenceServer({ idleMs = 12_000, sweepMs = 1_000, heartbe
       connection.on('close', () => {
         room.delete(peer);
         hide(peer);
+        darken(peer);
       });
     });
   });

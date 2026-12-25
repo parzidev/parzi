@@ -361,3 +361,27 @@ test('disabled sync never renews cookies or changes backend action', async t => 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('set-cookie'), null);
 });
+
+test('window lights are shared, blink, reach newcomers and go dark on close', async (t) => {
+  const relay = await setup(t);
+  const a = await relay.connect();
+  const b = await relay.connect();
+  for (const value of ['["glow",1]', '["light","ZZ"]', '["light"]', '["glow",2]', '["dark",1]', '["dark"]']) a.socket.send(value);
+  await pause();
+  assert.deepEqual(b.messages, []);
+  a.socket.send('["light","JP"]');
+  a.socket.send('["light","JP"]');
+  a.socket.send('["glow",1]');
+  await waitFor(() => b.messages.length === 2);
+  const id = b.messages[0][0];
+  assert.deepEqual(b.messages, [[id, 'light', 'JP'], [id, 'glow', 1]]);
+  assert.deepEqual(a.messages, []);
+  const c = await relay.connect();
+  await waitFor(() => c.messages.length === 2);
+  assert.deepEqual(c.messages, b.messages);
+  a.socket.send('["glow",0]');
+  await waitFor(() => b.messages.length === 3);
+  a.socket.close();
+  await waitFor(() => b.messages.length === 4);
+  assert.deepEqual(b.messages.slice(2), [[id, 'glow', 0], [id, 'dark']]);
+});

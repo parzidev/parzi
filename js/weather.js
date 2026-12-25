@@ -34,13 +34,14 @@ const weatherModule = (function () {
         // Her 30 dakikada bir hava durumunu güncelle
         setInterval(getWeatherData, 30 * 60 * 1000);
 
-        const samples = new Map([['#kar', 'snow']]);
+        const samples = new Map([['#kar', ['snow', scenes.snow[4]]]]);
         if (['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) {
-            samples.set('#sabah', 'clear');
+            samples.set('#sabah', ['clear', scenes.clear[4]]);
+            samples.set('#kiyi', ['clear', '21:40']);
         }
         function showSample(event) {
             const sample = samples.get(location.hash);
-            if (sample) preview(sample, scenes[sample][4]);
+            if (sample) preview(...sample);
             else if (event && samples.has(new URL(event.oldURL).hash)) stopPreview();
         }
         showSample();

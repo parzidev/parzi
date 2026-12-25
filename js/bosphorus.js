@@ -24,6 +24,7 @@
         let elapsed = 0, flight = -100, visible = true, ink, paper, lightMode;
         let lastVoyage = null, voyageTimer = 0;
         let snowbank = null, snowLoading = false, crosswind = 0;
+        let shore = null;
         let rain = false, snow = false, fog = false, storm = false, wind = 0, night = false, lastMinute = -1, hour = 12, sky = 'clear';
         let lettering = [], textRight = 0, textBottom = 0, daylightStart = 7, daylightEnd = 19;
         const clock = new Intl.DateTimeFormat('en-GB', {
@@ -178,6 +179,14 @@
                 const x = 120 - p*(48+wind*2), y = 13-p*15;
                 path(`M${x+6} ${y+2}q-9 -6 -18 0t-13 -2`,null,(1-p)*.16,.65);
             }
+        }
+
+        // The far bank loads after the ferry, which stays usable without it.
+        function loadShore() {
+            import('./shore.js?v=20261225-two').then(({attachShore}) => {
+                shore = attachShore(host, motion, draw);
+                draw();
+            }).catch(() => { /* Keep the ferry usable offline. */ });
         }
 
         function measureLettering() {
@@ -345,6 +354,9 @@
             }
             const water = lastVoyage !== null ? height*.80 : mobile ? Math.min(height-18,Math.max(height*.87,textBottom+100*scale+9)) : height*.80;
             drawSky(t, water, mobile);
+            if (lastVoyage !== null || card?.closest('.inertia-scene')) shore?.hide();
+            else shore?.paint(ctx, {width, height, water, t, night, fog, snow, ink, paper, light: lightMode,
+                mobile, textRight, boatX: Math.min(width-halfBoat-12,anchor), halfBoat});
             const sea = Math.min(1, wind/16 + (storm ? .65 : 0));
             const amplitude = (.7 + 5.2*sea)*scale;
             // Sample the same travelling swell under both ends of the hull and the wake.
@@ -530,6 +542,7 @@
         // Static reduced-motion scenes still follow Istanbul daylight and updated weather.
         setInterval(()=>{if(!document.hidden && visible && motion.matches) {environment();draw();}},60000);
         environment(); resize(); resume();
+        loadShore();
     }
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true});
     else init();
