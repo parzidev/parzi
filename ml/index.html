@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>A crow learns to land — parzi</title>
+    <meta name="description" content="Watch a crow teach itself to land on a ferry in a storm. Machine learning, live in your browser." />
+    <script>
+      let theme;
+      try { theme = localStorage.getItem("mode"); } catch {}
+      document.documentElement.dataset.theme = theme === "light" || theme === "dark"
+        ? theme : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    </script>
+    <link rel="stylesheet" href="./flight.css?v=5" />
+    <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=parzi"></script>
+    <script type="module" src="./flight-app.mjs?v=5"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="../">← parzi.dev</a>
+        <div class="theme"><button data-theme="light">Light</button> / <button data-theme="dark">Dark</button></div>
+      </header>
+
+      <section class="intro">
+        <h1 id="title">This crow can’t fly.</h1>
+        <p>It wants to land on the ferry. I didn’t write any code that tells it how. I only wrote the score it gets when a flight ends. It works out the rest by failing a lot, and that is machine learning.</p>
+      </section>
+
+      <section class="stage" aria-label="The flight">
+        <div class="readout"><span id="age">Newborn</span><span id="outcome" role="status"></span></div>
+        <canvas id="scene" aria-label="A crow trying to land on the funnel of a moving ferry"></canvas>
+        <div class="controls">
+          <div class="actions"><button id="learn" class="primary">Let it learn</button><button id="drop">Try once</button><button id="forget">Forget everything</button></div>
+          <label class="slider"><span>Wind <b id="windValue">calm</b></span><input id="wind" type="range" min="-30" max="30" step="1" value="0" /></label>
+          <label class="slider"><span>Its life so far <b id="lifeValue">first day</b></span><input id="life" type="range" min="0" max="0" value="0" disabled /></label>
+        </div>
+        <p id="story" class="story"></p>
+        <p class="hint">Pick the crow up, or click anywhere in the sky to drop it there.</p>
+      </section>
+
+      <section class="pair">
+        <div>
+          <h2>The edge of what it can do</h2>
+          <canvas id="edge" aria-label="Map of wind strength and starting height, filled in where the crow lands"></canvas>
+          <p>Every square is a different day. Wind runs left to right, starting height runs top to bottom. A square fills in when the crow lands there. Click one to try it.</p>
+          <p>The red lines are at <b id="limit"></b>. Beyond them the wind is stronger than its wings, so it can’t hold its place. It might get lucky just past the line, but no amount of practice will fill those squares. Some things it hasn’t learned yet, and some things it never will.</p>
+        </div>
+        <div>
+          <h2>Its whole brain</h2>
+          <canvas id="brain" aria-label="The crow's neural network, live"></canvas>
+          <p>What it feels goes in on the left. How hard to flap and which way to lean come out on the right. Between them are 134 numbers. They start out random, and learning means changing them. Nothing else in the crow ever changes.</p>
+        </div>
+      </section>
+
+      <section class="steps">
+        <h2>How it learns</h2>
+        <ol>
+          <li><b>Try.</b> Make 64 crows, each with a slightly different brain. Send them all into the same six skies.</li>
+          <li><b>Score.</b> Each flight gets one number. The last one you saw got <output id="score">—</output>.</li>
+          <li><b>Nudge.</b> Move the 134 numbers a little towards the crows that did better. Then do it again.</li>
+        </ol>
+        <div class="progress">
+          <div class="readout"><span>Squares it can land in <b id="reach">0%</b></span><span><b id="flights">0</b> flights</span></div>
+          <canvas id="history" aria-label="Share of the map it can land in, over time"></canvas>
+        </div>
+      </section>
+
+      <section class="terms">
+        <h2>If you want to look it up</h2>
+        <dl>
+          <div><dt>Reinforcement learning</dt><dd>Learning from a score instead of from answers. A lot of other machine learning is shown the right answers and picks up the pattern.</dd></div>
+          <div><dt>Policy</dt><dd>The brain. It turns what the crow feels into what it does.</dd></div>
+          <div><dt>Reward</dt><dd>The score. Landing pays best, and landing gently pays a bit more.</dd></div>
+          <div><dt>Evolution strategies</dt><dd>The method used here: many small variations, then a step towards the good ones.</dd></div>
+          <div><dt>Curriculum</dt><dd>It starts on calm days. The wind only picks up once it lands more than half the time.</dd></div>
+        </dl>
+      </section>
+    </main>
+  </body>
+</html>
