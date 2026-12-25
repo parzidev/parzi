@@ -229,6 +229,8 @@ export function attachShore(host, motion, redraw) {
         const now = performance.now();
         const dt = lastTime === null ? 1 : Math.min(.2, (now - lastTime) / 1000);
         lastTime = now;
+        // A dark page wants lamps at any hour. Only the light page keeps daytime mirrors.
+        const lamplight = night || !light;
         for (const [id, entry] of lamps) {
             const target = brightness(entry, now);
             entry.level = motion.matches ? target : entry.level + (target - entry.level) * (1 - Math.exp(-dt * 11));
@@ -239,8 +241,8 @@ export function attachShore(host, motion, redraw) {
             const p = seats.get(id);
             if (!p) continue;
             const x = p.x, y = foot - p.y, level = entry.level;
-            const rgb = id === 'parzi' ? (light ? '204,88,48' : night ? '226,139,96' : '196,104,72') : light ? '205,132,20' : night ? '224,176,98' : '240,214,150';
-            const radius = (night ? 7 + 15 * level : 3 + 11 * Math.max(0, level - .5)) * (fog ? 1.7 : 1);
+            const rgb = id === 'parzi' ? (light ? '204,88,48' : '226,139,96') : light ? '205,132,20' : '224,176,98';
+            const radius = (lamplight ? 7 + 15 * level : 5 + 10 * level) * (fog ? 1.7 : 1);
             const halo = ctx.createRadialGradient(x, y, .5, x, y, radius);
             halo.addColorStop(0, `rgba(${rgb},${(fog ? .34 : .5) * level})`);
             halo.addColorStop(1, `rgba(${rgb},0)`);
@@ -252,7 +254,7 @@ export function attachShore(host, motion, redraw) {
             ctx.fillStyle = `rgb(${rgb})`;
             ctx.fillRect(x - 1.4 * size, y - 1.9 * size, 2.8 * size, 3.8 * size);
             ctx.strokeStyle = `rgb(${rgb})`;
-            if (night) {
+            if (lamplight) {
                 // The light comes down to the water in broken strokes.
                 const strokes = 9;
                 for (let i = 0; i < strokes; i++) {

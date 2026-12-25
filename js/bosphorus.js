@@ -183,7 +183,7 @@
 
         // The far bank loads after the ferry, which stays usable without it.
         function loadShore() {
-            import('./shore.js?v=20261225-two').then(({attachShore}) => {
+            import('./shore.js?v=20261225-lamps').then(({attachShore}) => {
                 shore = attachShore(host, motion, draw);
                 draw();
             }).catch(() => { /* Keep the ferry usable offline. */ });
