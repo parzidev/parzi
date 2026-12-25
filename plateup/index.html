@@ -13,7 +13,7 @@
   <script defer src="./mains.js"></script>
   <script defer src="./sides.js"></script>
   <script defer src="./sweets.js"></script>
-  <link rel="stylesheet" href="./decisions.css?v=13">
+  <link rel="stylesheet" href="./decisions.css?v=14">
   <script defer src="./decisions-data.js"></script>
   <script defer src="./decisions.js?v=2"></script>
   <script defer src="./menu.js?v=1.1.1"></script>
@@ -46,6 +46,7 @@
         <h2 id="live-title">Biftekçi · 13. gün</h2>
         <p>Gerçek oyun · PPO · 54 güncelleme</p>
         <p>13. günde 5 masa tamamlandı. 14. günün sonucu kaydedilmedi.</p>
+        <p>25 Aralık, başka bir biftekçi kaydı: 10. gün 6., 11. gün 3. denemede geçildi. İki günde de 19 yemek zamanında servis edildi. <button class="note-link" data-dialog="notes">Ne değişti?</button></p>
       </div>
       <table aria-label="Gerçek oyunda günü geçmek için yapılan denemeler">
         <thead><tr><th scope="col">Gün</th><th scope="col">10</th><th scope="col">11</th><th scope="col">12</th><th scope="col">13</th></tr></thead>
@@ -116,6 +117,12 @@
   <dialog id="notes" aria-labelledby="notes-title">
     <form method="dialog"><button aria-label="Kapat">×</button></form>
     <h2 id="notes-title">Geliştirme notları</h2>
+    <h3>25 Aralık 2026</h3>
+    <p>Garson iki misafirin arasında sıkışınca olduğu yerde kalıyordu. Bir denemede dört yemek hazırken yaklaşık 26 saniye bekledi ve gün kaybedildi. Artık misafirlerin yanından kayarak geçiyor.</p>
+    <p>Aşçı hangi yemeğin ne sıklıkta istendiğini restoranın kendi siparişlerinden öğreniyor. Boş kaldığında en olası tabağı önceden hazırlıyor.</p>
+    <p>Hazır tabaklar aşçının iki ocağı birlikte kullanmasını engelliyordu. Garson da bazen tabağı yan masaya bırakıyordu. İkisini de düzelttim ama gerçek oyunda henüz denemedim.</p>
+    <p>Bu değişiklikler indirilebilir sürümde henüz yok.</p>
+    <h3>v1.1.0</h3>
     <p>v1.1.0 ile menüye 12 dil ekledim. İki garson öncelikli masanın eksik porsiyonlarını ayırarak stok paylaşabiliyor. F9 son 30 saniyedeki bot kararlarını kaydediyor.</p>
     <p>Mesela büfede iki taco kalıyor. Garson onları orada bırakınca yeni gelen masa önceki siparişten yemeye başlıyor. O yüzden artık masayı açmadan önce büfeyi topluyor.</p>
     <p>Kampanya simülasyonunda 20 menü karşılaştırıldı. Menüdeki her tarif ve kart kombinasyonu henüz doğrulanmadı. Yeni tarifler, iki garsonlu düzenler ve çeviriler için test desteğine ihtiyacım var.</p><p><a href="https://github.com/parzidev/parzisfriend/issues">GitHub’da sorun bildir</a> veya <a href="mailto:plateup@parzi.dev">plateup@parzi.dev</a> adresine yazabilirsin.</p>

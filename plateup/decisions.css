@@ -17,3 +17,6 @@
 .live-model .release-links {grid-column:1/-1;font-weight:bold;color:var(--herb)}
 .live-model a {text-decoration:underline;text-underline-offset:4px}
 @media(max-width:760px){.live-model {grid-template-columns:minmax(0,1fr);gap:14px}.live-model table {width:100%;max-width:390px}.live-model .release-links {gap:10px 18px;font-size:15px}}
+.live-model .note-link {padding:0;border:0;background:none;font:inherit;font-weight:bold;color:var(--herb);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+#notes h3 {margin:22px 0 8px;font-size:17px}
+#notes h3+p {margin-top:0}
