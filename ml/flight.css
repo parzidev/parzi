@@ -24,8 +24,8 @@ b, output { font-weight: 600; }
 canvas { display: block; width: 100%; }
 #scene { height: clamp(320px, 46vw, 460px); cursor: grab; touch-action: pan-y; border-bottom: 1px solid var(--line); }
 #scene.holding { cursor: grabbing; }
-.controls { display: grid; grid-template-columns: auto 1fr 1fr; gap: 30px; align-items: end; padding: 20px 0 18px; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 30px; align-items: end; padding: 20px 0 18px; }
+.actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .actions button { border: 1px solid var(--ink); padding: 9px 13px; font-size: 13px; }
 button:disabled { opacity: .45; cursor: default; }
 .actions .primary { background: var(--ink); color: var(--bg); }

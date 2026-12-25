@@ -1,4 +1,4 @@
-import { School, exam, SIZE } from './flight.mjs?v=5';
+import { School, exam, SIZE } from './flight.mjs?v=7';
 
 let school, best, timer = 0, stale = 0;
 const mean = map => map.reduce((sum, v) => sum + v, 0) / map.length;

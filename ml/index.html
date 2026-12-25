@@ -11,9 +11,9 @@
       document.documentElement.dataset.theme = theme === "light" || theme === "dark"
         ? theme : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     </script>
-    <link rel="stylesheet" href="./flight.css?v=5" />
+    <link rel="stylesheet" href="./flight.css?v=7" />
     <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=parzi"></script>
-    <script type="module" src="./flight-app.mjs?v=5"></script>
+    <script type="module" src="./flight-app.mjs?v=7"></script>
   </head>
   <body>
     <main>
@@ -24,7 +24,7 @@
 
       <section class="intro">
         <h1 id="title">This crow can’t fly.</h1>
-        <p>It wants to land on the ferry. I didn’t write any code that tells it how. I only wrote the score it gets when a flight ends. It works out the rest by failing a lot, and that is machine learning.</p>
+        <p>The goal is to land on the ferry. I didn’t write any code that says how. I only wrote the score that comes back when a flight ends. The rest gets worked out by failing a lot, and that is machine learning.</p>
       </section>
 
       <section class="stage" aria-label="The flight">
@@ -32,10 +32,12 @@
         <canvas id="scene" aria-label="A crow trying to land on the funnel of a moving ferry"></canvas>
         <div class="controls">
           <div class="actions"><button id="learn" class="primary">Let it learn</button><button id="drop">Try once</button><button id="forget">Forget everything</button></div>
+          <label class="slider"><span>Crows at once <b id="crowsValue">1</b></span><input id="crows" type="range" min="1" max="10" step="1" value="1" /></label>
           <label class="slider"><span>Wind <b id="windValue">calm</b></span><input id="wind" type="range" min="-30" max="30" step="1" value="0" /></label>
           <label class="slider"><span>Its life so far <b id="lifeValue">first day</b></span><input id="life" type="range" min="0" max="0" value="0" disabled /></label>
         </div>
         <p id="story" class="story"></p>
+        <p id="flockNote" class="hint" hidden>They learn together. It’s one brain, with its numbers moved a little differently in each crow. Whatever scores well in training gets passed on to all of them.</p>
         <p class="hint">Pick the crow up, or click anywhere in the sky to drop it there.</p>
       </section>
 

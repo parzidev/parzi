@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { School, Flight, exam, fly, randomizer, SIZE, WINDS, HEIGHTS, LIMIT_WIND, GRAVITY, STRENGTH, DRAG } from '../ml/flight.mjs';
+import { School, Flight, sibling, STRAY, exam, fly, randomizer, SIZE, WINDS, HEIGHTS, LIMIT_WIND, GRAVITY, STRENGTH, DRAG } from '../ml/flight.mjs';
 
 const mean = map => map.reduce((a, b) => a + b, 0) / map.length;
 
@@ -36,4 +36,16 @@ test('every flight ends with a known result and a finite score', () => {
   }
   assert.equal(exam(new Float64Array(SIZE)).length, WINDS.length * HEIGHTS.length);
   assert.equal(new Flight().result, '');
+});
+
+test('a flock is the same brain, nudged a little differently in each crow', () => {
+  const school = new School({ seed: 1 }), rng = randomizer(2);
+  for (let i = 0; i < 160; i++) school.train();
+  const before = school.brain.slice(), flock = Array.from({ length: 10 }, () => sibling(school.brain, rng));
+  assert.deepEqual(school.brain, before);
+  assert.equal(new Set(flock.map(b => b[0])).size, 10);
+  const strays = flock.flatMap(b => Array.from(b, (v, i) => (v - before[i]) ** 2));
+  assert.ok(Math.abs(Math.sqrt(strays.reduce((a, v) => a + v, 0) / strays.length) - STRAY) < .01);
+  const landed = flock.filter(b => fly(b, { wind: 3, x: -13, y: 9, phase: .4 }).result === 'landed').length;
+  assert.ok(landed >= 5, `${landed} of 10 landed`);
 });

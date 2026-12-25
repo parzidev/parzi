@@ -1,4 +1,4 @@
-import { WATER, WINDS, HEIGHTS, LIMIT_WIND, INPUTS, HIDDEN, OUTPUTS } from './flight.mjs?v=5';
+import { WATER, WINDS, HEIGHTS, LIMIT_WIND, INPUTS, HIDDEN, OUTPUTS } from './flight.mjs?v=7';
 
 const SENSES = ['far across', 'far down', 'near across', 'near down', 'drift', 'fall', 'lean', 'wind'];
 const AMBER = '224,160,72', ROSE = '205,100,82';
@@ -17,6 +17,8 @@ function fit(canvas) {
   c.lineCap = c.lineJoin = 'round';
   return { c, w, h };
 }
+// The first crow down keeps the funnel. The rest find room on the roof.
+const SEATS = [[121.5, 14], [152, 34], [92, 34], [196, 23], [50, 34], [170, 34], [78, 34], [212, 23], [106, 34], [38, 34]];
 const seeded = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 
 export function createScene(canvas, redraw) {
@@ -64,13 +66,20 @@ export function createScene(canvas, redraw) {
     path('M70 4Q75 2 81 5V11Q75 8 70 10Z', '#994b49', .9, 0);
     for (const x of [57, 97, 159, 217]) { c.beginPath(); c.arc(x, 52, 3, 0, 7); c.globalAlpha = 1; c.fillStyle = paper; c.fill(); c.strokeStyle = ink; c.lineWidth = .8; c.stroke(); }
   }
-  function crow(c, f, wing, dark) {
+  function crow(c, { f, wing, seat, sat }, boat, tilt, size, dark) {
     const landed = f.result === 'landed', image = landed ? perch : flight;
     if (!ready.has(image)) return;
-    const size = Math.max(54, view.s * 3.6), facing = f.facing;
+    const facing = f.facing;
+    let x = view.ox + f.x * view.s, y = view.oy - f.y * view.s;
+    if (landed) {
+      const k = view.s * 24 / 286, hop = Math.min(1, Math.max(0, sat * 2 - .5)), [sx, sy] = SEATS[seat];
+      const dx = (sx - 121.5) * k * hop, dy = (sy - 14) * k * hop;
+      x = view.ox + boat.px * view.s + dx * Math.cos(tilt) - dy * Math.sin(tilt);
+      y = view.oy - boat.py * view.s + dx * Math.sin(tilt) + dy * Math.cos(tilt) - (seat ? Math.sin(hop * Math.PI) * 26 : 0);
+    }
     c.save();
-    c.translate(view.ox + f.x * view.s, view.oy - f.y * view.s);
-    c.globalAlpha = f.result === 'splashed' ? .3 : 1;
+    c.translate(x, y);
+    c.globalAlpha = f.result && !landed ? .25 : 1;
     if (landed) {
       c.scale(facing * size / 443, size / 443);
       c.drawImage(sprite(image, dark), 0, 533, 443, 353, -272, -290, 443, 353);
@@ -87,18 +96,20 @@ export function createScene(canvas, redraw) {
   }
   return {
     toWorld(px, py) { return { x: (px - view.ox) / view.s, y: (view.oy - py) / view.s }; },
-    draw(f, { trail, marks, clock, wing, waiting }) {
+    draw(boat, birds, { marks, clock, waiting }) {
       const { c, w, h } = fit(canvas), { ink, paper, dark } = palette();
       const s = Math.min(w / 40, h / 28);
       view = { s, ox: w / 2, oy: h - s * 9.4 };
-      const X = x => view.ox + x * s, Y = y => view.oy - y * s, sea = Math.min(1, Math.abs(f.wind) / 20);
+      const X = x => view.ox + x * s, Y = y => view.oy - y * s, sea = Math.min(1, Math.abs(boat.wind) / 20);
+      const tilt = Math.sin(boat.time * 1.1 + boat.phase) * .035 * sea, lead = birds[0].f;
+      const size = birds.length > 3 ? Math.max(38, s * 2.8) : Math.max(54, s * 3.6);
       // Wind is drawn as long as it is strong.
-      const strokes = Math.round(Math.abs(f.wind) * 1.5);
+      const strokes = Math.round(Math.abs(boat.wind) * 1.5);
       c.strokeStyle = ink;
       for (let i = 0; i < strokes; i++) {
-        const length = 18 + Math.abs(f.wind) * (1.4 + seeded(i));
+        const length = 18 + Math.abs(boat.wind) * (1.4 + seeded(i));
         const span = w + length * 2;
-        const x = ((seeded(i + 50) * span + clock * f.wind * (9 + 5 * seeded(i + 9))) % span + span) % span - length;
+        const x = ((seeded(i + 50) * span + clock * boat.wind * (9 + 5 * seeded(i + 9))) % span + span) % span - length;
         const y = 12 + seeded(i + 90) * (Y(WATER) - 24);
         c.globalAlpha = .1 + .14 * seeded(i + 130); c.lineWidth = .8;
         c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + length / 2, y - 3, x + length, y); c.stroke();
@@ -113,8 +124,8 @@ export function createScene(canvas, redraw) {
       });
       const k = s * 24 / 286;
       c.save();
-      c.translate(X(f.px), Y(f.py));
-      c.rotate(Math.sin(f.time * 1.1 + f.phase) * .035 * sea);
+      c.translate(X(boat.px), Y(boat.py));
+      c.rotate(tilt);
       c.scale(k, k); c.translate(-121.5, -14);
       ferry(c, ink, paper, dark);
       c.restore();
@@ -130,14 +141,15 @@ export function createScene(canvas, redraw) {
         c.globalAlpha = .12 + .2 * seeded(i + 300);
         c.beginPath(); c.moveTo(x, y); c.lineTo(x + 6 + seeded(i + 340) * 24, y); c.stroke();
       }
-      if (trail.length > 1) {
+      birds.forEach(({ trail }, i) => {
+        if (trail.length < 2) return;
         c.beginPath(); trail.forEach((p, i) => i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y)));
-        c.globalAlpha = .55; c.strokeStyle = `rgb(${AMBER})`; c.lineWidth = 1.2; c.setLineDash([2, 5]); c.stroke(); c.setLineDash([]);
-      }
-      crow(c, f, wing, dark);
+        c.globalAlpha = i ? .25 : .55; c.strokeStyle = `rgb(${AMBER})`; c.lineWidth = 1.2; c.setLineDash([2, 5]); c.stroke(); c.setLineDash([]);
+      });
+      for (let i = birds.length - 1; i >= 0; i--) crow(c, birds[i], boat, tilt, size, dark);
       if (waiting) {
         c.globalAlpha = .7; c.strokeStyle = ink; c.lineWidth = .8; c.setLineDash([3, 4]);
-        c.beginPath(); c.arc(X(f.x), Y(f.y), Math.max(34, s * 2.3), 0, 7); c.stroke(); c.setLineDash([]);
+        c.beginPath(); c.arc(X(lead.x), Y(lead.y), Math.max(34, s * 2.3) * (birds.length > 3 ? 1.7 : 1), 0, 7); c.stroke(); c.setLineDash([]);
       }
       c.globalAlpha = 1;
     }

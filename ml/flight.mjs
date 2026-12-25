@@ -109,6 +109,10 @@ export function exam(brain) {
   return map;
 }
 
+// How far a try strays from the brain it came from.
+export const STRAY = 0.09;
+export const sibling = (brain, rng) => brain.map(v => v + STRAY * rng.normal());
+
 export class School {
   constructor({ seed = 1, brain, pairs = 32, scenes = 6 } = {}) {
     Object.assign(this, { rng: randomizer(seed), pairs, scenes, round: 0, flights: 0, reach: 3, recent: 0 });
@@ -121,7 +125,7 @@ export class School {
   }
   // Try small changes in both directions, then lean towards whatever landed better.
   train() {
-    const { pairs, rng, brain } = this, sigma = 0.09;
+    const { pairs, rng, brain } = this, sigma = STRAY;
     const scenes = Array.from({ length: this.scenes }, () => this.scene());
     const noise = [], results = [], trial = new Float64Array(SIZE);
     let landed = 0;
