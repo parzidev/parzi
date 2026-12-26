@@ -291,7 +291,7 @@
     ground.position.y = -0.05;
     ground.receiveShadow = true;
     const city = !edge && typeof window.createGalataCity === 'function'
-      ? window.createGalataCity({ container, scene, rendererCanvas: canvas }) : null;
+      ? window.createGalataCity({ container, rendererCanvas: canvas }) : null;
     if (!edge && !city) scene.add(ground);
 
     const initialAzimuth = nastenka ? 0 : 0.54;
