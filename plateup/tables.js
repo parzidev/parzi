@@ -321,8 +321,6 @@
       baseline_score: 4603999.205879999,
       candidate_score: 4603999.19766,
       accepted: 0,
-      exported_days: 60,
-      exported_wins: 4,
     },
     {
       menu: 'steak',
@@ -335,8 +333,6 @@
       baseline_score: 4603807.081870001,
       candidate_score: 4603808.07282,
       accepted: 1,
-      exported_days: 60,
-      exported_wins: 4,
     },
     {
       menu: 'tacos',
@@ -349,8 +345,6 @@
       baseline_score: 4603975.44641,
       candidate_score: 4603963.44495,
       accepted: 0,
-      exported_days: 60,
-      exported_wins: 4,
     },
     {
       menu: 'pizza',
@@ -363,8 +357,6 @@
       baseline_score: 4603975.1944699995,
       candidate_score: 4603959.193390001,
       accepted: 0,
-      exported_days: 60,
-      exported_wins: 4,
     },
     {
       menu: 'burger',
@@ -377,8 +369,6 @@
       baseline_score: 4603931.21672,
       candidate_score: 4603926.22047,
       accepted: 0,
-      exported_days: 60,
-      exported_wins: 4,
     },
     {
       menu: 'salad',
@@ -391,8 +381,6 @@
       baseline_score: 4603999.313069999,
       candidate_score: 4603999.31906,
       accepted: 1,
-      exported_days: 60,
-      exported_wins: 4,
     },
     {
       menu: 'fish',
@@ -405,8 +393,6 @@
       baseline_score: 4603927.14161,
       candidate_score: 4603936.1437,
       accepted: 1,
-      exported_days: 60,
-      exported_wins: 4,
     },
     {
       menu: 'hotdog',
@@ -419,8 +405,6 @@
       baseline_score: 3593577.939812857,
       candidate_score: 4603810.06977,
       accepted: 1,
-      exported_days: 60,
-      exported_wins: 4,
     },
     {
       menu: 'breakfast',
@@ -433,8 +417,6 @@
       baseline_score: 4603937.05368,
       candidate_score: 4603937.05368,
       accepted: 0,
-      exported_days: 60,
-      exported_wins: 4,
     },
     {
       menu: 'pie',
@@ -447,8 +429,6 @@
       baseline_score: 3503704.980518759,
       candidate_score: 3503704.979748759,
       accepted: 0,
-      exported_days: 50,
-      exported_wins: 3,
     },
     {
       menu: 'turkey',
@@ -461,8 +441,6 @@
       baseline_score: 3493798.681174779,
       candidate_score: 3493817.531492301,
       accepted: 1,
-      exported_days: 49,
-      exported_wins: 3,
     },
     {
       menu: 'dumplings',
@@ -475,8 +453,6 @@
       baseline_score: 3593797.032419066,
       candidate_score: 3593761.41764243,
       accepted: 0,
-      exported_days: 59,
-      exported_wins: 3,
     },
     {
       menu: 'stir_fry',
@@ -489,8 +465,6 @@
       baseline_score: 293585.61783327546,
       candidate_score: 293479.1138653685,
       accepted: 0,
-      exported_days: 29,
-      exported_wins: 0,
     },
     {
       menu: 'pomodoro',
@@ -503,8 +477,6 @@
       baseline_score: 1433749.1328679477,
       candidate_score: 1433749.1328679477,
       accepted: 0,
-      exported_days: 43,
-      exported_wins: 1,
     },
     {
       menu: 'fajitas',
@@ -517,8 +489,6 @@
       baseline_score: 2573756.2774749435,
       candidate_score: 2573676.694654775,
       accepted: 0,
-      exported_days: 57,
-      exported_wins: 2,
     },
     {
       menu: 'sandwich',
@@ -531,8 +501,6 @@
       baseline_score: 4603999.150970001,
       candidate_score: 4603999.13655,
       accepted: 0,
-      exported_days: 60,
-      exported_wins: 4,
     },
     {
       menu: 'sundae',
@@ -545,8 +513,6 @@
       baseline_score: 4603999.37215,
       candidate_score: 4603999.37215,
       accepted: 0,
-      exported_days: 60,
-      exported_wins: 4,
     },
     {
       menu: 'cakes',
@@ -559,8 +525,6 @@
       baseline_score: 4603999.33319,
       candidate_score: 4603999.32256,
       accepted: 0,
-      exported_days: 60,
-      exported_wins: 4,
     },
     {
       menu: 'birthday_cake',
@@ -573,8 +537,6 @@
       baseline_score: 4603943.29366,
       candidate_score: 4603943.29366,
       accepted: 0,
-      exported_days: 60,
-      exported_wins: 4,
     },
     {
       menu: 'wellington',
@@ -587,8 +549,6 @@
       baseline_score: 303243.3373362232,
       candidate_score: 303288.1157113464,
       accepted: 1,
-      exported_days: 30,
-      exported_wins: 0,
     },
   ];
   const mount = document.getElementById('data');
@@ -630,25 +590,25 @@
       day: 'Gün',
       outcome: 'Sonuç',
       served: 'Servis edilen ürün',
-      tables: 'Tamamlanan masa',
-      expired: 'Süresi dolan',
+      tables: 'Kapanan masa',
+      expired: 'Süre aşımı',
       stalls: 'Duraksama',
       won: 'Kazandı',
       lost: 'Kaybetti',
-      n: 'Deneme sayısı',
-      prior_days: 'Eski model · gün',
+      n: 'Deneme',
+      prior_days: 'Önceki · gün',
       workshop_days: 'Atölye · gün',
-      prior_wins: 'Eski model · tam tur',
+      prior_wins: 'Önceki · tam tur',
       workshop_wins: 'Atölye · tam tur',
       baseline_days: 'İlk · gün',
       candidate_days: 'Aday · gün',
       baseline_wins: 'İlk · tam tur',
       candidate_wins: 'Aday · tam tur',
-      baseline_score: 'İlk puan',
-      candidate_score: 'Aday puanı',
+      leader: 'Daha iyi',
+      initial: 'İlk',
+      candidate: 'Aday',
+      tied: 'Berabere',
       accepted: 'Aday seçildi',
-      exported_days: 'Seçilen · gün',
-      exported_wins: 'Seçilen · tam tur',
       yes: 'Evet',
       no: 'Hayır',
       change: 'Tam tur sayısı',
@@ -658,11 +618,11 @@
       recipesNote:
         'Yemek ve kategori, tarifin adını ve menüdeki grubunu gösterir. Malzemeler tarifte kullanılan ürünlerdir. Seçenekler, yemeğin çeşitleri ve ek malzemeleridir. Bot kararları, varsa o menüden bir simülasyon örneği açar.',
       trialsNote:
-        'Biftekçi kaydında deneme, oynanan turun sıra numarasıdır. Gün ve sonuç, hangi günün oynandığını ve geçilip geçilmediğini gösterir. Servis edilen ürün, masaya götürülen ürünlerin sayısıdır. Tamamlanan masa, hesabı kapanan grupları sayar. Son iki sütun, bekleme süresinin dolduğu ve ilerlemenin durduğu olayları sayar.',
+        'Deneme, biftekçideki turun sıra numarasıdır. Gün ve sonuç, oynanan günü ve ekibin o günü geçip geçmediğini gösterir. Servis edilen ürün ve kapanan masa sütunları, masalara götürülen ürünleri ve hesabını ödeyen grupları sayar. Süre aşımı, bekleme süresinin kaç kez dolduğunu, duraksama ise ilerlemenin kaç kez durduğunu gösterir.',
       independentNote:
-        'Yemek, simülasyondaki menüyü gösterir. Deneme sayısı, her modelin bu menüyle kaç kez sınandığıdır. Eski model ile Atölye modeli karşılaştırılır. Gün, bitirilen günlerin toplamıdır. Tam tur, 15 günü tamamlayan denemelerin sayısıdır.',
+        'Her yemek için önceki model ile Steam Atölyesi’ndeki model karşılaştırılır. Deneme, her modelin kaç kez denendiğini gösterir. Gün, tamamlanan günlerin toplamıdır. Tam tur, 15 günün tamamını bitiren denemelerin sayısıdır.',
       selectionNote:
-        'Yemek, simülasyondaki menüdür. Deneme sayısı her model için ayrıdır. İlk model eğitimden önceki, aday ise eğitimden sonraki modeldir. Gün, bitirilen günlerin toplamıdır. Tam tur, 15 günü tamamlayan deneme sayısıdır. Puan, modelleri karşılaştırmak için kullanılır. Aday seçildi sütunu hangi modelin kaydedildiğini belirtir. Son iki sütun kaydedilen modelin sonuçlarıdır.',
+        'Puanı yüksek olan model daha iyidir. Puanı en çok tam tur (15 gün) ve bitirilen gün sayısı etkiler. Servis oranı puanı artırır. Karşılanmayan siparişler, yanan yemekler ve bekleme süresi puanı düşürür. Aday ancak puanı daha yüksekse ve gün ya da tam tur sayısında geride kalmazsa seçilir.',
       live: 'Biftekçi · 10–13. günler',
       simulated: 'Simülasyon',
     },
@@ -690,7 +650,7 @@
       day: 'Day',
       outcome: 'Result',
       served: 'Items served',
-      tables: 'Tables completed',
+      tables: 'Tables closed',
       expired: 'Timeouts',
       stalls: 'Stalls',
       won: 'Won',
@@ -704,11 +664,11 @@
       candidate_days: 'Candidate · days',
       baseline_wins: 'Initial · full runs',
       candidate_wins: 'Candidate · full runs',
-      baseline_score: 'Initial score',
-      candidate_score: 'Candidate score',
+      leader: 'Better',
+      initial: 'Initial',
+      candidate: 'Candidate',
+      tied: 'Tie',
       accepted: 'Candidate chosen',
-      exported_days: 'Selected · days',
-      exported_wins: 'Selected · full runs',
       yes: 'Yes',
       no: 'No',
       change: 'Full runs',
@@ -716,13 +676,13 @@
       same: 'Unchanged',
       worse: 'Decreased',
       recipesNote:
-        'Dish and category give the recipe name and menu section. Ingredients are the items used to make it. Variants list other versions and optional extras. Bot decisions opens a recorded simulation for that menu when available.',
+        'Dish and category give the recipe name and menu section. Ingredients are the items used to make it. Variants list other versions and optional extras. Bot decisions show a recorded example for that menu when available.',
       trialsNote:
-        'Trial is the attempt number in the steak restaurant. Day and result show which day was played and whether the team cleared it. Items served counts individual deliveries. Tables completed counts groups that paid. Timeouts count waits that expired. Stalls count times when progress stopped.',
+        'Trial is the attempt number in the steak restaurant. Day and result show which day the team played and whether they cleared it. Items served and tables closed count items delivered and groups that paid their bill. Timeouts count waits that expired. Stalls count times when progress stopped.',
       independentNote:
-        'Dish identifies the simulated menu. Trials is the number of runs per model on that menu. Previous and Workshop refer to the earlier model and the one included in the Workshop build. Days adds up all completed days. Full runs counts attempts that finished all 15 days.',
+        'Each dish compares the previous model with the Steam Workshop model. Trials are counted per model. Days are the total days completed across trials. Full runs are trials that finished all 15 days.',
       selectionNote:
-        'Dish identifies the simulated menu. Trials counts runs per model. Initial is the model before training and Candidate is the one after training. Days adds up completed days. Full runs counts attempts that finished all 15 days. Scores are used to compare models. Candidate chosen tells you whether the new model was saved. The last two columns show results for the saved model.',
+        'The model with the higher score is better. Full runs (15 days) and days completed count most. Serving a higher share of orders helps. Unfilled orders, burnt food and waiting lower the score. The candidate must score higher without losing days or full runs to be chosen.',
       live: 'Steak restaurant · days 10–13',
       simulated: 'Simulation',
     },
@@ -753,11 +713,8 @@
         'candidate_days',
         'baseline_wins',
         'candidate_wins',
-        'baseline_score',
-        'candidate_score',
+        'leader',
         'accepted',
-        'exported_days',
-        'exported_wins',
       ],
     },
   };
@@ -767,7 +724,8 @@
     sort = 'name',
     direction = 1,
     lang,
-    t;
+    t,
+    number;
   const get = (id) => document.getElementById(id);
   const norm = (str) =>
     String(str)
@@ -806,21 +764,24 @@
       }));
     return datasets[kind].data.map((r) => {
       const d = menus.get(r.menu);
-      const change = Math.sign(r.workshop_wins - r.prior_wins);
-      return {
-        ...r,
-        name: dishName(d),
-        id: d.id,
-        n: r.trials,
-        accepted: r.accepted ? t.yes : t.no,
-        group: kind === 'selection' ? (r.accepted ? 'yes' : 'no') : ['worse', 'same', 'better'][change + 1],
-      };
+      const row = { ...r, name: dishName(d), id: d.id, n: r.trials };
+      if (kind === 'selection') {
+        row.leader = r.candidate_score === r.baseline_score
+          ? t.tied
+          : r.candidate_score > r.baseline_score ? t.candidate : t.initial;
+        row.group = r.accepted ? 'yes' : 'no';
+        row.accepted = t[row.group];
+      } else {
+        row.group = ['worse', 'same', 'better'][Math.sign(r.workshop_wins - r.prior_wins) + 1];
+      }
+      return row;
     });
   }
 
   function render() {
     lang = document.documentElement.lang;
     t = text[lang];
+    number = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
     const set = datasets[kind];
     mount.setAttribute('aria-labelledby', 'data-title');
     mount.innerHTML = `
@@ -841,7 +802,7 @@
     </div>
     <details class="data-help"><summary>${t.columns}</summary><p>${t[kind + 'Note']}</p></details>
     <div class="data-scroll" role="region" aria-label="${t[kind]}" tabindex="0">
-      <table class="data-table"><caption class="sr-only">${t[kind]}</caption><thead></thead><tbody></tbody></table>
+      <table class="data-table${kind === 'selection' ? ' selection-table' : ''}"><caption class="sr-only">${t[kind]}</caption><thead></thead><tbody></tbody></table>
     </div>
     <div id="data-empty" hidden><p>${t.empty}</p><button class="data-link">${t.reset}</button></div>`;
     const select = get('data-filter'),
@@ -867,8 +828,13 @@
     draw();
   }
 
-  function cell(r, key) {
+  function display(r, key) {
     const v = r[key];
+    return typeof v === 'number' ? number.format(v) : v;
+  }
+
+  function cell(r, key) {
+    const v = display(r, key);
     if (key === 'name')
       return `<span class="dish-cell"><svg viewBox="0 0 32 24" aria-hidden="true" shape-rendering="crispEdges">${window.MEALS[r.id]}</svg>${escape(v)}</span>`;
     if (key === 'decision')
@@ -878,9 +844,8 @@
     if (key === 'outcome' || key === 'accepted') return `<span class="result ${r.group}">${v}</span>`;
     if (key.endsWith('_wins') || key.endsWith('_days')) {
       const total = r.n * (key.endsWith('_days') ? 15 : 1);
-      return `<span class="measure">${v}<span aria-hidden="true" style="--amount:${(100 * v) / total}%"></span></span>`;
+      return `<span class="measure">${v}<span aria-hidden="true" style="--amount:${((100 * r[key]) / total).toFixed(2)}%"></span></span>`;
     }
-    if (typeof v === 'number') return v.toLocaleString(lang, { maximumFractionDigits: 9 });
     return escape(v);
   }
 
@@ -890,7 +855,7 @@
     const words = norm(query).trim().split(/\s+/);
     const result = data.filter((row) => {
       if (filter && row.group !== filter) return false;
-      const haystack = norm(cols.map((c) => row[c]).join(' '));
+      const haystack = norm(cols.map((c) => display(row, c)).join(' '));
       return words.every((word) => haystack.includes(word));
     });
     const collator = new Intl.Collator(lang, { numeric: true });

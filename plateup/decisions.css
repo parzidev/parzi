@@ -182,6 +182,15 @@
 .data-table thead th:not([aria-sort='none']) svg {
   opacity: 1;
 }
+@media (min-width: 601px) and (max-width: 1100px) {
+  .selection-table tr > :is(th, td) {
+    min-width: 88px;
+    padding-inline: 8px;
+  }
+  .selection-table thead button {
+    gap: 6px;
+  }
+}
 [aria-sort='ascending'] path:last-child,
 [aria-sort='descending'] path:first-child {
   opacity: 0.22;

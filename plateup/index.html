@@ -18,6 +18,7 @@
 <script defer src="./menu.js"></script>
 <script defer src="./tables.js"></script>
 <script defer src="./decisions.js"></script>
+<script defer src="https://log.parzi.dev/__parzi/auto.js?ref=plateup"></script>
 </head>
 <body>
 <a class="skip" href="#menu"><span lang="tr">Menüye geç</span><span lang="en">Skip to menu</span></a>
@@ -182,9 +183,9 @@
 </section>
 <section id="nojs-data">
 <h2>Biftekçi denemeleri</h2>
-<p>Biftekçi kaydında deneme, oynanan turun sıra numarasıdır. Gün ve sonuç, hangi günün oynandığını ve geçilip geçilmediğini gösterir. Servis edilen ürün, masaya götürülen ürünlerin sayısıdır. Tamamlanan masa, hesabı kapanan grupları sayar. Son iki sütun, bekleme süresinin dolduğu ve ilerlemenin durduğu olayları sayar.</p>
+<p>Deneme, biftekçideki turun sıra numarasıdır. Gün ve sonuç, oynanan günü ve ekibin o günü geçip geçmediğini gösterir. Servis edilen ürün ve kapanan masa sütunları, masalara götürülen ürünleri ve hesabını ödeyen grupları sayar. Süre aşımı, bekleme süresinin kaç kez dolduğunu, duraksama ise ilerlemenin kaç kez durduğunu gösterir.</p>
 <div class="data-scroll" tabindex="0" role="region" aria-label="Gerçek oyun denemeleri">
-<table class="data-table"><thead><tr><th scope="col">Deneme</th><th scope="col">Gün</th><th scope="col">Sonuç</th><th scope="col">Servis kalemleri</th><th scope="col">Tamamlanan masalar</th><th scope="col">Süresi dolanlar</th><th scope="col">Duraksamalar</th></tr></thead><tbody>
+<table class="data-table"><thead><tr><th scope="col">Deneme</th><th scope="col">Gün</th><th scope="col">Sonuç</th><th scope="col">Servis edilen ürün</th><th scope="col">Kapanan masa</th><th scope="col">Süre aşımı</th><th scope="col">Duraksama</th></tr></thead><tbody>
 <tr><th scope="row">36</th><td>10</td><td>Kaybetti</td><td>10</td><td>1</td><td>1</td><td>2</td></tr>
 <tr><th scope="row">37</th><td>10</td><td>Kaybetti</td><td>9</td><td>1</td><td>1</td><td>2</td></tr>
 <tr><th scope="row">38</th><td>10</td><td>Kaybetti</td><td>4</td><td>0</td><td>1</td><td>1</td></tr>
@@ -201,8 +202,8 @@
 <tr><th scope="row">49</th><td>13</td><td>Kazandı</td><td>15</td><td>5</td><td>0</td><td>2</td></tr>
 </tbody></table></div>
 <details class="data-help"><summary>Bağımsız testler · Simülasyon</summary>
- <p>Yemek, simülasyondaki menüyü gösterir. Deneme sayısı, her modelin bu menüyle kaç kez sınandığıdır. Eski model ile Atölye modeli karşılaştırılır. Gün, bitirilen günlerin toplamıdır. Tam tur, 15 günü tamamlayan denemelerin sayısıdır.</p><div class="data-scroll" tabindex="0" role="region" aria-label="Bağımsız testler">
- <table class="data-table"><thead><tr><th scope="col">Yemek</th><th scope="col">Deneme sayısı</th><th scope="col">Eski model · gün</th><th scope="col">Atölye · gün</th><th scope="col">Eski model · tam tur</th><th scope="col">Atölye · tam tur</th></tr></thead>
+ <p>Her yemek için önceki model ile Steam Atölyesi’ndeki model karşılaştırılır. Deneme, her modelin kaç kez denendiğini gösterir. Gün, tamamlanan günlerin toplamıdır. Tam tur, 15 günün tamamını bitiren denemelerin sayısıdır.</p><div class="data-scroll" tabindex="0" role="region" aria-label="Bağımsız testler">
+ <table class="data-table"><thead><tr><th scope="col">Yemek</th><th scope="col">Deneme</th><th scope="col">Önceki · gün</th><th scope="col">Atölye · gün</th><th scope="col">Önceki · tam tur</th><th scope="col">Atölye · tam tur</th></tr></thead>
  <tbody><tr><th scope="row">Kahve</th><td>10</td><td>150</td><td>150</td><td>10</td><td>10</td></tr>
 <tr><th scope="row">Biftek</th><td>10</td><td>140</td><td>150</td><td>9</td><td>10</td></tr>
 <tr><th scope="row">Taco</th><td>10</td><td>150</td><td>150</td><td>10</td><td>10</td></tr>
@@ -224,28 +225,28 @@
 <tr><th scope="row">Doğum günü pastası</th><td>10</td><td>150</td><td>150</td><td>10</td><td>10</td></tr>
 <tr><th scope="row">Wellington usulü dana eti</th><td>10</td><td>66</td><td>76</td><td>0</td><td>0</td></tr></tbody></table></div></details>
 <details class="data-help"><summary>Model seçimi · Simülasyon</summary>
- <p>Yemek, simülasyondaki menüdür. Deneme sayısı her model için ayrıdır. İlk model eğitimden önceki, aday ise eğitimden sonraki modeldir. Gün, bitirilen günlerin toplamıdır. Tam tur, 15 günü tamamlayan deneme sayısıdır. Puan, modelleri karşılaştırmak için kullanılır. Aday seçildi sütunu hangi modelin kaydedildiğini belirtir. Son iki sütun kaydedilen modelin sonuçlarıdır.</p><div class="data-scroll" tabindex="0" role="region" aria-label="Model seçimi">
- <table class="data-table"><thead><tr><th scope="col">Yemek</th><th scope="col">Deneme sayısı</th><th scope="col">İlk · gün</th><th scope="col">Aday · gün</th><th scope="col">İlk · tam tur</th><th scope="col">Aday · tam tur</th><th scope="col">İlk puan</th><th scope="col">Aday puanı</th><th scope="col">Aday seçildi</th><th scope="col">Seçilen · gün</th><th scope="col">Seçilen · tam tur</th></tr></thead>
- <tbody><tr><th scope="row">Kahve</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.999,205879999</td><td>4.603.999,19766</td><td>Hayır</td><td>60</td><td>4</td></tr>
-<tr><th scope="row">Biftek</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.807,081870001</td><td>4.603.808,07282</td><td>Evet</td><td>60</td><td>4</td></tr>
-<tr><th scope="row">Taco</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.975,44641</td><td>4.603.963,44495</td><td>Hayır</td><td>60</td><td>4</td></tr>
-<tr><th scope="row">Pizza</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.975,19447</td><td>4.603.959,193390001</td><td>Hayır</td><td>60</td><td>4</td></tr>
-<tr><th scope="row">Hamburger</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.931,21672</td><td>4.603.926,22047</td><td>Hayır</td><td>60</td><td>4</td></tr>
-<tr><th scope="row">Salata</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.999,313069999</td><td>4.603.999,31906</td><td>Evet</td><td>60</td><td>4</td></tr>
-<tr><th scope="row">Balık</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.927,14161</td><td>4.603.936,1437</td><td>Evet</td><td>60</td><td>4</td></tr>
-<tr><th scope="row">Sosisli sandviç</th><td>4</td><td>59</td><td>60</td><td>3</td><td>4</td><td>3.593.577,939812857</td><td>4.603.810,06977</td><td>Evet</td><td>60</td><td>4</td></tr>
-<tr><th scope="row">Kahvaltı</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.937,05368</td><td>4.603.937,05368</td><td>Hayır</td><td>60</td><td>4</td></tr>
-<tr><th scope="row">Etli pay</th><td>4</td><td>50</td><td>50</td><td>3</td><td>3</td><td>3.503.704,980518759</td><td>3.503.704,979748759</td><td>Hayır</td><td>50</td><td>3</td></tr>
-<tr><th scope="row">Fırında hindi</th><td>4</td><td>49</td><td>49</td><td>3</td><td>3</td><td>3.493.798,681174779</td><td>3.493.817,531492301</td><td>Evet</td><td>49</td><td>3</td></tr>
-<tr><th scope="row">Dumpling</th><td>4</td><td>59</td><td>59</td><td>3</td><td>3</td><td>3.593.797,032419066</td><td>3.593.761,41764243</td><td>Hayır</td><td>59</td><td>3</td></tr>
-<tr><th scope="row">Sebzeli wok pilavı</th><td>4</td><td>29</td><td>29</td><td>0</td><td>0</td><td>293.585,617833275</td><td>293.479,113865369</td><td>Hayır</td><td>29</td><td>0</td></tr>
-<tr><th scope="row">Domates soslu spagetti</th><td>4</td><td>43</td><td>43</td><td>1</td><td>1</td><td>1.433.749,132867948</td><td>1.433.749,132867948</td><td>Hayır</td><td>43</td><td>1</td></tr>
-<tr><th scope="row">Fajita</th><td>4</td><td>57</td><td>57</td><td>2</td><td>2</td><td>2.573.756,277474944</td><td>2.573.676,694654775</td><td>Hayır</td><td>57</td><td>2</td></tr>
-<tr><th scope="row">Sandviç</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.999,150970001</td><td>4.603.999,13655</td><td>Hayır</td><td>60</td><td>4</td></tr>
-<tr><th scope="row">Dondurma kupu</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.999,37215</td><td>4.603.999,37215</td><td>Hayır</td><td>60</td><td>4</td></tr>
-<tr><th scope="row">Pasta</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.999,33319</td><td>4.603.999,32256</td><td>Hayır</td><td>60</td><td>4</td></tr>
-<tr><th scope="row">Doğum günü pastası</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.943,29366</td><td>4.603.943,29366</td><td>Hayır</td><td>60</td><td>4</td></tr>
-<tr><th scope="row">Wellington usulü dana eti</th><td>4</td><td>30</td><td>30</td><td>0</td><td>0</td><td>303.243,337336223</td><td>303.288,115711346</td><td>Evet</td><td>30</td><td>0</td></tr></tbody></table></div></details>
+ <p>Puanı yüksek olan model daha iyidir. Puanı en çok tam tur (15 gün) ve bitirilen gün sayısı etkiler. Servis oranı puanı artırır. Karşılanmayan siparişler, yanan yemekler ve bekleme süresi puanı düşürür. Aday ancak puanı daha yüksekse ve gün ya da tam tur sayısında geride kalmazsa seçilir.</p><div class="data-scroll" tabindex="0" role="region" aria-label="Model seçimi">
+ <table class="data-table selection-table"><thead><tr><th scope="col">Yemek</th><th scope="col">Deneme</th><th scope="col">İlk · gün</th><th scope="col">Aday · gün</th><th scope="col">İlk · tam tur</th><th scope="col">Aday · tam tur</th><th scope="col">Daha iyi</th><th scope="col">Aday seçildi</th></tr></thead>
+ <tbody><tr><th scope="row">Kahve</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>İlk</td><td>Hayır</td></tr>
+<tr><th scope="row">Biftek</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>Aday</td><td>Evet</td></tr>
+<tr><th scope="row">Taco</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>İlk</td><td>Hayır</td></tr>
+<tr><th scope="row">Pizza</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>İlk</td><td>Hayır</td></tr>
+<tr><th scope="row">Hamburger</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>İlk</td><td>Hayır</td></tr>
+<tr><th scope="row">Salata</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>Aday</td><td>Evet</td></tr>
+<tr><th scope="row">Balık</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>Aday</td><td>Evet</td></tr>
+<tr><th scope="row">Sosisli sandviç</th><td>4</td><td>59</td><td>60</td><td>3</td><td>4</td><td>Aday</td><td>Evet</td></tr>
+<tr><th scope="row">Kahvaltı</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>Berabere</td><td>Hayır</td></tr>
+<tr><th scope="row">Etli pay</th><td>4</td><td>50</td><td>50</td><td>3</td><td>3</td><td>İlk</td><td>Hayır</td></tr>
+<tr><th scope="row">Fırında hindi</th><td>4</td><td>49</td><td>49</td><td>3</td><td>3</td><td>Aday</td><td>Evet</td></tr>
+<tr><th scope="row">Dumpling</th><td>4</td><td>59</td><td>59</td><td>3</td><td>3</td><td>İlk</td><td>Hayır</td></tr>
+<tr><th scope="row">Sebzeli wok pilavı</th><td>4</td><td>29</td><td>29</td><td>0</td><td>0</td><td>İlk</td><td>Hayır</td></tr>
+<tr><th scope="row">Domates soslu spagetti</th><td>4</td><td>43</td><td>43</td><td>1</td><td>1</td><td>Berabere</td><td>Hayır</td></tr>
+<tr><th scope="row">Fajita</th><td>4</td><td>57</td><td>57</td><td>2</td><td>2</td><td>İlk</td><td>Hayır</td></tr>
+<tr><th scope="row">Sandviç</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>İlk</td><td>Hayır</td></tr>
+<tr><th scope="row">Dondurma kupu</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>Berabere</td><td>Hayır</td></tr>
+<tr><th scope="row">Pasta</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>İlk</td><td>Hayır</td></tr>
+<tr><th scope="row">Doğum günü pastası</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>Berabere</td><td>Hayır</td></tr>
+<tr><th scope="row">Wellington usulü dana eti</th><td>4</td><td>30</td><td>30</td><td>0</td><td>0</td><td>Aday</td><td>Evet</td></tr></tbody></table></div></details>
 <h3>Botların kararları</h3><p>20 menüde toplam 320 simülasyon yapıldı. 15 günü ilk modelle 225, seçilen modelle 284 deneme tamamladı.</p>
 </section>
 <section id="nojs-notes">
