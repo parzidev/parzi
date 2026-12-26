@@ -48,6 +48,19 @@ test('petting closes the eyes happily for a moment', () => {
   assert.notEqual(huy.durum(3000).goz, 'mutlu');
 });
 
+test('only the cat is marked for the transparent download', () => {
+  const kedide = new Uint8Array(model.en * model.boy);
+  kareCiz(hazir, { suslu: false }, kedide);
+  const yer = (x, y) => kedide[y * model.en + x];
+  assert.equal(yer(48, 30), 1); // alın
+  assert.equal(yer(80, 55), 1); // kuyruk
+  assert.equal(yer(5, 5), 0); // duvar
+  assert.equal(yer(26, 79), 0); // gölge
+  assert.equal(yer(48, 6), 0); // çıkarılan yıldız
+  kareCiz(hazir, {}, kedide);
+  assert.equal(yer(48, 6), 1);
+});
+
 test('a lamp that is off does not light the dark room', () => {
   const ac = kareCiz(hazir, { gece: 1 });
   const eski = model.lambalar.map((lamba) => lamba.isik);

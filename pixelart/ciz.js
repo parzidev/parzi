@@ -1,4 +1,4 @@
-// Modeli ve kedinin o anki durumunu alır, 91 x 93 rengi verir. Tarayıcı ve Node'da aynı çalışır.
+// Modeli ve kedinin o anki durumunu alır, verilen alanın renklerini verir. Tarayıcı ve Node'da aynı çalışır.
 
 const say = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const karistir = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
@@ -23,14 +23,47 @@ function noktalar({ x, y, satirlar }) {
 
 const icinde = (alan, x, y) => x >= alan.x[0] && x <= alan.x[1] && y >= alan.y[0] && y <= alan.y[1];
 
+const kalan = (n, bol) => ((n % bol) + bol) % bol;
+
+function battaniyeRengi(b, x, y) {
+  const [arka, on] = b.y;
+  if (y < arka || y > on + 2) return null;
+  const yari = b.yari[0] + (b.yari[1] - b.yari[0]) * Math.min(1, (y - arka) / (on - arka));
+  const uzak = Math.abs(x - b.orta);
+  if (uzak > yari) return null;
+  if (y > on) return kalan(x, 3) === 0 ? null : b.renkler.sacak;
+  if (y === on || uzak > yari - 1) return b.renkler.kenar;
+  const olcek = yari / b.yari[0];
+  const u = kalan(Math.round((x - b.orta) / olcek) - 6, b.tekrar);
+  const v = kalan(Math.round((y - arka) * 1.6 / olcek) - 3, b.tekrar);
+  const seritte = (n) => b.serit.some(([bas, son]) => n >= bas && n <= son);
+  const acikta = (n) => n >= b.acik[0] && n <= b.acik[1];
+  if (seritte(u) && seritte(v)) return b.renkler.kesisim;
+  if (seritte(u) || seritte(v)) return b.renkler.serit;
+  return acikta(u) && acikta(v) ? b.renkler.acik : b.renkler.ara;
+}
+
+// Odanın (x, y) noktasındaki rengi. Tahtalar ileriden öne doğru açılır.
+function odaRengi({ duvar, supurgelik, yer, battaniye }, x, y, ortaX) {
+  const ustte = battaniyeRengi(battaniye, x, y);
+  if (ustte) return ustte;
+  if (y < supurgelik.y[0]) return duvar;
+  if (y < yer.y) return supurgelik.renkler[y - supurgelik.y[0]];
+  const olcek = 1 + (y - yer.y) / 40;
+  const u = (x - ortaX) / olcek + yer.tahta / 2;
+  const sira = Math.floor(u / yer.tahta);
+  if (Math.floor((u - 1 / olcek) / yer.tahta) !== sira) return yer.aralik;
+  return yer.renkler[kalan(sira, 2)];
+}
+
 // Işık halka halka azalır; ara değer yok ki piksel art gibi dursun.
-function isikHaritasi(model, x0, y0, menzil) {
+function isikHaritasi(alan, x0, y0, menzil) {
   const harita = [];
-  for (let y = 0; y < model.boy; y++) {
-    for (let x = 0; x < model.en; x++) {
-      const kalan = 1 - Math.hypot(x - x0, y - y0) / menzil;
+  for (let y = 0; y < alan.boy; y++) {
+    for (let x = 0; x < alan.en; x++) {
+      const kalan = 1 - Math.hypot(x + alan.x - x0, y + alan.y - y0) / menzil;
       const guc = kalan > 0 ? Math.ceil(kalan * kalan * 6) / 6 : 0;
-      if (guc) harita.push([y * model.en + x, guc]);
+      if (guc) harita.push([y * alan.en + x, guc]);
     }
   }
   return harita;
@@ -38,9 +71,10 @@ function isikHaritasi(model, x0, y0, menzil) {
 
 const orta = (n) => [n.reduce((t, p) => t + p[0], 0) / n.length, n.reduce((t, p) => t + p[1], 0) / n.length];
 
-export function hazirla(model) {
+// alan: çizilecek yer. Kedinin resmi (0, 0) ile (en, boy) arasındadır, oda dışına da taşar.
+export function hazirla(model, alan = { x: 0, y: 0, en: model.en, boy: model.boy }) {
   const parcalar = model.parcalar.map((parca) => {
-    const renkler = Object.fromEntries(Object.entries(parca.renkler).map(([harf, hex]) => [harf, say(hex)]));
+    const renkler = Object.fromEntries(Object.entries(parca.renkler).map(([harf, hex]) => [harf, hex === 'zemin' ? null : say(hex)]));
     return { ...parca, renkler, noktalar: noktalar(parca) };
   });
   const ton = (liste) => liste.map(say);
@@ -48,15 +82,19 @@ export function hazirla(model) {
     .map(([ad, { acik, kapali }]) => [ad, { acik: ton(acik), kapali: ton(kapali) }]));
   const lambalar = model.lambalar.map((lamba) => {
     const n = noktalar(lamba);
-    return { lamba, noktalar: n, harita: isikHaritasi(model, ...orta(n), model.gece.menzil) };
+    return { lamba, noktalar: n, harita: isikHaritasi(alan, ...orta(n), model.gece.menzil) };
   });
   const yildiz = parcalar.find((parca) => parca.ad === 'yildiz');
+  const oda = Array.from({ length: alan.en * alan.boy }, (_, i) => say(
+    odaRengi(model.mekan, i % alan.en + alan.x, Math.floor(i / alan.en) + alan.y, model.en / 2)));
   return {
     model,
+    alan,
+    oda,
     parcalar,
     lambaRenkleri,
     lambalar,
-    yildizIsigi: yildiz && { renk: yildiz.renkler.o, harita: isikHaritasi(model, ...orta(yildiz.noktalar), model.gece.menzil) },
+    yildizIsigi: yildiz && { renk: yildiz.renkler.o, harita: isikHaritasi(alan, ...orta(yildiz.noktalar), model.gece.menzil) },
   };
 }
 
@@ -89,16 +127,20 @@ function gozCiz(parca, durum, koy) {
   if (durum.goz === 'yari') for (let i = 1; i < 6; i++) koy(x + i, y + 3, k);
 }
 
-export function kareCiz(hazir, verilen) {
+// kedide verilirse kediye ve süslerine ait pikseller 1 olur; şeffaf PNG bununla ayrılır.
+export function kareCiz(hazir, verilen, kedide = null) {
   const durum = { ...SAKIN, ...verilen };
-  const { model } = hazir;
+  const { model, alan, oda } = hazir;
   const { hareket } = model;
-  const kare = Array(model.en * model.boy).fill(null);
+  const kare = oda.slice();
   const parlar = new Uint8Array(kare.length); // karanlıkta kendi ışığı olan pikseller
-  const koyucu = (dy, isikli) => (x, y, renk) => {
-    if (x < 0 || y + dy < 0 || x >= model.en || y + dy >= model.boy) return;
-    const yer = (y + dy) * model.en + x;
-    kare[yer] = renk;
+  const koyucu = (dy, isikli, kediden = 1) => (x, y, renk) => {
+    const sutun = x - alan.x;
+    const satir = y + dy - alan.y;
+    if (sutun < 0 || satir < 0 || sutun >= alan.en || satir >= alan.boy) return;
+    const yer = satir * alan.en + sutun;
+    kare[yer] = renk ?? oda[yer];
+    if (kedide) kedide[yer] = renk ? kediden : 0;
     parlar[yer] = isikli;
   };
 
@@ -106,7 +148,7 @@ export function kareCiz(hazir, verilen) {
     if (durum.suslu ? parca.sade : parca.sus) continue;
     const { ad, renkler } = parca;
     const kafada = ['kafa', 'biyik', 'yay', 'yildiz'].includes(ad) || ad.endsWith('goz');
-    const koy = koyucu(kafada ? durum.kafa : 0, ad.endsWith('goz') || ad === 'yildiz' ? 1 : 0);
+    const koy = koyucu(kafada ? durum.kafa : 0, ad.endsWith('goz') || ad === 'yildiz' ? 1 : 0, ad === 'golge' ? 0 : 1);
     if (ad.endsWith('goz')) {
       const deri = hazir.parcalar.find((p) => p.ad === 'kafa').renkler.o;
       const tuyKoy = koyucu(durum.kafa, 0);
@@ -140,10 +182,11 @@ export function kareCiz(hazir, verilen) {
       const { acik, kapali } = hazir.lambaRenkleri[lambaRengi(model, lamba, sira, durum.an)];
       const { isik } = lamba;
       for (const [x, y, harf] of n) {
-        const yer = y * model.en + x;
+        const yer = (y - alan.y) * alan.en + x - alan.x;
         const seviye = harf - 1;
         kare[yer] = karistir(seviye < 3 ? kapali[seviye] : kare[yer], acik[seviye], isik);
         if (isik > 0) parlar[yer] = 1;
+        if (kedide) kedide[yer] = 1;
       }
       if (isik > 0) isiklar.push({ renk: acik[1], harita, isik });
     });

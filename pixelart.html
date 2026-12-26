@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://parzi.dev/pixelart.html">
     <meta property="og:title" content="Kedi">
     <meta property="og:description" content="Işıklara dolanmış siyah bir kedi, 91 x 93 piksel.">
-    <meta property="og:image" content="https://parzi.dev/pixelart/kart.png?v=2">
+    <meta property="og:image" content="https://parzi.dev/pixelart/kart.png?v=3">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="Karanlık odada renkli ışıklara dolanmış siyah pikselli kedi">
@@ -20,10 +20,11 @@
     <link rel="icon" href="images/code-white.png" type="image/png">
     <style>
         html, body { height: 100%; margin: 0; overflow: hidden; }
-        body { display: grid; place-content: center; background: #e4ceb2; transition: background-color .4s steps(8); }
+        body { background: #e4ceb2; transition: background-color .4s steps(8); }
         .gece body { background: #2e2d40; }
-        #sahne { position: relative; line-height: 0; }
-        canvas { display: block; image-rendering: pixelated; }
+        main { position: fixed; inset: 0; overflow: hidden; }
+        #sahne { position: absolute; }
+        canvas { position: absolute; display: block; image-rendering: pixelated; }
         #sahne button {
             position: absolute; padding: 0; border: 0; background: none; cursor: pointer;
             touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -50,8 +51,10 @@
 </head>
 
 <body>
-    <main id="sahne">
-        <canvas role="img" aria-label="Işıklara dolanmış, başında yıldız olan siyah pikselli kedi"></canvas>
+    <main>
+        <div id="sahne">
+            <canvas role="img" aria-label="Işıklara dolanmış, başında yıldız olan siyah pikselli kedi"></canvas>
+        </div>
     </main>
     <div id="dugmeler">
         <button id="isik" type="button">Işığı kapat</button>
@@ -62,15 +65,15 @@
 
     <script type="module">
         // Kedi, renkler ve lambalar bu dosyada. Başka bir model için yolu değiştir.
-        import model from './pixelart/siyah-kedi.js?v=20261226-yildiz';
-        import { hazirla, kareCiz } from './pixelart/ciz.js?v=20261226-yildiz';
-        import { kediHuyu } from './pixelart/davranis.js?v=20261226-yildiz';
+        import model from './pixelart/siyah-kedi.js?v=20261226-oda';
+        import { hazirla, kareCiz } from './pixelart/ciz.js?v=20261226-oda';
+        import { kediHuyu } from './pixelart/davranis.js?v=20261226-oda';
 
         const sahne = document.getElementById('sahne');
         const tuval = sahne.querySelector('canvas');
         const kalem = tuval.getContext('2d');
         const css = (renk) => `rgb(${renk.join(',')})`;
-        const hazir = hazirla(model);
+        let hazir; // yerlestir() ekranın boyuna göre kurar
         const huy = kediHuyu(model);
         const azHareket = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -81,6 +84,7 @@
         let boyut = 1;
         let cizgi = 0;
         let ekrandaki = []; // en son çizilen kare; PNG de bundan çıkar
+        let kedide = []; // o karede hangi pikseller kedinin
 
         // Pikselin kenar çizgisi: koyu renkte biraz açık, açık renkte biraz koyu.
         const kenar = (renk) => {
@@ -89,9 +93,9 @@
             return renk.map((v) => Math.round(parlak < 70 ? v + ek : v * 0.9));
         };
 
-        function boya(hedef, yer, renk, boy, ince) {
-            const x = yer % model.en * boy;
-            const y = Math.floor(yer / model.en) * boy;
+        function boya(hedef, en, yer, renk, boy, ince) {
+            const x = yer % en * boy;
+            const y = Math.floor(yer / en) * boy;
             hedef.fillStyle = css(ince ? kenar(renk) : renk);
             hedef.fillRect(x, y, boy, boy);
             if (!ince) return;
@@ -103,16 +107,17 @@
             const an = performance.now();
             const sakin = azHareket.matches;
             const huyu = huy.durum(an);
+            kedide = new Uint8Array(hazir.alan.en * hazir.alan.boy);
             const kare = kareCiz(hazir, {
                 ...(sakin ? { goz: huyu.goz === 'mutlu' ? 'mutlu' : 'acik' } : huyu),
                 suslu,
                 gece,
                 an: model.parti.acik ? (sakin ? 0 : an) : null,
-            });
+            }, kedide);
             kare.forEach((renk, yer) => {
                 const eski = ekrandaki[yer];
                 if (!hepsi && eski && eski[0] === renk[0] && eski[1] === renk[1] && eski[2] === renk[2]) return;
-                boya(kalem, yer, renk, boyut, cizgi);
+                boya(kalem, hazir.alan.en, yer, renk, boyut, cizgi);
             });
             ekrandaki = kare;
         }
@@ -122,10 +127,17 @@
             const ekran = document.documentElement;
             boyut = Math.max(1, Math.floor(Math.min(ekran.clientWidth / model.en, ekran.clientHeight / model.boy) * oran));
             cizgi = boyut >= 5 ? Math.max(1, Math.round(boyut / 14)) : 0;
-            tuval.width = model.en * boyut;
-            tuval.height = model.boy * boyut;
-            tuval.style.width = `${tuval.width / oran}px`;
-            tuval.style.height = `${tuval.height / oran}px`;
+            // Sahne ortada durur, oda ekranın dört kenarına kadar sürer.
+            const sol = Math.floor((ekran.clientWidth * oran - model.en * boyut) / 2);
+            const ust = Math.floor((ekran.clientHeight * oran - model.boy * boyut) / 2);
+            const disX = Math.ceil(sol / boyut) + 1;
+            const disY = Math.ceil(ust / boyut) + 1;
+            hazir = hazirla(model, { x: -disX, y: -disY, en: model.en + disX * 2, boy: model.boy + disY * 2 });
+            tuval.width = hazir.alan.en * boyut;
+            tuval.height = hazir.alan.boy * boyut;
+            const yaz = (oge, deger) => Object.entries(deger).forEach(([ad, n]) => { oge.style[ad] = `${n / oran}px`; });
+            yaz(sahne, { left: sol, top: ust, width: model.en * boyut, height: model.boy * boyut });
+            yaz(tuval, { left: -disX * boyut, top: -disY * boyut, width: tuval.width, height: tuval.height });
             ciz(true);
         }
 
@@ -146,12 +158,20 @@
         }
 
         function pngIndir() {
+            // Yalnız kedi: çevresinde 2 piksel boşluk, arkası şeffaf.
             const boy = 16;
+            const { alan } = hazir;
+            const noktalar = [];
+            kedide.forEach((var_, i) => { if (var_) noktalar.push([i % alan.en, Math.floor(i / alan.en), ekrandaki[i]]); });
+            const sinir = (eksen) => noktalar.reduce(([az, cok], n) => [Math.min(az, n[eksen]), Math.max(cok, n[eksen])], [Infinity, -Infinity]);
+            const [x0, x1] = sinir(0);
+            const [y0, y1] = sinir(1);
+            const en = x1 - x0 + 5;
             const resim = document.createElement('canvas');
-            resim.width = model.en * boy;
-            resim.height = model.boy * boy;
+            resim.width = en * boy;
+            resim.height = (y1 - y0 + 5) * boy;
             const hedef = resim.getContext('2d');
-            ekrandaki.forEach((renk, yer) => boya(hedef, yer, renk, boy, cizgi ? 1 : 0));
+            noktalar.forEach(([x, y, renk]) => boya(hedef, en, (y - y0 + 2) * en + x - x0 + 2, renk, boy, cizgi ? 1 : 0));
 
             const t = new Date();
             const saat = [t.getFullYear(), t.getMonth() + 1, t.getDate(), t.getHours(), t.getMinutes(), t.getSeconds()]
