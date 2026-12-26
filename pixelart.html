@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#e4ceb2">
+    <meta name="description" content="Işıklara dolanmış siyah bir kedi, 91 x 93 piksel.">
+    <title>Kedi - Parzi</title>
+    <link rel="canonical" href="https://parzi.dev/pixelart.html">
+    <link rel="icon" href="images/code-white.png" type="image/png">
+    <style>
+        html, body { height: 100%; margin: 0; }
+        body { display: grid; place-items: center; overflow: hidden; background: #e4ceb2; }
+        #sahne { position: relative; line-height: 0; }
+        canvas { display: block; image-rendering: pixelated; }
+        #sahne button {
+            position: absolute; padding: 0; border: 0; background: none; cursor: pointer;
+            touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+        }
+        #sahne button:focus-visible { outline: 2px solid #fcf8fc; outline-offset: 2px; }
+    </style>
+</head>
+
+<body>
+    <main id="sahne">
+        <canvas role="img" aria-label="Işıklara dolanmış, başında yıldız olan siyah pikselli kedi"></canvas>
+    </main>
+    <noscript>Kediyi görmek için JavaScript gerekiyor.</noscript>
+
+    <script type="module">
+        // Kedi, renkler ve lambalar bu dosyada. Başka bir model için yolu değiştir.
+        import model from './pixelart/siyah-kedi.js?v=20261226';
+        import { pikseller } from './pixelart/ciz.js?v=20261226';
+
+        const sahne = document.getElementById('sahne');
+        const tuval = sahne.querySelector('canvas');
+        const kalem = tuval.getContext('2d');
+        const css = (renk) => `rgb(${renk.join(',')})`;
+
+        // Pikselin kenar çizgisi: koyu renkte biraz açık, açık renkte biraz koyu.
+        const kenar = (renk) => {
+            const parlak = renk[0] * 0.3 + renk[1] * 0.59 + renk[2] * 0.11;
+            return renk.map((v) => Math.round(parlak < 70 ? v + 20 : v * 0.9));
+        };
+
+        function ciz() {
+            const oran = window.devicePixelRatio || 1;
+            const kare = Math.max(1, Math.floor(Math.min(innerWidth / model.en, innerHeight / model.boy) * oran));
+            const cizgi = kare >= 5 ? Math.max(1, Math.round(kare / 14)) : 0;
+            tuval.width = model.en * kare;
+            tuval.height = model.boy * kare;
+            tuval.style.width = `${tuval.width / oran}px`;
+            tuval.style.height = `${tuval.height / oran}px`;
+
+            pikseller(model).forEach((satir, y) => satir.forEach((renk, x) => {
+                kalem.fillStyle = css(cizgi ? kenar(renk) : renk);
+                kalem.fillRect(x * kare, y * kare, kare, kare);
+                kalem.fillStyle = css(renk);
+                kalem.fillRect(x * kare, y * kare, kare - cizgi, kare - cizgi);
+            }));
+        }
+
+        for (const lamba of model.lambalar) {
+            const dugme = document.createElement('button');
+            const en = Math.max(...lamba.satirlar.map((satir) => satir.length));
+            dugme.type = 'button';
+            dugme.setAttribute('aria-label', `Lamba ${lamba.no}, ${lamba.ad}`);
+            dugme.setAttribute('aria-pressed', String(lamba.isik > 0));
+            dugme.style.left = `${lamba.x / model.en * 100}%`;
+            dugme.style.top = `${lamba.y / model.boy * 100}%`;
+            dugme.style.width = `${en / model.en * 100}%`;
+            dugme.style.height = `${lamba.satirlar.length / model.boy * 100}%`;
+            dugme.addEventListener('click', () => {
+                lamba.isik = lamba.isik > 0 ? 0 : 1;
+                dugme.setAttribute('aria-pressed', String(lamba.isik > 0));
+                ciz();
+            });
+            sahne.append(dugme);
+        }
+
+        addEventListener('resize', ciz);
+        ciz();
+    </script>
+</body>
+
+</html>
