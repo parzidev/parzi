@@ -795,14 +795,14 @@
       .join('')}
     </div>
     <div class="data-controls">
-      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+      <label class="search"><svg viewBox="0 0 12 12" aria-hidden="true"><path fill-rule="evenodd" d="M2 0h5v1h1v1h1v5h-1v1h2v1h1v1h1v2h-2v-1H9v-1H8V9H7V8H2V7H1V6H0V2h1V1h1zM3 2v1H2v2h1v1h3V5h1V3H6V2z"/></svg>
       <input type="search" id="data-search" aria-label="${t.search}" placeholder="${t.search}"></label>
       <select id="data-filter" aria-label="${t[set.filter]}"></select>
       <p id="data-count" role="status"></p>
     </div>
     <details class="data-help"><summary>${t.columns}</summary><p>${t[kind + 'Note']}</p></details>
     <div class="data-scroll" role="region" aria-label="${t[kind]}" tabindex="0">
-      <table class="data-table${kind === 'selection' ? ' selection-table' : ''}"><caption class="sr-only">${t[kind]}</caption><thead></thead><tbody></tbody></table>
+      <table data-set="${kind}" class="data-table${kind === 'selection' ? ' selection-table' : ''}"><caption class="sr-only">${t[kind]}</caption><thead></thead><tbody></tbody></table>
     </div>
     <div id="data-empty" hidden><p>${t.empty}</p><button class="data-link">${t.reset}</button></div>`;
     const select = get('data-filter'),
@@ -837,10 +837,10 @@
     const v = display(r, key);
     if (key === 'name')
       return `<span class="dish-cell"><svg viewBox="0 0 32 24" aria-hidden="true" shape-rendering="crispEdges">${window.MEALS[r.id]}</svg>${escape(v)}</span>`;
+    if (v === t.none || (key === 'decision' && !v)) return `<span class="absent">${t.none}</span>`;
     if (key === 'decision')
-      return v
-        ? `<button class="data-link" data-decision="${r.id}" aria-label="${v} · ${escape(r.name)}">${v} ↗</button>`
-        : t.none;
+      return `<button class="data-link" data-decision="${r.id}" aria-label="${v} · ${escape(r.name)}">${v} ↗</button>`;
+    if (key === 'leader') return `<span class="leader">${escape(v)}</span>`;
     if (key === 'outcome' || key === 'accepted') return `<span class="result ${r.group}">${v}</span>`;
     if (key.endsWith('_wins') || key.endsWith('_days')) {
       const total = r.n * (key.endsWith('_days') ? 15 : 1);
@@ -868,7 +868,7 @@
       cols
         .map((c) => {
           const order = c !== sort ? 'none' : direction === 1 ? 'ascending' : 'descending';
-          return `<th scope="col" aria-sort="${order}"><button data-sort="${c}">${t[c]}<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M1 6l5-5 5 5Z"/><path d="M1 10l5 5 5-5Z"/></svg></button></th>`;
+          return `<th scope="col" aria-sort="${order}"><button data-sort="${c}">${t[c]}<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M0 6V4h2V2h2V0h4v2h2v2h2v2z"/><path d="M0 10v2h2v2h2v2h4v-2h2v-2h2v-2z"/></svg></button></th>`;
         })
         .join('') +
       '</tr>';

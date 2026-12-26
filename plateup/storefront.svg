@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 520 300" shape-rendering="crispEdges">
 <defs>
  <pattern id="bricks" width="32" height="16" patternUnits="userSpaceOnUse">
-  <path fill="#af5942" d="M0 0h32v16H0z"/><path fill="#da8060" d="M0 0h30v6H0zM0 8h14v6H0zM16 8h16v6H16z"/>
-  <path fill="#ed9970" d="M0 0h30v2H0zM16 8h16v2H16z"/>
+  <path fill="#af5942" d="M0 0h32v16H0z"/><path fill="var(--paint10, #da8060)" d="M0 0h30v6H0zM0 8h14v6H0zM16 8h16v6H16z"/>
+  <path fill="var(--paint11, #ed9970)" d="M0 0h30v2H0zM16 8h16v2H16z"/>
  </pattern>
  <g id="cloud">
   <path fill="#dfd7b8" d="M0 20h7v-7h11V7h9V2h22v5h7v5h10v6h10v8H0z"/>
   <path fill="#fffdf0" d="M0 18h7v-7h11V5h9V0h20v5h7v5h10v6h10v6H0z"/>
  </g>
  <g id="foliage">
-  <path fill="#425d40" d="M0 29h5V16h9V7h9V0h24v5h9v10h8v14h6v17h-7v6H50v6H18v-8H7v-7H0z"/>
-  <path fill="#799452" d="M2 27h6V15h8V7h9V1h21v6h9v9h7v16h-8v7H42v6H26v-5H12v-5H2z"/>
-  <path fill="#a3b85e" d="M8 22h5v-8h6V8h8V3h14v6h8v7H36v7H23v6H8z"/>
-  <path fill="#d8d979" d="M18 16h6v-4h6v5h-6v4h-6zM36 7h5v5h-5z"/>
-  <path fill="#526e42" d="M17 32h7v5h-7zM43 24h8v5h-8zM36 30h5v5h-5z"/>
+  <path fill="var(--paint0, #425d40)" d="M0 29h5V16h9V7h9V0h24v5h9v10h8v14h6v17h-7v6H50v6H18v-8H7v-7H0z"/>
+  <path fill="var(--paint1, #799452)" d="M2 27h6V15h8V7h9V1h21v6h9v9h7v16h-8v7H42v6H26v-5H12v-5H2z"/>
+  <path fill="var(--paint2, #a3b85e)" d="M8 22h5v-8h6V8h8V3h14v6h8v7H36v7H23v6H8z"/>
+  <path fill="var(--paint3, #d8d979)" d="M18 16h6v-4h6v5h-6v4h-6zM36 7h5v5h-5z"/>
+  <path fill="var(--paint4, #526e42)" d="M17 32h7v5h-7zM43 24h8v5h-8zM36 30h5v5h-5z"/>
  </g>
  <g id="tree">
   <path fill="#664b32" d="M29 112V56h-9v-9h-6V29h6v14h7v6h7V27h8v32h7V49h9v9h-5v8H41v46z"/>
@@ -38,37 +38,51 @@
  <g id="valance">
   <path fill="#60382b" d="M0 0h48v14h-4v4H28v-4H20v4H4v-4H0z"/>
   <path fill="#ac3d2f" d="M0 0h24v10h-4v4H4v-4H0z"/>
-  <path fill="#e64630" d="M0 0h22v7h-4v4H4V8H0z"/>
+  <path fill="var(--paint8, #e64630)" d="M0 0h22v7h-4v4H4V8H0z"/>
   <path fill="#dcc897" d="M24 0h24v10h-4v4H28v-4h-4z"/>
-  <path fill="#fff2c5" d="M24 0h22v7h-4v4H28V8h-4z"/>
+  <path fill="var(--paint7, #fff2c5)" d="M24 0h22v7h-4v4H28V8h-4z"/>
  </g>
  <g id="lantern">
   <path fill="#4d372b" d="M9 0h4v14h5v4h4v6h-2v17H2V24H0v-6h4v-4h5z"/>
-  <path fill="#e79747" d="M5 24h12v14H5z"/><path fill="#ffe88e" d="M6 25h7v10H6z"/><path fill="#956042" d="M5 18h12v3H5z"/>
+  <path fill="#e79747" d="M5 24h12v14H5z"/><path fill="var(--lamp, #ffd578)" d="M6 25h7v10H6z"/><path fill="#956042" d="M5 18h12v3H5z"/>
  </g>
  <pattern id="boards" width="50" height="20" patternUnits="userSpaceOnUse">
-  <path fill="#93512f" d="M0 0h50v20H0z"/><path fill="#c57642" d="M0 0h48v16H0z"/><path fill="#e29755" d="M0 0h46v3H0z"/><path fill="#ac6034" d="M5 8h16v2H5zM27 11h17v2H27z"/>
+  <path fill="#93512f" d="M0 0h50v20H0z"/><path fill="var(--paint9, #c57642)" d="M0 0h48v16H0z"/><path fill="#e29755" d="M0 0h46v3H0z"/><path fill="#ac6034" d="M5 8h16v2H5zM27 11h17v2H27z"/>
  </pattern>
 </defs>
-<!-- Late afternoon behind the restaurant -->
+<g id="day">
 <path fill="#e8b562" d="M354 20h40v6h15v9h10v12h8v14h5v38H315V58h6V46h8V32h12v-6h13z"/>
 <path fill="#ffd578" d="M354 20h40v6h13v9h10v12h8v14h4v16H318V58h5V46h8V32h12v-6h11z"/>
 <use xlink:href="#cloud" x="59" y="43"/><use xlink:href="#cloud" x="420" y="52"/>
-<path fill="#bda883" d="M22 89h8v4h5v-4h8v3h-6v5h-9v-5h-6zM458 29h6v4h5v-4h6v3h-4v4h-9v-4h-4z"/>
+</g>
+<g id="birds"><path fill="#745641" d="M22 89h8v4h5v-4h8v3h-6v5h-9v-5h-6zM458 29h6v4h5v-4h6v3h-4v4h-9v-4h-4z"/>
+</g>
+<defs>
+<g id="night">
+ <path fill="#f5c77b" d="M406 9h17v5h-8v8h-5v17h6v6h9v4h13v-4h7v10h-7v6h-27v-4h-10v-6h-6V39h-4V26h4v-9h5v-5h6z"/>
+ <path fill="var(--paint7, #fff2c5)" d="M406 9h17v5h-8v8h-5v17h6v6h9v4h13v-4h7v6h-9v5h-23v-4h-9v-6h-6V25h4V15h4z"/>
+ <path fill="var(--paint7, #fff2c5)" d="M32 39h3v5h5v3h-5v5h-3v-5h-5v-3h5zM180 11h3v4h4v3h-4v4h-3v-4h-4v-3h4zM328 6h4v5h5v3h-5v5h-4v-5h-5v-3h5zM478 60h3v4h4v3h-4v4h-3v-4h-4v-3h4z"/>
+ <path fill="#edbd76" d="M19 99h4v4h-4zM65 21h4v4h-4zM91 55h3v3h-3zM215 26h3v3h-3zM278 8h4v4h-4zM369 27h4v4h-4zM451 16h3v3h-3zM500 34h4v4h-4zM453 83h4v4h-4zM494 106h3v3h-3z"/>
+</g>
+</defs>
+<g id="exterior">
+<path fill="var(--ground, #96b770)" d="M16 252h26v-8h426v6h30v8h18v12h-8v7h-31v4h-54v7h-50v-4h-68v6H178v-5h-32v4H60v-6H32v-4H13v-6H2v-15h14z"/>
+<path fill="var(--paving, #e4c18b)" d="M63 255h388v12h27v8h-56v4h-75v6H188v-4h-53v-5H63z"/>
+
 <use xlink:href="#tree" transform="translate(8 137) scale(1.16)"/><use xlink:href="#tree" transform="translate(505 113) scale(-1.34 1.34)"/>
 <use xlink:href="#foliage" x="0" y="212"/><use xlink:href="#foliage" x="450" y="210"/>
 <path fill="#a9885b" opacity=".35" d="M19 263h482v5h16v7h-29v6H32v-5H5v-8h14zM70 285h72v4H70zM411 285h38v4h-38z"/>
 <!-- Chimney, apron and timbers -->
 <path fill="#55382a" d="M101 34h40v11h-4v44h-32V45h-4z"/>
 <path fill="url(#bricks)" d="M108 43h26v43h-26z"/><path fill="#a4523b" d="M104 37h34v5h-34z"/>
-<path fill="#bcaa8b" opacity=".55" d="M115 28V18h7v-7h14V5h22v5h-8v6h-14v6h-11v6z"/>
+
 <path fill="#503629" d="M50 86h420v183H50z"/><path fill="url(#boards)" d="M54 241h412v23H54z"/>
 <path fill="#c0834b" d="M54 119h5v123h-5zM461 119h5v123h-5z"/>
 <path fill="#543629" d="M47 244h426v7H47z"/><path fill="#edab65" d="M47 242h426v4H47z"/>
 <path fill="#503629" d="M62 77h396v7h8v10h6v11h6v11h4v18H38v-18h4v-11h6V94h6V84h8z"/>
 <path fill="#f5c794" d="M64 81h392v8h7v10h6v11h6v10H45v-10h6V99h6V89h7z"/>
-<path fill="#fff2ca" d="M64 81h392v7H64zM57 89h406v8H57zM51 99h418v10H51zM45 110h430v7H45z"/>
-<path fill="#df5037" d="M64 81h22v8h-5v10h-5v11h-5v9H44v-9h6V99h6V89h8zM108 81h22v9h-3v10h-4v10h-4v9H95v-9h3V99h5V89h5zM152 81h22v9h-2v10h-2v10h-2v9h-25v-9h3V99h3V89h3zM196 81h22v9h-1v10h-1v19h-25v-9h2V99h1V89h2zM240 81h22v38h-24v-19h1V89h1zM284 81h22v9h1v10h1v10h2v9h-24v-19h-1V89h-1zM328 81h22v9h2v10h3v10h3v9h-24v-9h-2V99h-2V89h-2zM372 81h22v9h4v10h4v10h4v9h-24v-9h-3V99h-4V89h-3zM416 81h22v9h5v10h5v10h6v9h-24v-9h-5V99h-5V89h-4z"/>
+<path fill="var(--paint6, #fff2ca)" d="M64 81h392v7H64zM57 89h406v8H57zM51 99h418v10H51zM45 110h430v7H45z"/>
+<path fill="var(--paint5, #df5037)" d="M64 81h22v8h-5v10h-5v11h-5v9H44v-9h6V99h6V89h8zM108 81h22v9h-3v10h-4v10h-4v9H95v-9h3V99h5V89h5zM152 81h22v9h-2v10h-2v10h-2v9h-25v-9h3V99h3V89h3zM196 81h22v9h-1v10h-1v19h-25v-9h2V99h1V89h2zM240 81h22v38h-24v-19h1V89h1zM284 81h22v9h1v10h1v10h2v9h-24v-19h-1V89h-1zM328 81h22v9h2v10h3v10h3v9h-24v-9h-2V99h-2V89h-2zM372 81h22v9h4v10h4v10h4v9h-24v-9h-3V99h-4V89h-3zM416 81h22v9h5v10h5v10h6v9h-24v-9h-5V99h-5V89h-4z"/>
 <path fill="#833c27" opacity=".25" d="M63 81h394v6H63zM45 112h430v5H45z"/>
 <g transform="translate(44 116)">
  <use xlink:href="#valance"/><use xlink:href="#valance" x="48"/><use xlink:href="#valance" x="96"/><use xlink:href="#valance" x="144"/><use xlink:href="#valance" x="192"/><use xlink:href="#valance" x="240"/><use xlink:href="#valance" x="288"/><use xlink:href="#valance" x="336"/><use xlink:href="#valance" x="384"/>
@@ -81,10 +95,7 @@
 <use xlink:href="#lantern" x="34" y="130"/><use xlink:href="#lantern" x="464" y="130"/>
 <use xlink:href="#pot" transform="translate(21 215) scale(1.25)"/><use xlink:href="#pot" x="455" y="222"/>
 <use xlink:href="#pot" transform="translate(421 237) scale(.8)"/>
-<!-- Pavement specials board -->
-<path fill="#543628" d="M80 217h47v7h4v27h4v26h-6v-9H83v9h-7v-38h4z"/>
-<path fill="#da9550" d="M83 220h41v6h3v26h3v12H80v-25h3z"/>
-<path fill="#2f5143" d="M86 224h35v7h2v23h2v6H84v-20h2z"/>
-<path fill="#fee3a3" d="M91 245v-3h2v-4h4v-3h5v-3h-2v-2h7v2h-2v3h5v3h4v4h2v3zM89 247h29v2H89zM94 253h18v2H94z"/>
 <path fill="#8d7247" opacity=".55" d="M171 277h50v3h-50zM235 283h28v3h-28zM314 273h43v3h-43zM17 282h23v3H17z"/>
+</g>
+<g id="smoke"><path fill="#bcaa8b" opacity=".55" d="M115 28V18h7v-7h14V5h22v5h-8v6h-14v6h-11v6z"/></g>
 </svg>

@@ -149,10 +149,41 @@
     (window.MEALS[id] || '') +
     '</svg>';
   const name = (d) => (language === 'en' ? d.en : d.name);
+  const special = $('special-dish');
+  const board = special.parentElement;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  function paintSpecial(dish) {
+    special.innerHTML = window.MEALS[dish.id];
+    special.dataset.id = dish.id;
+    // Center the painted pixels, including the short dishes at the foot of the sprite.
+    const { x, y, width, height } = special.getBBox();
+    const left = Math.round(38 - 2 * x - width);
+    const top = Math.round(29 - 2 * y - height);
+    special.setAttribute('transform', `translate(${left} ${top}) scale(2)`);
+  }
+  function displaySpecial(dish) {
+    $('tray').innerHTML = window.MEALS[dish.id];
+    board.getAnimations().forEach((flip) => flip.cancel());
+    if (special.dataset.id === dish.id) return;
+    if (!special.dataset.id || reducedMotion.matches) {
+      paintSpecial(dish);
+      return;
+    }
+    const flip = board.animate({ transform: ['scaleY(1)', 'scaleY(0)'] }, {
+      duration: 100, easing: 'steps(3, end)', fill: 'forwards',
+    });
+    flip.onfinish = () => {
+      if (flip.playState !== 'finished') return;
+      paintSpecial(dish);
+      flip.cancel();
+      if (!reducedMotion.matches)
+        board.animate({ transform: ['scaleY(0)', 'scaleY(1)'] }, { duration: 120, easing: 'steps(3, end)' });
+    };
+  }
   function show(dish) {
     chosen = dish;
     $('ticket').hidden = !dish;
-    $('tray').innerHTML = dish ? sprite(dish.id) : '';
+    displaySpecial(dish || menu[0]);
     if (!dish) {
       $('ticket').replaceChildren();
       return;
@@ -248,7 +279,19 @@
     page = Math.max(0, Math.floor(matches.indexOf(chosen) / size()));
     render(true);
   });
-  const positions = ['1.5%', '27.2%', '59%', '92%'];
+  const stage = document.querySelector('.stage').cloneNode(true);
+  stage.querySelector('#tray').removeAttribute('id');
+  $('crew-stage').append(stage);
+  function selectJob(job) {
+    root.dataset.job = job;
+    document.querySelectorAll('[data-job-button]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.jobButton === job));
+    });
+  }
+  $('team').onclick = (event) => {
+    const button = event.target.closest('[data-job-button]');
+    if (button) selectJob(button.dataset.jobButton);
+  };
   function translate() {
     root.lang = language;
     t = copy[language];
@@ -267,15 +310,10 @@
     $('team').innerHTML = t.jobs
       .map(
         ([role, description], i) =>
-          '<div class="job"><img src="./kitchen.svg" alt="" style="--x:' +
-          positions[i] +
-          '"><p><b>' +
-          role +
-          '</b>' +
-          description +
-          '</p></div>',
+          `<button class="job" data-job-button="${i}"><span>${role}</span>${description}</button>`,
       )
       .join('');
+    selectJob(root.dataset.job || '');
     document.querySelectorAll('.kitchen button').forEach((b, i) => {
       b.title = t.jobs[i][0];
       b.setAttribute('aria-label', b.title);
@@ -299,13 +337,22 @@
   themeColor();
   $('theme').onclick = () => {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    if (!reducedMotion.matches) {
+      document.querySelector('.hero-art').animate(
+        [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }],
+        { duration: 240, easing: 'steps(6, end)' },
+      );
+    }
     save('plateup-theme', root.dataset.theme);
     themeColor();
   };
   function openDialog(id, job) {
     const dialog = $(id);
     if (!(dialog instanceof HTMLDialogElement) || dialog.open) return;
-    [...$('team').children].forEach((row, i) => row.classList.toggle('active', String(i) === job));
+    if (id === 'crew') {
+      stage.querySelector('svg').innerHTML = $('tray').innerHTML;
+      if (job !== undefined) selectJob(job);
+    }
     dialog.showModal();
     dialog.scrollTop = 0;
   }

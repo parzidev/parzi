@@ -6,24 +6,41 @@
 <meta name="theme-color" content="#fcf6e7">
 <meta name="description" content="PlateUp! için parzisfriend botları, tarifler ve geliştirme notları.">
 <title>parzisfriend · PlateUp!</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="parzisfriend · PlateUp!">
+<meta property="og:description" content="PlateUp! için parzisfriend botları, tarifler ve geliştirme notları.">
+<meta property="og:url" content="https://parzi.dev/plateup/">
+<meta property="og:image" content="https://parzi.dev/plateup/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="parzisfriend tabelalı dükkân, dört çalışan ve taco panosu">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="parzisfriend · PlateUp!">
+<meta name="twitter:description" content="PlateUp! için parzisfriend botları, tarifler ve geliştirme notları.">
+<meta name="twitter:image" content="https://parzi.dev/plateup/share.png">
+<meta name="twitter:image:alt" content="parzisfriend tabelalı dükkân, dört çalışan ve taco panosu">
 <link rel="canonical" href="https://parzi.dev/plateup/">
-<link rel="stylesheet" href="./menu.css">
-<link rel="stylesheet" href="./decisions.css">
+<link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png?v=20261226b">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=20261226b">
+<link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg?v=20261226b">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261226b">
+<link rel="stylesheet" href="./menu.css?v=20261226b">
+<link rel="stylesheet" href="./decisions.css?v=20261226b">
 
-<script defer src="./dishes.js"></script>
-<script defer src="./recipes-en.js"></script>
-<script defer src="./mains.js"></script>
-<script defer src="./sides.js"></script>
-<script defer src="./sweets.js"></script>
-<script defer src="./menu.js"></script>
-<script defer src="./tables.js"></script>
-<script defer src="./decisions.js"></script>
+<script defer src="./dishes.js?v=20261226b"></script>
+<script defer src="./recipes-en.js?v=20261226b"></script>
+<script defer src="./mains.js?v=20261226b"></script>
+<script defer src="./sides.js?v=20261226b"></script>
+<script defer src="./sweets.js?v=20261226b"></script>
+<script defer src="./menu.js?v=20261226b"></script>
+<script defer src="./tables.js?v=20261226b"></script>
+<script defer src="./decisions.js?v=20261226b"></script>
 <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=plateup"></script>
 </head>
 <body>
 <a class="skip" href="#menu"><span lang="tr">Menüye geç</span><span lang="en">Skip to menu</span></a>
 <header class="site-header">
-<a class="home" href="/"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 20a15 15 0 0 1 30 0zM2 24h32M7 28h22M16 4h4M18 4v2M10 15q1-4 6-5"/></svg>parzi.dev</a>
+<a class="home" href="/"><svg viewBox="0 0 12 12" aria-hidden="true"><path fill-rule="evenodd" d="M1 8V6h1V4h2V3h1V2H4V1h4v1H7v1h1v1h2v2h1v2zM0 9h12v1H0zM2 11h8v1H2zM3 6h1V5h1v1H4v1H3z"/></svg>parzi.dev</a>
 <nav data-label-tr="Sayfa" data-label-en="Page" aria-label="Sayfa">
 <a href="#menu">
 <span lang="tr">Menü</span>
@@ -45,37 +62,62 @@
 <div class="preferences">
 <button id="language" aria-label="Switch language">EN</button>
 <button id="theme" aria-label="Görünümü değiştir">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 13a9 9 0 0 1-10-10A9 9 0 1 0 21 13Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
+<svg viewBox="0 0 12 12" aria-hidden="true"><path class="moon" d="M4 0h3v1H5v2H4v3h1v2h2v1h3V8h2v2h-2v1H8v1H4v-1H2v-1H1V8H0V4h1V2h2V1h1zM9 1h1v1h1v1h-1v1H9V3H8V2h1z"/><path class="sun" d="M5 0h2v2H5zM5 10h2v2H5zM0 5h2v2H0zM10 5h2v2h-2zM1 1h2v2H1zM9 9h2v2H9zM1 9h2v2H1zM9 1h2v2H9zM4 3h4v1h1v4H8v1H4V8H3V4h1z"/></svg>
 </button>
 </div>
 </header>
 <main>
 <section class="hero">
 <div class="hero-copy">
-<p class="eyebrow"><span lang="tr">PlateUp! modu</span><span lang="en">PlateUp! mod</span> <span class="build">v1.2.0</span></p>
-<h1><span class="sr-only">parzisfriend · </span><span lang="tr">Mutfak ve<br><em>servis botları</em></span><span lang="en">Kitchen and<br><em>service bots</em></span></h1>
+<p class="eyebrow"><span lang="tr">PlateUp! modu</span><span lang="en">PlateUp! mod</span> <span class="build">· v1.2.0</span></p>
+<h1><span class="sr-only">parzisfriend · </span><span lang="tr">Mutfak ve<br>servis botları</span><span lang="en">Kitchen and<br>service bots</span></h1>
 <p class="hero-description">
 <span lang="tr">Restoranına aşçı, garson veya bulaşıkçı ekle. Her bot bir oyuncu yuvası kullanır. Ekibi oyunu kuran kişi yönetir.</span>
 <span lang="en">Add a cook, waiter or dishwasher to your restaurant. Each bot takes one player slot. The host manages the team.</span>
 </p>
 <div class="release-links">
 <a class="primary" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3857596999">
-<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="8" r="5"/><circle cx="16" cy="8" r="2.3"/><circle cx="7" cy="17" r="3.6"/><path d="m8 13.5 3.3-5.8M10.5 17l6-4M1 14l6 3"/></svg>
+<svg viewBox="0 0 12 12" aria-hidden="true"><path fill-rule="evenodd" d="M6 1h4v1h1v1h1v4h-1v1H8v1H6v2H5v1H2v-1H1V9H0V7h2v1h2V7h1V5h1zM7 3v3h1v1h2V6h1V3h-1V2H8v1zM8 3h2v3H8zM2 9h2v1h1v1H2z"/></svg>
 <span lang="tr">Steam Atölyesi</span><span lang="en">Steam Workshop</span></a>
 <a class="zip" href="https://github.com/parzidev/parzisfriend/releases/latest">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+<svg viewBox="0 0 12 12" aria-hidden="true"><path fill-rule="evenodd" d="M5 0h2v5h3v1H9v1H8v1H7v1H5V8H4V7H3V6H2V5h3zM0 8h2v2h8V8h2v4H0z"/></svg>
 <span lang="tr">ZIP indir</span><span lang="en">Download ZIP</span></a>
 </div>
 <div class="version"><a href="https://github.com/parzidev/parzisfriend">GitHub ↗</a> · MIT
 <button class="notes-link" data-dialog="notes"><span lang="tr">1.2.1 notları · Yayımlanmadı</span><span lang="en">1.2.1 notes · Unpublished</span></button></div>
 </div>
 <div class="hero-art">
-<img class="shop" src="./storefront.svg" width="520" height="300" alt="">
-<img class="sign" src="./logo.svg" width="74" height="12" alt="parzisfriend">
+<svg class="shop" viewBox="0 0 520 300" aria-hidden="true">
+<g class="day"><use href="./storefront.svg?v=20261226b#day"/><g class="birds"><use href="./storefront.svg?v=20261226b#birds"/></g></g>
+<g class="night"><use href="./storefront.svg?v=20261226b#night"/></g>
+<use href="./storefront.svg?v=20261226b#exterior"/>
+<g class="smoke"><use href="./storefront.svg?v=20261226b#smoke"/></g>
+<path class="flame" fill="#fffacb" d="M40 155h7v10h-7zM470 155h7v10h-7zM39 151h12v2H39zM469 151h12v2h-12z"/>
+</svg>
+<img class="sign" src="./logo.svg?v=20261226b" width="73" height="10" alt="parzisfriend">
 <div class="kitchen">
-<img src="./kitchen.svg" width="400" height="108" alt="">
-<div id="tray" aria-hidden="true">
-</div>
+<svg class="stage" viewBox="0 0 400 108" aria-hidden="true">
+<use href="./kitchen.svg?v=20261226b#room"/>
+<use href="./kitchen.svg?v=20261226b#wash"/>
+<g class="action bubbles">
+ <path fill="#466762" d="M21 57h5v-4h19v4h4v10h-4v4H26v-4h-5z"/><path fill="#fff9e9" d="M24 58h4v-3h15v3h3v7h-4v3H28v-3h-4z"/>
+ <path fill="#9ccaca" d="M27 60h13v2h-4v3h-9z"/><path fill="#e3a16e" d="M40 59h9v7h-9z"/>
+ <path fill="#fcfff0" d="M14 32h6v6h-6zM25 24h4v4h-4zM7 40h4v4H7zM31 45h6v6h-6zM19 50h7v6h-7z"/>
+</g>
+<use href="./kitchen.svg?v=20261226b#cook"/>
+<g class="action pan">
+ <path fill="#493629" d="M147 66h17v5h-6v6h-7v-6h-4z"/><path fill="#f2bd88" d="M149 69h6v5h-6z"/>
+ <path fill="#493629" d="M151 65h7v2h36v8h-5v4h-26v-4h-5v-5h-7z"/><path fill="#738581" d="M161 70h30v3h-30z"/>
+ <path fill="#faba46" d="M163 62h5v-4h16v4h5v5h-26zM172 54h5v3h-5z"/><path fill="#c45331" d="M170 59h6v4h-6zM181 62h5v4h-5zM162 54h5v3h-5z"/>
+ <path fill="#fff9dc" d="M167 54v-6h4v-6h3v8h-4v4zM182 54v-6h-3v-6h3v5h3v7z"/>
+</g>
+<g class="server"><use href="./kitchen.svg?v=20261226b#wait"/><svg id="tray" x="251" y="39" width="32" height="24" viewBox="0 0 32 24"></svg>
+ <path class="action serving" fill="#fff4c6" d="M252 38h3v-5h3v5h3v3h-3v4h-3v-4h-3zM280 33h3v3h4v3h-4v4h-3v-4h-3v-3h3z"/>
+</g>
+<use href="./kitchen.svg?v=20261226b#clean"/>
+<path class="action suds" fill="#e8faf0" d="M322 98h8v-4h7v3h10v4h15v3h-40zM362 88h5v5h-5zM369 95h4v4h-4z"/>
+<g class="brush"><use href="./kitchen.svg?v=20261226b#mop"/></g><use href="./kitchen.svg?v=20261226b#bucket"/>
+</svg>
 <button data-dialog="crew" data-job="0" aria-label="Bulaşıkçı">
 </button>
 <button data-dialog="crew" data-job="1" aria-label="Aşçı">
@@ -85,6 +127,20 @@
 <button data-dialog="crew" data-job="3" aria-label="Komi">
 </button>
 </div>
+<svg class="special" aria-hidden="true" viewBox="0 0 76 68">
+ <path fill="#543628" d="M4 0h68v4h2v44h2v20h-7v-9H7v9H0V48h2V4h2z"/>
+ <path fill="#ab6036" d="M5 3h66v53H5z"/>
+ <path fill="#e39a51" d="M5 3h66v3H8v46h63v4H5z"/>
+ <path fill="#2f5143" d="M8 6h60v46H8z"/>
+ <path fill="#fff0bd" d="M5 4h2v2H5zM69 4h2v2h-2z"/>
+ <g id="special-dish" transform="translate(6 2) scale(2)">
+  <path fill="#e7af4e" stroke="#493229" stroke-width="1.5" d="M3 18H5V12H7V8H10V6H22V8H25V12H27V18H29V21H3Z"/>
+  <path fill="#8d4e32" d="M7 16V12H9V10H23V12H25V16Z"/>
+  <path fill="#78a64b" d="M8 10h4v2H8zM15 9h4v2h-4zM21 11h3v2h-3z"/>
+  <path fill="#e65b3e" d="M11 12h3v2h-3zM19 12h3v2h-3z"/>
+  <path fill="#f8d778" d="M7 17h3v2H7zM22 17h3v2h-3z"/>
+ </g>
+</svg>
 </div>
 </section>
 <noscript>
@@ -268,21 +324,16 @@
 </noscript>
 <section class="menu" id="menu" tabindex="-1" aria-labelledby="menu-title">
 <div class="section-heading">
-<div>
-<p class="eyebrow"><span lang="tr">TARİFLER</span>
-<span lang="en">RECIPES</span>
-</p>
 <h2 id="menu-title">
 <span lang="tr">Menü</span>
 <span lang="en">Menu</span>
 </h2>
-</div>
 <label class="search">
 <span class="sr-only">
 <span lang="tr">Yemek veya malzeme ara</span>
 <span lang="en">Search dishes or ingredients</span>
 </span>
-<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+<svg viewBox="0 0 12 12" aria-hidden="true"><path fill-rule="evenodd" d="M2 0h5v1h1v1h1v5h-1v1h2v1h1v1h1v2h-2v-1H9v-1H8V9H7V8H2V7H1V6H0V2h1V1h1zM3 2v1H2v2h1v1h3V5h1V3H6V2z"/></svg>
 <input id="query" type="search" placeholder="Menüde ara" autocomplete="off">
 </label>
 </div>
@@ -303,8 +354,10 @@
 </button>
 </div>
 <div class="pages">
-<span id="count" role="status">
-</span>
+<div class="recipe-count">
+<span lang="tr">Tarifler</span><span lang="en">Recipes</span>
+<span id="count" role="status"></span>
+</div>
 <div id="paging">
 <button id="previous" aria-label="Önceki sayfa">←</button>
 <span id="page">
@@ -323,8 +376,8 @@
 </section>
 <section id="model" class="model">
 <div>
-<p class="eyebrow">PPO / <span lang="tr">GERÇEK OYUN</span>
-<span lang="en">IN-GAME</span>
+<p class="eyebrow">PPO / <span lang="tr">Gerçek oyun</span>
+<span lang="en">In-game</span>
 </p>
 <h2>
 <span lang="tr">Biftekçi · 13. gün</span>
@@ -352,8 +405,8 @@
 </div>
 </section>
 <section class="contribute">
-<p class="eyebrow">PARZISFRIEND / <span lang="tr">TOPLULUK</span>
-<span lang="en">COMMUNITY</span>
+<p class="eyebrow">parzisfriend / <span lang="tr">Topluluk</span>
+<span lang="en">Community</span>
 </p>
 <h2>
 <span lang="tr">Testlere katıl</span>
@@ -381,11 +434,12 @@
 <form method="dialog">
 <button class="close" aria-label="Kapat">×</button>
 </form>
-<p class="eyebrow">PARZISFRIEND</p>
+<p class="eyebrow">parzisfriend</p>
 <h2 id="crew-title">
 <span lang="tr">Ekip</span>
 <span lang="en">Crew</span>
 </h2>
+<div id="crew-stage" aria-hidden="true"></div>
 <div id="team">
 </div>
 <p>
@@ -397,7 +451,7 @@
 <form method="dialog">
 <button class="close" aria-label="Kapat">×</button>
 </form>
-<p class="eyebrow">PARZISFRIEND</p>
+<p class="eyebrow">parzisfriend</p>
 <h2 id="help-title">
 <span lang="tr">Kurulum ve tuşlar</span>
 <span lang="en">Setup and keys</span>
@@ -419,8 +473,8 @@
 <form method="dialog">
 <button class="close" aria-label="Kapat">×</button>
 </form>
-<p class="eyebrow">PARZISFRIEND / <span lang="tr">SÜRÜM NOTLARI</span>
-<span lang="en">CHANGELOG</span>
+<p class="eyebrow">parzisfriend / <span lang="tr">Sürüm notları</span>
+<span lang="en">Changelog</span>
 </p>
 <h2 id="notes-title">
 <span lang="tr">Geliştirme notları</span>

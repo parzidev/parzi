@@ -304,17 +304,18 @@
     t.inputs[r].forEach((v, i) => {
       const yy = y(i, t.inputs[r].length);
       labels += `<text x="${left - 12}" y="${yy}" text-anchor="end">${esc(v)}</text><text class="graph-value" x="${left - 12}" y="${yy + 16}" text-anchor="end">${fmt(c.x[i])}</text>`;
-      nodes += `<circle cx="${left}" cy="${yy - 4}" r="5"/>`;
+      nodes += `<rect x="${left - 5}" y="${yy - 9}" width="10" height="10"/>`;
       model.h.forEach((_, j) => line(left, yy - 4, mid, y(j, model.h.length) - 4, net.w[6 * i + j]));
     });
     model.h.forEach((v, j) => {
       const yy = y(j, model.h.length);
-      nodes += `<circle cx="${mid}" cy="${yy - 4}" r="5"/>`;
+      nodes += `<rect x="${mid - 5}" y="${yy - 9}" width="10" height="10"/>`;
       ids.forEach((id, i) => line(mid, yy - 4, right, y(i, ids.length) - 4, net.o[4 * j + id]));
     });
     ids.forEach((id, i) => {
       const yy = y(i, ids.length);
-      nodes += `<circle cx="${right}" cy="${yy - 4}" r="${id === model.win ? 7 : 5}" ${id === model.win ? 'class="winner"' : ''}/>`;
+      const radius = id === model.win ? 7 : 5;
+      nodes += `<rect x="${right - radius}" y="${yy - 4 - radius}" width="${radius * 2}" height="${radius * 2}" ${id === model.win ? 'class="winner"' : ''}/>`;
       labels += `<text x="${right + 12}" y="${yy}">${esc(t.outputs[r][id])}</text><text class="graph-value" x="${right + 12}" y="${yy + 16}">${fmt(model.y[id])}</text>`;
     });
     svg.innerHTML = lines + nodes + labels;
@@ -329,7 +330,7 @@
     error = false;
     loading = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = new URL('./decisions-data.js', document.baseURI).href;
+      script.src = new URL('./decisions-data.js?v=20261226b', document.baseURI).href;
       script.onload = () => {
         if (!Array.isArray(window.PLATEUP_DECISIONS) || !window.PLATEUP_DECISIONS.length) {
           script.remove();
