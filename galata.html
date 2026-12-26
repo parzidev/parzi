@@ -40,11 +40,13 @@
       const portfolio = window.frameElement?.ownerDocument.documentElement;
       if (portfolio) {
         const matchBackground = () => {
-          document.documentElement.style.setProperty('--edge-background', new URLSearchParams(location.search).has('nastenka')
-            ? '#101113' : getComputedStyle(portfolio).getPropertyValue('--page-bg'));
+          const background = portfolio.hasAttribute('data-party')
+            ? 'transparent' : getComputedStyle(portfolio).getPropertyValue('--page-bg');
+          document.documentElement.style.setProperty('--edge-background',
+            new URLSearchParams(location.search).has('nastenka') ? '#101113' : background);
         };
         matchBackground();
-        new MutationObserver(matchBackground).observe(portfolio, { attributes: true, attributeFilter: ['data-theme', 'data-retro', 'data-nastenka'] });
+        new MutationObserver(matchBackground).observe(portfolio, { attributes: true, attributeFilter: ['data-theme', 'data-retro', 'data-nastenka', 'data-party'] });
       }
     }
   </script>

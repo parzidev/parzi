@@ -64,6 +64,25 @@ const spotifyModule = (function () {
             return /^[A-Za-z0-9_-]{11}$/.test(id || '') ? id : '';
         } catch (_) { return ''; }
     }
+    // YouTube may resolve a Nightcore upload to the original track's title.
+    const danceVideos = new Set([
+        '6-8E4Nirh9s', '-mh0vism1c4', '1TzYnfcxNNE', 'ekM0yEJjnO4', 'u9zVhsyV8qc',
+        '3SJJrnafioI', 'cmlCuzn_mqI', 'oa79GczkcPs', '8QG7CEuUqMc', '0GEX_sVwUn4',
+        '1yyTxvzeGuw', 'sBNZcSp4pxY', 'VEj0cuqVJ-I', 'Njfyq8E8CC4', 'ZQKdayVotaI',
+        'ZWyOcsIT-x0', 'Dtd7WgVC7fE', 'eQHMnoOCejk', 'VeWJWOVEOR0', 'baBVGXfOBXA',
+        'k9uwrzKc6SA'
+    ]);
+
+    function partyTrack(data, videoId) {
+        if (!data.is_playing || data.is_paused) return false;
+        if (danceVideos.has(videoId)) return true;
+        const name = [data.artists, data.track_name].join(' ').normalize('NFKC')
+            .toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+        if (/\b(slowed|acoustic|piano|lullaby|lo fi|tutorial|reaction)\b/.test(name)) return false;
+        return /\b(caramell?dans(en|ing)|caramella girls|night ?core|sped ?up|euro ?dance|euro ?beat|bubblegum dance)\b/.test(name)
+            || /\b(cascada (everytime we touch|miracle|bad boy)|vengaboys boom boom boom boom|alice deejay better off alone|smile dk butterfly)\b/.test(name);
+    }
+
     function displayTrack(data, videoId) {
         const original = data.track_name || '';
         const artist = data.artists || '';
@@ -215,6 +234,7 @@ const spotifyModule = (function () {
         const source = platform(data);
         const isYoutube = data.source === 'youtube' || data.source === 'youtube_music';
         const videoId = isYoutube && data.is_playing ? youtubeId(data.track_url, data.source) : '';
+        document.documentElement.toggleAttribute('data-party', partyTrack(data, videoId));
         const display = displayTrack(data, videoId);
         updateArtwork(data, videoId);
         if (heading) heading.textContent = data.is_playing ? source : 'Spotify / YouTube';
@@ -400,6 +420,7 @@ const spotifyModule = (function () {
         spotifyData.progressPercent = progressPercent;
 
         if (currentProgressMs >= progressState.durationMs) {
+            document.documentElement.removeAttribute('data-party');
             stopSmoothProgress();
         }
     }

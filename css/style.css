@@ -43,6 +43,60 @@ body {
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
 }
+/* Two offset RGB washes, with the type above the light. */
+@media screen and (forced-colors: none) {
+    html[data-party], html[data-party] .galata-preview iframe { color-scheme: light; }
+    html[data-party] body {
+        --page-bg: #fff;
+        --panel-bg: #ffffff80;
+        --text-color: #10091a;
+        --muted-text: #241433;
+        --panel-border: #18083266;
+        --chart-color: #251339;
+        isolation: isolate;
+        color: var(--text-color);
+        background-color: #ff3191;
+        animation: party-light 3.2s linear infinite;
+    }
+    html[data-party] body::before, html[data-party] body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-color: #00ecff;
+        animation: party-light 3.2s linear -1.2s infinite;
+    }
+    html[data-party] body::before {
+        z-index: -1;
+        mask-image: radial-gradient(ellipse 82% 116% at 100% 6%, #000 15%, #000d 43%, transparent 93%),
+                    radial-gradient(ellipse 68% 80% at 14% 108%, #000 9%, transparent 95%);
+    }
+    html[data-party] body::after {
+        z-index: 2147483646;
+        mix-blend-mode: multiply;
+        opacity: .14;
+        animation-delay: -.4s;
+    }
+    html[data-party][data-theme="dark"] #bosphorus {
+        --text-color: #f5f5f5;
+        --page-bg: #111111;
+    }
+    html[data-party][data-theme="dark"] #bosphorus > canvas:first-child { filter: invert(1); }
+    @media (prefers-reduced-motion: reduce) {
+        html[data-party] body, html[data-party] body::before, html[data-party] body::after { animation: none; }
+    }
+}
+@keyframes party-light {
+    0%, 9%, 100% { background-color: #ff3191; }
+    12.5%, 21.5% { background-color: #36aaff; }
+    25%, 34% { background-color: #bdff00; }
+    37.5%, 46.5% { background-color: #ff4824; }
+    50%, 59% { background-color: #cc65ff; }
+    62.5%, 71.5% { background-color: #00fff4; }
+    75%, 84% { background-color: #ffbf00; }
+    87.5%, 96.5% { background-color: #00ff67; }
+}
+
 button, a { -webkit-tap-highlight-color: transparent; }
 button { font: inherit; color: inherit; }
 a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
