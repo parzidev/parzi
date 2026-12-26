@@ -1,137 +1,459 @@
 <!doctype html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fff5df">
-  <meta name="description" content="parzisfriend – Kitchen &amp; Service Bots. PlateUp! için açık kaynak botlar, yemek kataloğu ve kampanya simülasyonu kararları.">
-  <title>PlateUp! parzisfriend – Kitchen &amp; Service Bots</title>
-  <link rel="canonical" href="https://parzi.dev/plateup/">
-  <link rel="stylesheet" href="./menu.css?v=1.1.0">
-  <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=plateup"></script>
-  <script defer src="./dishes.js"></script>
-  <script defer src="./mains.js"></script>
-  <script defer src="./sides.js"></script>
-  <script defer src="./sweets.js"></script>
-  <link rel="stylesheet" href="./decisions.css?v=14">
-  <script defer src="./decisions-data.js"></script>
-  <script defer src="./decisions.js?v=2"></script>
-  <script defer src="./menu.js?v=1.1.1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fcf6e7">
+<meta name="description" content="PlateUp! için parzisfriend botları, tarifler ve geliştirme notları.">
+<title>parzisfriend · PlateUp!</title>
+<link rel="canonical" href="https://parzi.dev/plateup/">
+<link rel="stylesheet" href="./menu.css">
+<link rel="stylesheet" href="./decisions.css">
+
+<script defer src="./dishes.js"></script>
+<script defer src="./recipes-en.js"></script>
+<script defer src="./mains.js"></script>
+<script defer src="./sides.js"></script>
+<script defer src="./sweets.js"></script>
+<script defer src="./menu.js"></script>
+<script defer src="./tables.js"></script>
+<script defer src="./decisions.js"></script>
 </head>
 <body>
-  <header>
-    <a href="/" class="home"><span aria-hidden="true">←</span> parzi.dev</a>
-    <h1><img src="./logo.svg" alt="parzisfriend"><span>Kitchen &amp; Service Bots</span></h1>
-    <nav aria-label="Mod"><button data-dialog="crew">Ekip</button><button data-dialog="help">Kurulum ve tuşlar</button></nav>
-  </header>
-  <main>
-    <div class="kitchen">
-      <img src="./kitchen.svg" width="400" height="108" alt="Mutfakta bulaşıkçı, aşçı, garson ve yerleri silen komi">
-      <div id="tray" aria-hidden="true"></div>
-      <button data-dialog="crew" data-job="0" title="Bulaşıkçı" aria-label="Bulaşıkçı"></button>
-      <button data-dialog="crew" data-job="1" title="Aşçı" aria-label="Aşçı"></button>
-      <button data-dialog="crew" data-job="2" title="Garson" aria-label="Garson"></button>
-      <button data-dialog="crew" data-job="3" title="Komi" aria-label="Komi"></button>
-    </div>
-    <section class="release" aria-label="Sürüm ve bağlantılar">
-      <span>v1.2.0 · MIT · Açık kaynak</span>
-      <div class="release-links">
-        <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3857596999">Steam Atölyesi ↗</a>
-        <a href="https://github.com/parzidev/parzisfriend">GitHub ↗</a>
-        <a href="https://github.com/parzidev/parzisfriend/releases/latest">ZIP indir ↓</a>
-      </div>
-    </section>
-    <section id="model" class="live-model" aria-labelledby="live-title">
-      <div>
-        <h2 id="live-title">Biftekçi · 13. gün</h2>
-        <p>Gerçek oyun · PPO · 54 güncelleme</p>
-        <p>13. günde 5 masa tamamlandı. 14. günün sonucu kaydedilmedi.</p>
-        <p>25 Aralık, başka bir biftekçi kaydı: 10. gün 6., 11. gün 3. denemede geçildi. İki günde de 19 yemek zamanında servis edildi. <button class="note-link" data-dialog="notes">Ne değişti?</button></p>
-      </div>
-      <table aria-label="Gerçek oyunda günü geçmek için yapılan denemeler">
-        <thead><tr><th scope="col">Gün</th><th scope="col">10</th><th scope="col">11</th><th scope="col">12</th><th scope="col">13</th></tr></thead>
-        <tbody><tr><th scope="row">Deneme</th><td>6</td><td>5</td><td>1</td><td>2</td></tr></tbody>
-      </table>
-      <div class="release-links">
-        <a href="https://github.com/parzidev/parzisfriend/releases/download/ppo-day13-r49/parzisfriend-day13.zip">Deneysel mod + model ↓</a>
-        <a href="https://github.com/parzidev/parzisfriend/releases/download/ppo-day13-r49/model-day13.zip">Yalnız model ↓</a>
-        <a href="https://github.com/parzidev/parzisfriend/tree/main/models/steak-day13">Kurulum ve veriler ↗</a>
-        <a href="https://github.com/parzidev/parzisfriend/tree/main">Kaynak kod ↗</a>
-      </div>
-    </section>
-    <section id="decisions" class="decisions" aria-labelledby="decisions-title">
-      <div class="decision-heading"><div><h2 id="decisions-title">Botların kararları</h2><p>20 menü · Menü başına 16 simülasyon<br>15 günü tamamlayan denemeler 225/320 → 284/320</p></div><div id="decision-sprite"></div><label>Menü <select id="decision-menu"></select></label></div>
-      <div class="decision-controls"><label>Bot <select id="decision-role"></select></label><label>Karar <select id="decision-head"></select></label><div class="model-controls" role="group" aria-label="Model"><button data-model="0">İlk model</button><button data-model="1">Seçilen model</button></div></div>
-      <div class="decision-meta"><strong id="decision-result"></strong><span id="decision-stats"></span></div>
-      <div class="graph-scroll" id="graph-wrap"><svg id="decision-graph" viewBox="0 0 700 290" role="img"></svg></div><p id="decision-key" class="decision-key"><span>— Pozitif bağlantı</span><span>╌ Negatif bağlantı</span></p><p id="decision-totals" class="decision-totals"></p>
-      <div class="decision-example"><button id="decision-prev" aria-label="Önceki örnek">←</button><span id="decision-index"></span><button id="decision-next" aria-label="Sonraki örnek">→</button><span id="decision-change"></span></div>
-      <details><summary>Menüleri karşılaştır</summary><div class="decision-table"><table><thead><tr><th>Menü</th><th>İlk model · biten deneme / gün</th><th>Seçilen model · biten deneme / gün</th></tr></thead><tbody id="decision-table"></tbody></table></div></details>
-    </section>
-    <section class="contribute" aria-labelledby="contribute-title">
-      <h2 id="contribute-title">Yardıma ihtiyacım var</h2>
-      <p>Tarifleri, iki garsonlu düzenleri ve çevirileri denemek için yardıma ihtiyacım var.</p>
-      <p lang="en">I need help testing more recipes, two-waiter layouts and translations.</p>
-      <div class="contact-links"><a href="https://github.com/parzidev/parzisfriend/issues">Sorun bildir ↗</a><a href="mailto:plateup@parzi.dev">plateup@parzi.dev</a></div>
-    </section>
-    <section class="menu" aria-labelledby="menu-title">
-      <div class="menu-head">
-        <h2 id="menu-title">Menü</h2>
-        <div class="dots"></div>
-        <label class="search">
-          <svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M3 0h6v2h2v2h1v5h-1v2h2v2h2v3h-3v-2h-2v-2H3v-1H1V9H0V3h1V2h2zm0 3v1H2v4h1v1h1v1h4V9h1V8h1V4H9V3H8V2H4v1z"/></svg>
-          <input id="query" type="search" aria-label="Yemek veya malzeme ara" placeholder="Menüde ara" autocomplete="off">
-        </label>
-      </div>
-      <div id="categories" role="group" aria-label="Yemek türü"></div>
-      <div class="spread">
-        <div class="selection">
-          <div id="items" role="group" aria-label="Yemekler"></div>
-          <div id="none" hidden><p>Bu aramayla eşleşen yemek yok.</p><button id="clear">Tümünü göster</button></div>
-          <div class="pages">
-            <span id="count" role="status"></span>
-            <div id="paging">
-              <button id="previous" aria-label="Önceki sayfa">←</button>
-              <span id="page"></span>
-              <button id="next" aria-label="Sonraki sayfa">→</button>
-            </div>
-          </div>
-        </div>
-        <article id="ticket" aria-live="polite" aria-atomic="true"></article>
-      </div>
-    </section>
-  </main>
-  <footer><span>parzisfriend · PlateUp! için bağımsız mod</span><button data-dialog="notes">Geliştirme notları ↗</button></footer>
-  <dialog id="crew" aria-labelledby="crew-title">
-    <form method="dialog"><button aria-label="Kapat">×</button></form>
-    <h2 id="crew-title">Ekip</h2>
-    <div id="team"></div>
-    <p class="footnote">F1’de bulaşıkçıya temizlik görevini verirsen komi olarak çalışır. Tek botla oynarken görevleri birleştirmek için “Tümü”nü seçebilirsin.</p>
-  </dialog>
-  <dialog id="help" aria-labelledby="help-title">
-    <form method="dialog"><button aria-label="Kapat">×</button></form>
-    <h2 id="help-title">Kurulum ve tuşlar</h2>
-    <p><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3857596999">Steam Atölyesi’nden abone olabilirsin.</a> Elle kuracaksan <a href="https://github.com/parzidev/parzisfriend/releases/latest">son sürümü indir.</a> PlateUp! kapalıyken paketteki <code>parzisfriend</code> klasörünü oyunun <code>Mods</code> dizinine taşı. Eski <code>ChefBot</code> veya <code>parzisfriend</code> kopyası varsa onu dışarı al. Aynı anda tek kurulum kullan.</p>
-    <p>Restoranın hazırlık aşamasında F1 ile ekibi seçip F8 ile başlat. Menü oyunun dilini izler. F1’deki dil adına tıklayarak 12 dil arasından seçim yapabilirsin.</p>
-    <dl id="keys"></dl>
-  </dialog>
-  <dialog id="notes" aria-labelledby="notes-title">
-    <form method="dialog"><button aria-label="Kapat">×</button></form>
-    <h2 id="notes-title">Geliştirme notları</h2>
-    <h3>v1.2.0 · 25 Aralık 2026</h3>
-    <p>Bulaşıkçı yeri silip ocağın önünde kalınca elinde etle gelen aşçı geçemedi, çorba geç başladı. Artık dar koridorda yol istemeyi, beklemeyi ya da başka bir yere gitmeyi deniyorlar. Kaybettikleri süreyi ölçüp hızlı olanı daha sık seçiyorlar.</p>
-    <p>Tencere başında bekleyip beklememek, tabağı lavaboya mı makineye mi götürmek ve ocaktaki yemeği ne zaman almak da böyle öğreniliyor. Yeni bir restoran açtığında bu genel tecrübe azaltılmış ağırlıkla taşınıyor.</p>
-    <p>Aşçı et suyunu ve makarnayı önceden başlatıyor, kalan porsiyonu kullanmadan yenisini pişirmiyor. Tencere kalmadıysa biten çorba tenceresini boşaltıyor.</p>
-    <p>Yol verme ve yanacak yemek kararları otomatik testlerden geçti ama baştan sona bir restoranda henüz oynanmadı. İlk günlerde garip denemeler görebilirsin.</p>
-    <h3>25 Aralık 2026, sabah</h3>
-    <p>Garson iki misafirin arasında sıkışınca olduğu yerde kalıyordu. Bir denemede dört yemek hazırken yaklaşık 26 saniye bekledi ve gün kaybedildi. Artık misafirlerin yanından kayarak geçiyor.</p>
-    <p>Aşçı hangi yemeğin ne sıklıkta istendiğini restoranın kendi siparişlerinden öğreniyor. Boş kaldığında en olası tabağı önceden hazırlıyor.</p>
-    <p>Hazır tabaklar aşçının iki ocağı birlikte kullanmasını engelliyordu. Garson da bazen tabağı yan masaya bırakıyordu. İkisini de düzelttim ama gerçek oyunda henüz denemedim.</p>
-    <p>Bu değişiklikler v1.2.0 ile indirilebilir oldu.</p>
-    <h3>v1.1.0</h3>
-    <p>v1.1.0 ile menüye 12 dil ekledim. İki garson öncelikli masanın eksik porsiyonlarını ayırarak stok paylaşabiliyor. F9 son 30 saniyedeki bot kararlarını kaydediyor.</p>
-    <p>Mesela büfede iki taco kalıyor. Garson onları orada bırakınca yeni gelen masa önceki siparişten yemeye başlıyor. O yüzden artık masayı açmadan önce büfeyi topluyor.</p>
-    <p>Kampanya simülasyonunda 20 menü karşılaştırıldı. Menüdeki her tarif ve kart kombinasyonu henüz doğrulanmadı. Yeni tarifler, iki garsonlu düzenler ve çeviriler için test desteğine ihtiyacım var.</p><p><a href="https://github.com/parzidev/parzisfriend/issues">GitHub’da sorun bildir</a> veya <a href="mailto:plateup@parzi.dev">plateup@parzi.dev</a> adresine yazabilirsin.</p>
-  </dialog>
-  <noscript>Menüyü açmak için JavaScript gerekiyor.</noscript>
+<a class="skip" href="#menu"><span lang="tr">Menüye geç</span><span lang="en">Skip to menu</span></a>
+<header class="site-header">
+<a class="home" href="/"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 20a15 15 0 0 1 30 0zM2 24h32M7 28h22M16 4h4M18 4v2M10 15q1-4 6-5"/></svg>parzi.dev</a>
+<nav data-label-tr="Sayfa" data-label-en="Page" aria-label="Sayfa">
+<a href="#menu">
+<span lang="tr">Menü</span>
+<span lang="en">Menu</span>
+</a>
+<a href="#data">
+<span lang="tr">Veriler</span>
+<span lang="en">Data</span>
+</a>
+<button data-dialog="crew">
+<span lang="tr">Ekip</span>
+<span lang="en">Crew</span>
+</button>
+<button data-dialog="help">
+<span lang="tr">Kurulum</span>
+<span lang="en">Setup</span>
+</button>
+</nav>
+<div class="preferences">
+<button id="language" aria-label="Switch language">EN</button>
+<button id="theme" aria-label="Görünümü değiştir">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 13a9 9 0 0 1-10-10A9 9 0 1 0 21 13Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
+</button>
+</div>
+</header>
+<main>
+<section class="hero">
+<div class="hero-copy">
+<p class="eyebrow"><span lang="tr">PlateUp! modu</span><span lang="en">PlateUp! mod</span> <span class="build">v1.2.0</span></p>
+<h1><span class="sr-only">parzisfriend · </span><span lang="tr">Mutfak ve<br><em>servis botları</em></span><span lang="en">Kitchen and<br><em>service bots</em></span></h1>
+<p class="hero-description">
+<span lang="tr">Restoranına aşçı, garson veya bulaşıkçı ekle. Her bot bir oyuncu yuvası kullanır. Ekibi oyunu kuran kişi yönetir.</span>
+<span lang="en">Add a cook, waiter or dishwasher to your restaurant. Each bot takes one player slot. The host manages the team.</span>
+</p>
+<div class="release-links">
+<a class="primary" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3857596999">
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="8" r="5"/><circle cx="16" cy="8" r="2.3"/><circle cx="7" cy="17" r="3.6"/><path d="m8 13.5 3.3-5.8M10.5 17l6-4M1 14l6 3"/></svg>
+<span lang="tr">Steam Atölyesi</span><span lang="en">Steam Workshop</span></a>
+<a class="zip" href="https://github.com/parzidev/parzisfriend/releases/latest">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+<span lang="tr">ZIP indir</span><span lang="en">Download ZIP</span></a>
+</div>
+<div class="version"><a href="https://github.com/parzidev/parzisfriend">GitHub ↗</a> · MIT
+<button class="notes-link" data-dialog="notes"><span lang="tr">1.2.1 notları · Yayımlanmadı</span><span lang="en">1.2.1 notes · Unpublished</span></button></div>
+</div>
+<div class="hero-art">
+<img class="shop" src="./storefront.svg" width="520" height="300" alt="">
+<img class="sign" src="./logo.svg" width="74" height="12" alt="parzisfriend">
+<div class="kitchen">
+<img src="./kitchen.svg" width="400" height="108" alt="">
+<div id="tray" aria-hidden="true">
+</div>
+<button data-dialog="crew" data-job="0" aria-label="Bulaşıkçı">
+</button>
+<button data-dialog="crew" data-job="1" aria-label="Aşçı">
+</button>
+<button data-dialog="crew" data-job="2" aria-label="Garson">
+</button>
+<button data-dialog="crew" data-job="3" aria-label="Komi">
+</button>
+</div>
+</div>
+</section>
+<noscript>
+<style>.skip,.site-header nav,.preferences,.kitchen button,.menu,#data,#decisions,.notes-link,footer button{display:none!important}</style>
+<nav class="nojs-nav" aria-label="Sayfa">
+<a href="#nojs-crew">Ekip</a>
+<a href="#nojs-help">Kurulum ve tuşlar</a>
+<a href="#nojs-recipes">Tarifler</a>
+<a href="#nojs-data">Denemeler</a>
+<a href="#nojs-notes">Sürüm notları</a>
+</nav>
+<section class="nojs-content">
+<section id="nojs-crew">
+<h2>Ekip</h2>
+<p>Bulaşıkçı kirli tabakları toplar ve yıkar. Aşçı yemekleri hazırlar. Garson siparişleri alır ve servis eder. Komi salonu temizler.</p>
+</section>
+<section id="nojs-help">
+<h2>Kurulum ve tuşlar</h2>
+<p>
+<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3857596999">Steam Atölyesi’nden abone ol</a> veya <a href="https://github.com/parzidev/parzisfriend/releases/latest">son sürümü indir</a>. Tek kurulum kullan. Önce eski <code>ChefBot</code> veya <code>parzisfriend</code> kopyasını Mods dışına taşı. Kayıtlarını koru. Elle kurulum için PlateUp! kapalıyken ZIP içindeki <code>parzisfriend</code> klasörünü oyunun <code>Mods</code> dizinine taşı.</p>
+<p>Hazırlık aşamasında F1 ile ekibi seç, F8 ile başlat. F1’de dil adına tıklayarak 12 dil arasından seçim yapabilirsin.</p>
+<p>F1: Harita, ekip ve tarifler · F2: Ayarları yeniden yükle · F3: Çıkış tezgâhının ürününü seç · F4: Tezgâh işaretlerini temizle · F5: Servis tezgâhını işaretle · F6: Çalışma tezgâhını işaretle · F7: Bot ekle · F8: Botları başlat veya durdur · F9: Mutfağın durumunu kaydet · F10: Eğitim panelini değiştir</p>
+</section>
+<section id="nojs-recipes">
+<h2>Tarifler</h2>
+<ul>
+<li><strong>Affogato</strong> · Kahve, vanilyalı dondurma</li>
+<li><strong>Bambu filizi</strong> · Bambu filizi, su</li>
+<li><strong>Wellington usulü dana eti</strong> · Dana eti, mantar, un, tereyağı</li>
+<li><strong>Pasta</strong> · Un, yumurta, şeker, çikolata<br>Seçenekler · Çikolatalı, Kahveli, Limonlu</li>
+<li><strong>Büyük pasta</strong> · Un, yumurta, süt, şeker</li>
+<li><strong>Doğum günü pastası</strong> · Un, su</li>
+<li><strong>Ekmek</strong> · Un</li>
+<li><strong>Kahvaltı</strong> · Un<br>Seçenekler · Fasulye, Yumurta, Domates, Mantar</li>
+<li><strong>Brokoli</strong> · Brokoli, su</li>
+<li><strong>Peynirli brokoli çorbası</strong> · Brokoli, peynir, soğan, su</li>
+<li><strong>Brownie</strong> · Çikolata, yumurta, un, şeker</li>
+<li><strong>Brüksel lahanası</strong> · Brüksel lahanası</li>
+<li><strong>Hamburger</strong> · Hamburger ekmeği, köfte<br>Seçenekler · Peynirli, Taze köfte, Domates ve soğan</li>
+<li><strong>Havuç çorbası</strong> · Havuç, soğan, su</li>
+<li><strong>Peynir tabağı</strong> · Peynir, elma, kuruyemiş</li>
+<li><strong>Kirazlı turta</strong> · Kiraz, un</li>
+<li><strong>Patates kızartması</strong> · Patates</li>
+<li><strong>Kahve</strong> · Kahve<br>Seçenekler · Süt, Şeker, Pasta standı</li>
+<li><strong>Buzlu kahve</strong> · Kahve, buz</li>
+<li><strong>Latte</strong> · Kahve, süt</li>
+<li><strong>Kurabiye</strong> · Un, yumurta, şeker</li>
+<li><strong>Koçan mısır</strong> · Mısır</li>
+<li><strong>Cupcake</strong> · Un, yumurta, süt, şeker</li>
+<li><strong>Donut</strong> · Un, yumurta, süt, şeker, yağ</li>
+<li><strong>Dumpling</strong> · Un, et, havuç<br>Seçenekler · Soya sosu, Deniz yosunu</li>
+<li><strong>Fajita</strong> · Tortilla, et, marul<br>Seçenekler · Biber, Peynir, Soğan, Domates, Crema sosu, Guacamole, Salsa</li>
+<li><strong>Balık</strong> · Balık<br>Seçenekler · Mavi balık, Pembe balık, Balık fileto, Dikenli balık</li>
+<li><strong>Yengeç köftesi</strong> · Yengeç, un, yumurta</li>
+<li><strong>İstiridye</strong> · İstiridye</li>
+<li><strong>Sosisli sandviç</strong> · Sosis, sosisli ekmeği, ketçap<br>Seçenekler · Hardal</li>
+<li><strong>Dondurma</strong> · Vanilyalı dondurma<br>Seçenekler · Vanilyalı top, Çikolatalı top, Çilekli top, Muz, Kuruyemiş, Çilek ilavesi</li>
+<li><strong>Dondurma kupu</strong> · Vanilyalı dondurma<br>Seçenekler · Ev yapımı dondurma, Sade toplar, Büyük kup, Çikolata şurubu, Çilek şurubu, Kiraz, Kuruyemiş</li>
+<li><strong>Lazanya</strong> · Lazanya yaprağı, kıyma, domates, un, süt, tereyağı</li>
+<li><strong>Mandalina dilimleri</strong> · Mandalina<br>Seçenekler · İki dilim, Dört dilim</li>
+<li><strong>Patates püresi</strong> · Patates, su</li>
+<li><strong>Et çorbası</strong> · Et, soğan, su</li>
+<li><strong>Kuruyemiş rostosu</strong> · Kuruyemiş, soğan</li>
+<li><strong>Soğan halkası</strong> · Soğan, un</li>
+<li><strong>Yaban havucu çorbası</strong> · Yaban havucu, soğan, su</li>
+<li><strong>Fırında yaban havucu</strong> · Yaban havucu</li>
+<li><strong>Beyaz soslu makarna</strong> · Spagetti, un, süt, tereyağı, peynir, su</li>
+<li><strong>Elmalı turta</strong> · Elma, un</li>
+<li><strong>Etli pay</strong> · Un, et<br>Seçenekler · Mantarlı, Sebzeli (havuç ve brokoli)</li>
+<li><strong>Bal kabaklı turta</strong> · Bal kabağı, un</li>
+<li><strong>Pizza</strong> · Un, yağ, domates, peynir<br>Seçenekler · Mantarlı, Soğanlı</li>
+<li><strong>Şerbetli armut</strong> · Armut, şeker, su</li>
+<li><strong>Domates soslu spagetti</strong> · Spagetti, domates, su<br>Seçenekler · Nişastalı, Geleneksel</li>
+<li><strong>Kavrulmuş kabak çekirdeği</strong> · Bal kabağı</li>
+<li><strong>Bal kabağı çorbası</strong> · Bal kabağı, soğan, su</li>
+<li><strong>Et rostosu</strong> · But eti<br>Seçenekler · Et sosu, Yaban turpu</li>
+<li><strong>Fırında patates</strong> · Patates</li>
+<li><strong>Salata</strong> · Marul, domates<br>Seçenekler · Zeytin, Soğan</li>
+<li><strong>Elmalı salata</strong> · Marul, domates, elma, kuruyemiş, yumurta, yağ</li>
+<li><strong>Patates salatası</strong> · Patates, soğan, yumurta, yağ, su</li>
+<li><strong>Sandviç</strong> · Un, jambon, marul, domates<br>Seçenekler · Kulüp sandviç, Büyük sandviç, Tost, Peynir, Yumurta, Mayonez, Zeytin, Turşu</li>
+<li><strong>Bolonez soslu spagetti</strong> · Spagetti, kıyma, domates, su</li>
+<li><strong>Biftek</strong> · Dana eti<br>Seçenekler · Kemikli, Kalın kesim, İnce kesim, Mantar sosu, Kırmızı şarap sosu, Mantar, Domates</li>
+<li><strong>Toffee soslu kek</strong> · Pekmez, şeker, süt, un, yumurta, su</li>
+<li><strong>Sebzeli wok pilavı</strong> · Pirinç, havuç, brokoli<br>Seçenekler · Bambulu, Etli, Mantarlı, Soya sosu</li>
+<li><strong>Çilekli trifle</strong> · Çilek, süt</li>
+<li><strong>Tane mısır</strong> · Malzeme belirtilmemiş</li>
+<li><strong>Taco</strong> · Tortilla, kıyma<br>Seçenekler · Peynir, Marul, Soğan, Domates</li>
+<li><strong>Çay</strong> · Çay, su</li>
+<li><strong>Domates çorbası</strong> · Domates, soğan, su</li>
+<li><strong>Fırında hindi</strong> · Hindi<br>Seçenekler · Turna yemişi sosu, Et sosu, Ekmekli iç harç</li>
+<li><strong>Waffle</strong> · Malzeme belirtilmemiş</li>
+<li><strong>Yorkshire pudingi</strong> · Un, süt, yumurta, yağ</li>
+<li><strong>Yılbaşı sürprizi</strong> · Malzeme belirtilmemiş</li>
+</ul>
+</section>
+<section id="nojs-data">
+<h2>Biftekçi denemeleri</h2>
+<p>Biftekçi kaydında deneme, oynanan turun sıra numarasıdır. Gün ve sonuç, hangi günün oynandığını ve geçilip geçilmediğini gösterir. Servis edilen ürün, masaya götürülen ürünlerin sayısıdır. Tamamlanan masa, hesabı kapanan grupları sayar. Son iki sütun, bekleme süresinin dolduğu ve ilerlemenin durduğu olayları sayar.</p>
+<div class="data-scroll" tabindex="0" role="region" aria-label="Gerçek oyun denemeleri">
+<table class="data-table"><thead><tr><th scope="col">Deneme</th><th scope="col">Gün</th><th scope="col">Sonuç</th><th scope="col">Servis kalemleri</th><th scope="col">Tamamlanan masalar</th><th scope="col">Süresi dolanlar</th><th scope="col">Duraksamalar</th></tr></thead><tbody>
+<tr><th scope="row">36</th><td>10</td><td>Kaybetti</td><td>10</td><td>1</td><td>1</td><td>2</td></tr>
+<tr><th scope="row">37</th><td>10</td><td>Kaybetti</td><td>9</td><td>1</td><td>1</td><td>2</td></tr>
+<tr><th scope="row">38</th><td>10</td><td>Kaybetti</td><td>4</td><td>0</td><td>1</td><td>1</td></tr>
+<tr><th scope="row">39</th><td>10</td><td>Kaybetti</td><td>4</td><td>0</td><td>1</td><td>1</td></tr>
+<tr><th scope="row">40</th><td>10</td><td>Kaybetti</td><td>9</td><td>2</td><td>0</td><td>1</td></tr>
+<tr><th scope="row">41</th><td>10</td><td>Kazandı</td><td>16</td><td>5</td><td>0</td><td>1</td></tr>
+<tr><th scope="row">42</th><td>11</td><td>Kaybetti</td><td>6</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><th scope="row">43</th><td>11</td><td>Kaybetti</td><td>12</td><td>2</td><td>1</td><td>2</td></tr>
+<tr><th scope="row">44</th><td>11</td><td>Kaybetti</td><td>14</td><td>2</td><td>1</td><td>2</td></tr>
+<tr><th scope="row">45</th><td>11</td><td>Kaybetti</td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+<tr><th scope="row">46</th><td>11</td><td>Kazandı</td><td>22</td><td>5</td><td>0</td><td>2</td></tr>
+<tr><th scope="row">47</th><td>12</td><td>Kazandı</td><td>15</td><td>6</td><td>0</td><td>5</td></tr>
+<tr><th scope="row">48</th><td>13</td><td>Kaybetti</td><td>1</td><td>0</td><td>1</td><td>3</td></tr>
+<tr><th scope="row">49</th><td>13</td><td>Kazandı</td><td>15</td><td>5</td><td>0</td><td>2</td></tr>
+</tbody></table></div>
+<details class="data-help"><summary>Bağımsız testler · Simülasyon</summary>
+ <p>Yemek, simülasyondaki menüyü gösterir. Deneme sayısı, her modelin bu menüyle kaç kez sınandığıdır. Eski model ile Atölye modeli karşılaştırılır. Gün, bitirilen günlerin toplamıdır. Tam tur, 15 günü tamamlayan denemelerin sayısıdır.</p><div class="data-scroll" tabindex="0" role="region" aria-label="Bağımsız testler">
+ <table class="data-table"><thead><tr><th scope="col">Yemek</th><th scope="col">Deneme sayısı</th><th scope="col">Eski model · gün</th><th scope="col">Atölye · gün</th><th scope="col">Eski model · tam tur</th><th scope="col">Atölye · tam tur</th></tr></thead>
+ <tbody><tr><th scope="row">Kahve</th><td>10</td><td>150</td><td>150</td><td>10</td><td>10</td></tr>
+<tr><th scope="row">Biftek</th><td>10</td><td>140</td><td>150</td><td>9</td><td>10</td></tr>
+<tr><th scope="row">Taco</th><td>10</td><td>150</td><td>150</td><td>10</td><td>10</td></tr>
+<tr><th scope="row">Pizza</th><td>10</td><td>150</td><td>150</td><td>10</td><td>10</td></tr>
+<tr><th scope="row">Hamburger</th><td>10</td><td>150</td><td>150</td><td>10</td><td>10</td></tr>
+<tr><th scope="row">Salata</th><td>10</td><td>140</td><td>140</td><td>9</td><td>9</td></tr>
+<tr><th scope="row">Balık</th><td>10</td><td>150</td><td>150</td><td>10</td><td>10</td></tr>
+<tr><th scope="row">Sosisli sandviç</th><td>10</td><td>149</td><td>150</td><td>9</td><td>10</td></tr>
+<tr><th scope="row">Kahvaltı</th><td>10</td><td>150</td><td>150</td><td>10</td><td>10</td></tr>
+<tr><th scope="row">Etli pay</th><td>10</td><td>130</td><td>130</td><td>5</td><td>5</td></tr>
+<tr><th scope="row">Fırında hindi</th><td>10</td><td>150</td><td>150</td><td>10</td><td>10</td></tr>
+<tr><th scope="row">Dumpling</th><td>10</td><td>138</td><td>138</td><td>8</td><td>8</td></tr>
+<tr><th scope="row">Sebzeli wok pilavı</th><td>10</td><td>79</td><td>79</td><td>1</td><td>1</td></tr>
+<tr><th scope="row">Domates soslu spagetti</th><td>10</td><td>103</td><td>103</td><td>2</td><td>2</td></tr>
+<tr><th scope="row">Fajita</th><td>10</td><td>131</td><td>131</td><td>6</td><td>6</td></tr>
+<tr><th scope="row">Sandviç</th><td>10</td><td>150</td><td>150</td><td>10</td><td>10</td></tr>
+<tr><th scope="row">Dondurma kupu</th><td>10</td><td>150</td><td>150</td><td>10</td><td>10</td></tr>
+<tr><th scope="row">Pasta</th><td>10</td><td>150</td><td>150</td><td>10</td><td>10</td></tr>
+<tr><th scope="row">Doğum günü pastası</th><td>10</td><td>150</td><td>150</td><td>10</td><td>10</td></tr>
+<tr><th scope="row">Wellington usulü dana eti</th><td>10</td><td>66</td><td>76</td><td>0</td><td>0</td></tr></tbody></table></div></details>
+<details class="data-help"><summary>Model seçimi · Simülasyon</summary>
+ <p>Yemek, simülasyondaki menüdür. Deneme sayısı her model için ayrıdır. İlk model eğitimden önceki, aday ise eğitimden sonraki modeldir. Gün, bitirilen günlerin toplamıdır. Tam tur, 15 günü tamamlayan deneme sayısıdır. Puan, modelleri karşılaştırmak için kullanılır. Aday seçildi sütunu hangi modelin kaydedildiğini belirtir. Son iki sütun kaydedilen modelin sonuçlarıdır.</p><div class="data-scroll" tabindex="0" role="region" aria-label="Model seçimi">
+ <table class="data-table"><thead><tr><th scope="col">Yemek</th><th scope="col">Deneme sayısı</th><th scope="col">İlk · gün</th><th scope="col">Aday · gün</th><th scope="col">İlk · tam tur</th><th scope="col">Aday · tam tur</th><th scope="col">İlk puan</th><th scope="col">Aday puanı</th><th scope="col">Aday seçildi</th><th scope="col">Seçilen · gün</th><th scope="col">Seçilen · tam tur</th></tr></thead>
+ <tbody><tr><th scope="row">Kahve</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.999,205879999</td><td>4.603.999,19766</td><td>Hayır</td><td>60</td><td>4</td></tr>
+<tr><th scope="row">Biftek</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.807,081870001</td><td>4.603.808,07282</td><td>Evet</td><td>60</td><td>4</td></tr>
+<tr><th scope="row">Taco</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.975,44641</td><td>4.603.963,44495</td><td>Hayır</td><td>60</td><td>4</td></tr>
+<tr><th scope="row">Pizza</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.975,19447</td><td>4.603.959,193390001</td><td>Hayır</td><td>60</td><td>4</td></tr>
+<tr><th scope="row">Hamburger</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.931,21672</td><td>4.603.926,22047</td><td>Hayır</td><td>60</td><td>4</td></tr>
+<tr><th scope="row">Salata</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.999,313069999</td><td>4.603.999,31906</td><td>Evet</td><td>60</td><td>4</td></tr>
+<tr><th scope="row">Balık</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.927,14161</td><td>4.603.936,1437</td><td>Evet</td><td>60</td><td>4</td></tr>
+<tr><th scope="row">Sosisli sandviç</th><td>4</td><td>59</td><td>60</td><td>3</td><td>4</td><td>3.593.577,939812857</td><td>4.603.810,06977</td><td>Evet</td><td>60</td><td>4</td></tr>
+<tr><th scope="row">Kahvaltı</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.937,05368</td><td>4.603.937,05368</td><td>Hayır</td><td>60</td><td>4</td></tr>
+<tr><th scope="row">Etli pay</th><td>4</td><td>50</td><td>50</td><td>3</td><td>3</td><td>3.503.704,980518759</td><td>3.503.704,979748759</td><td>Hayır</td><td>50</td><td>3</td></tr>
+<tr><th scope="row">Fırında hindi</th><td>4</td><td>49</td><td>49</td><td>3</td><td>3</td><td>3.493.798,681174779</td><td>3.493.817,531492301</td><td>Evet</td><td>49</td><td>3</td></tr>
+<tr><th scope="row">Dumpling</th><td>4</td><td>59</td><td>59</td><td>3</td><td>3</td><td>3.593.797,032419066</td><td>3.593.761,41764243</td><td>Hayır</td><td>59</td><td>3</td></tr>
+<tr><th scope="row">Sebzeli wok pilavı</th><td>4</td><td>29</td><td>29</td><td>0</td><td>0</td><td>293.585,617833275</td><td>293.479,113865369</td><td>Hayır</td><td>29</td><td>0</td></tr>
+<tr><th scope="row">Domates soslu spagetti</th><td>4</td><td>43</td><td>43</td><td>1</td><td>1</td><td>1.433.749,132867948</td><td>1.433.749,132867948</td><td>Hayır</td><td>43</td><td>1</td></tr>
+<tr><th scope="row">Fajita</th><td>4</td><td>57</td><td>57</td><td>2</td><td>2</td><td>2.573.756,277474944</td><td>2.573.676,694654775</td><td>Hayır</td><td>57</td><td>2</td></tr>
+<tr><th scope="row">Sandviç</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.999,150970001</td><td>4.603.999,13655</td><td>Hayır</td><td>60</td><td>4</td></tr>
+<tr><th scope="row">Dondurma kupu</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.999,37215</td><td>4.603.999,37215</td><td>Hayır</td><td>60</td><td>4</td></tr>
+<tr><th scope="row">Pasta</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.999,33319</td><td>4.603.999,32256</td><td>Hayır</td><td>60</td><td>4</td></tr>
+<tr><th scope="row">Doğum günü pastası</th><td>4</td><td>60</td><td>60</td><td>4</td><td>4</td><td>4.603.943,29366</td><td>4.603.943,29366</td><td>Hayır</td><td>60</td><td>4</td></tr>
+<tr><th scope="row">Wellington usulü dana eti</th><td>4</td><td>30</td><td>30</td><td>0</td><td>0</td><td>303.243,337336223</td><td>303.288,115711346</td><td>Evet</td><td>30</td><td>0</td></tr></tbody></table></div></details>
+<h3>Botların kararları</h3><p>20 menüde toplam 320 simülasyon yapıldı. 15 günü ilk modelle 225, seçilen modelle 284 deneme tamamladı.</p>
+</section>
+<section id="nojs-notes">
+<h2>Sürüm notları</h2>
+<h3>1.2.1 · 26 Aralık 2026 · Yayımlanmadı</h3>
+<p>Garson tabak istemeyen çorbayı servis tezgâhındaki tencereden alabilir. Bulaşıkçı boşken hazırlığa yardım edebilir. Bunun ne zaman işe yaradığını sakin ve yoğun saatler için ayrı ayrı öğrenir. Aşçı sosları önceden hazırlar. İlk yemekten sonra en çok ne istendiğini öğrenip misafirler yerken o yemeğe başlayabilir. İkinci aşçı yetişmeyen işleri alabilir. Garson dolu servis tezgâhında yeni sipariş açmayı yeniden değerlendirir.</p>
+<p>Bir masa servis edilirken diğer masalar bekletilmez. Tencereler doluyken tencere gerektirmeyen işler başlayabilir. Bulaşıkçı kovaya yol kapalıyken paspasla beklemez. Planlama daha az iş yapar ve aynı karede aynı yolu tekrar hesaplamaz.</p>
+<p>45 test sınıfındaki otomatik kontroller geçti. Botlar 1.019 tarif siparişinin 1.018’ini karşıladı. 1.233 planın tamamı önceki planlayıcıyla aynı çıktı. Bu sürüm oyunda denenmedi. Takılmalara etkisi henüz bilinmiyor.</p>
+<p>Botlar Kek Dilimi hazırlayamıyor. Önceki makarna ve çorba denemesinde 8. gün kazanıldı, 9. gün kazanılamadı.</p>
+<h3>1.2.0 · 25 Aralık 2026</h3>
+<p>Botlar dar alanlarda yol vermeyi ve beklemeyi öğreniyor. Tencere, bulaşık ve ocak kararları geliştirildi. Aşçı et suyunu ve makarnayı önceden başlatıyor, kalan porsiyonları kullanıyor. Garson misafirlerin yanından geçebiliyor. Aşçı restoranın sipariş sıklığına göre ön hazırlık yapıyor. Dar alanlarda beklemek, yol istemek veya başka bir yere gitmek için kaybedilen süre ölçülüyor. Genel tecrübe yeni restoranlara daha düşük ağırlıkla taşınıyor. Hazır tabakların iki ocağı kullanmayı engellemesi ve garsonun tabağı yanlış masaya bırakması da düzeltildi. Bu son değişiklikler gerçek oyunda henüz denenmedi.</p>
+<h3>1.1.0</h3>
+<p>Menüye 12 dil eklendi. İki garson stok paylaşabiliyor ve F9 son 30 saniyenin kararlarını kaydediyor. Garson yeni masa açılmadan önce büfede kalan yemekleri topluyor. Kampanya simülasyonunda 20 menü karşılaştırıldı.</p>
+<h3>v1</h3><p>Taco hazırlığı otomatikleştirildi. Garson açık siparişlere göre servis yapmaya başladı.</p>
+<h3>0.2.0</h3><p>Her bot için ayrı tarifler, adlar ve kıyafetler eklendi. Bulaşıkçı ve yan yemek desteği geliştirildi.</p>
+<h3>0.1.0</h3><p>Oyuncu sınırı yükseltildi. Müşteri sayısı hesaplanırken botlar dışarıda bırakıldı.</p>
+</section>
+</section>
+</noscript>
+<section class="menu" id="menu" tabindex="-1" aria-labelledby="menu-title">
+<div class="section-heading">
+<div>
+<p class="eyebrow"><span lang="tr">TARİFLER</span>
+<span lang="en">RECIPES</span>
+</p>
+<h2 id="menu-title">
+<span lang="tr">Menü</span>
+<span lang="en">Menu</span>
+</h2>
+</div>
+<label class="search">
+<span class="sr-only">
+<span lang="tr">Yemek veya malzeme ara</span>
+<span lang="en">Search dishes or ingredients</span>
+</span>
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+<input id="query" type="search" placeholder="Menüde ara" autocomplete="off">
+</label>
+</div>
+<div id="categories" role="group" data-label-tr="Yemek türü" data-label-en="Dish category" aria-label="Yemek türü">
+</div>
+<div class="spread">
+<div class="selection">
+<div id="items" role="group" data-label-tr="Yemekler" data-label-en="Dishes" aria-label="Yemekler">
+</div>
+<div id="none" hidden>
+<p>
+<span lang="tr">Eşleşen yemek yok.</span>
+<span lang="en">No dishes found.</span>
+</p>
+<button id="clear">
+<span lang="tr">Tümünü göster</span>
+<span lang="en">Show all</span>
+</button>
+</div>
+<div class="pages">
+<span id="count" role="status">
+</span>
+<div id="paging">
+<button id="previous" aria-label="Önceki sayfa">←</button>
+<span id="page">
+</span>
+<button id="next" aria-label="Sonraki sayfa">→</button>
+</div>
+</div>
+</div>
+<article id="ticket" aria-live="polite" aria-atomic="true">
+</article>
+</div>
+</section>
+<section id="data" tabindex="-1">
+</section>
+<section id="decisions">
+</section>
+<section id="model" class="model">
+<div>
+<p class="eyebrow">PPO / <span lang="tr">GERÇEK OYUN</span>
+<span lang="en">IN-GAME</span>
+</p>
+<h2>
+<span lang="tr">Biftekçi · 13. gün</span>
+<span lang="en">Steak restaurant · day 13</span>
+</h2>
+<p>
+<span lang="tr">PPO denemelerinde 10. gün 6, 11. gün 5, 12. gün 1 ve 13. gün 2 denemede geçildi. Son gün 5 masa tamamlandı. Model 54 güncelleme aldı. 14. günün sonucu kaydedilmedi.</span>
+<span lang="en">In the PPO run, days 10 to 13 took 6, 5, 1 and 2 attempts respectively. The team completed five tables on day 13. The model received 54 updates. The day 14 result was not recorded.</span>
+</p>
+<p>
+<span lang="tr">Başka bir biftekçi kaydında 10. gün 6., 11. gün 3. denemede geçildi.</span>
+<span lang="en">In another steak run, day 10 was won on attempt 6 and day 11 on attempt 3.</span>
+</p>
+</div>
+<div class="model-links">
+<a href="https://github.com/parzidev/parzisfriend/releases/download/ppo-day13-r49/parzisfriend-day13.zip">
+<span lang="tr">Deneysel mod + model</span>
+<span lang="en">Experimental mod + model</span> ↓</a>
+<a href="https://github.com/parzidev/parzisfriend/releases/download/ppo-day13-r49/model-day13.zip">
+<span lang="tr">Yalnız model</span>
+<span lang="en">Model only</span> ↓</a>
+<a href="https://github.com/parzidev/parzisfriend/tree/main/models/steak-day13">
+<span lang="tr">Kurulum ve veriler</span>
+<span lang="en">Setup and data</span> ↗</a>
+</div>
+</section>
+<section class="contribute">
+<p class="eyebrow">PARZISFRIEND / <span lang="tr">TOPLULUK</span>
+<span lang="en">COMMUNITY</span>
+</p>
+<h2>
+<span lang="tr">Testlere katıl</span>
+<span lang="en">Help test</span>
+</h2>
+<p>
+<span lang="tr">Tarifler, iki garsonlu düzenler ve çeviriler için test desteği gerekiyor.</span>
+<span lang="en">Help is needed testing recipes, two-waiter layouts and translations.</span>
+</p>
+<div class="contact-links">
+<a href="https://github.com/parzidev/parzisfriend/issues">
+<span lang="tr">Sorun bildir</span>
+<span lang="en">Report an issue</span> ↗</a>
+<a href="mailto:plateup@parzi.dev">plateup@parzi.dev</a>
+</div>
+</section>
+</main>
+<footer>
+<span>parzisfriend · PlateUp!</span>
+<button data-dialog="notes">
+<span lang="tr">Geliştirme notları</span>
+<span lang="en">Development notes</span> ↗</button>
+</footer>
+<dialog id="crew" aria-labelledby="crew-title">
+<form method="dialog">
+<button class="close" aria-label="Kapat">×</button>
+</form>
+<p class="eyebrow">PARZISFRIEND</p>
+<h2 id="crew-title">
+<span lang="tr">Ekip</span>
+<span lang="en">Crew</span>
+</h2>
+<div id="team">
+</div>
+<p>
+<span lang="tr">F1’de bulaşıkçıya temizlik görevi vererek komi olarak çalıştırabilirsin. Tek botla görevleri birleştirmek için “Tümü”nü seç.</span>
+<span lang="en">Assign cleaning to the dishwasher in F1 to make them a cleaner. Choose “All” to combine jobs for one bot.</span>
+</p>
+</dialog>
+<dialog id="help" aria-labelledby="help-title">
+<form method="dialog">
+<button class="close" aria-label="Kapat">×</button>
+</form>
+<p class="eyebrow">PARZISFRIEND</p>
+<h2 id="help-title">
+<span lang="tr">Kurulum ve tuşlar</span>
+<span lang="en">Setup and keys</span>
+</h2>
+<div lang="tr">
+<p>
+<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3857596999">Steam Atölyesi’nden abone ol</a> veya <a href="https://github.com/parzidev/parzisfriend/releases/latest">son sürümü indir</a>. Tek kurulum kullan. Önce eski <code>ChefBot</code> veya <code>parzisfriend</code> kopyasını Mods dışına taşı. Kayıtlarını koru. Elle kurulum için PlateUp! kapalıyken ZIP içindeki <code>parzisfriend</code> klasörünü oyunun <code>Mods</code> dizinine taşı.</p>
+<p>Hazırlık aşamasında F1 ile ekibi seç, F8 ile başlat. F1’de dil adına tıklayarak 12 dil arasından seçim yapabilirsin.</p>
+</div>
+<div lang="en">
+<p>
+<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3857596999">Subscribe on Steam Workshop</a> or <a href="https://github.com/parzidev/parzisfriend/releases/latest">download the latest release</a>. Use one installation. Move old copies of <code>ChefBot</code> or <code>parzisfriend</code> out of Mods first and keep your saves. To install manually, close PlateUp! and move the <code>parzisfriend</code> folder from the ZIP into the game’s <code>Mods</code> directory.</p>
+<p>During preparation, choose the crew with F1 and start with F8. Click the language name in F1 to choose among 12 languages.</p>
+</div>
+<dl id="keys">
+</dl>
+</dialog>
+<dialog id="notes" aria-labelledby="notes-title">
+<form method="dialog">
+<button class="close" aria-label="Kapat">×</button>
+</form>
+<p class="eyebrow">PARZISFRIEND / <span lang="tr">SÜRÜM NOTLARI</span>
+<span lang="en">CHANGELOG</span>
+</p>
+<h2 id="notes-title">
+<span lang="tr">Geliştirme notları</span>
+<span lang="en">Development notes</span>
+</h2>
+<div lang="tr">
+<h3>1.2.1 · 26 Aralık 2026 · Yayımlanmadı</h3>
+<p>Garson tabak istemeyen çorbayı servis tezgâhındaki tencereden alabilir. Bulaşıkçı boşken hazırlığa yardım edebilir. Bunun ne zaman işe yaradığını sakin ve yoğun saatler için ayrı ayrı öğrenir. Aşçı sosları önceden hazırlar. İlk yemekten sonra en çok ne istendiğini öğrenip misafirler yerken o yemeğe başlayabilir. İkinci aşçı yetişmeyen işleri alabilir. Garson dolu servis tezgâhında yeni sipariş açmayı yeniden değerlendirir.</p>
+<p>Bir masa servis edilirken diğer masalar bekletilmez. Tencereler doluyken tencere gerektirmeyen işler başlayabilir. Bulaşıkçı kovaya yol kapalıyken paspasla beklemez. Planlama daha az iş yapar ve aynı karede aynı yolu tekrar hesaplamaz.</p>
+<p>45 test sınıfındaki otomatik kontroller geçti. Botlar 1.019 tarif siparişinin 1.018’ini karşıladı. 1.233 planın tamamı önceki planlayıcıyla aynı çıktı. Bu sürüm oyunda denenmedi. Takılmalara etkisi henüz bilinmiyor.</p>
+<p>Botlar Kek Dilimi hazırlayamıyor. Önceki makarna ve çorba denemesinde 8. gün kazanıldı, 9. gün kazanılamadı.</p>
+<h3>1.2.0 · 25 Aralık 2026</h3>
+<p>Botlar dar alanlarda yol vermeyi ve beklemeyi öğreniyor. Tencere, bulaşık ve ocak kararları geliştirildi. Aşçı et suyunu ve makarnayı önceden başlatıyor, kalan porsiyonları kullanıyor. Garson misafirlerin yanından geçebiliyor. Aşçı restoranın sipariş sıklığına göre ön hazırlık yapıyor. Dar alanlarda beklemek, yol istemek veya başka bir yere gitmek için kaybedilen süre ölçülüyor. Genel tecrübe yeni restoranlara daha düşük ağırlıkla taşınıyor. Hazır tabakların iki ocağı kullanmayı engellemesi ve garsonun tabağı yanlış masaya bırakması da düzeltildi. Bu son değişiklikler gerçek oyunda henüz denenmedi.</p>
+<h3>1.1.0</h3>
+<p>Menüye 12 dil eklendi. İki garson stok paylaşabiliyor ve F9 son 30 saniyenin kararlarını kaydediyor. Garson yeni masa açılmadan önce büfede kalan yemekleri topluyor. Kampanya simülasyonunda 20 menü karşılaştırıldı.</p>
+<h3>v1</h3><p>Taco hazırlığı otomatikleştirildi. Garson açık siparişlere göre servis yapmaya başladı.</p>
+<h3>0.2.0</h3><p>Her bot için ayrı tarifler, adlar ve kıyafetler eklendi. Bulaşıkçı ve yan yemek desteği geliştirildi.</p>
+<h3>0.1.0</h3><p>Oyuncu sınırı yükseltildi. Müşteri sayısı hesaplanırken botlar dışarıda bırakıldı.</p>
+</div>
+<div lang="en">
+<h3>1.2.1 · 26 December 2026 · Unpublished</h3>
+<p>The waiter can collect soup that needs no plate from a pot on the serving counter. An idle dishwasher can help the cook prepare and learns separately for quiet and busy periods. The cook prepares sauces ahead and can start making a likely next course while guests eat. A free second cook can take over an order. The waiter reconsiders opening orders when the serving counter is full.</p>
+<p>Other tables are no longer kept waiting when service starts at one table. Tasks without pots can start when every pot is occupied. The dishwasher does not wait holding a mop when the bucket is blocked. Planning does less work and does not calculate the same route twice in a frame.</p>
+<p>Automated checks passed across 45 test classes. Bots handled 1,018 of 1,019 recipe orders. All 1,233 plans matched the previous planner. This build has not been tested in the game. Its effect on stuttering is unknown.</p>
+<p>Bots cannot make Cake Slice. In an earlier pasta and soup run, they cleared day 8 but lost day 9.</p>
+<h3>1.2.0 · 25 December 2026</h3>
+<p>Bots learn to yield and wait in narrow spaces. Pot, dishwashing and hob decisions improved. The cook starts stock and pasta ahead and uses remaining portions. Waiters can pass guests. The cook prepares food based on order frequency. Bots measure time lost when waiting, asking for a route or moving elsewhere. General experience carries over to new restaurants at reduced weight. Fixes also address prepared dishes blocking two hobs and the waiter placing food at the wrong table. Those fixes have not yet been tested in game.</p>
+<h3>1.1.0</h3>
+<p>The menu gained 12 languages. Two waiters can share stock and F9 records the last 30 seconds of decisions. The waiter clears leftover buffet food before opening a new table. The campaign simulation compared 20 menus.</p>
+<h3>v1</h3><p>Cooks could prepare tacos automatically. Waiters started serving according to open orders.</p>
+<h3>0.2.0</h3><p>Each bot gained its own recipes, name and outfit. Dishwashing and side dish support improved.</p>
+<h3>0.1.0</h3><p>The player limit increased. Bots were excluded from the customer count.</p>
+</div>
+</dialog>
+
 </body>
 </html>

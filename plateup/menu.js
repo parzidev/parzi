@@ -1,118 +1,339 @@
 (() => {
-  const $ = id => document.getElementById(id);
-  const dishes = window.PLATEUP_DISHES;
-  const categories = ['Tümü','Ana yemekler','Başlangıçlar','Yan yemekler','Tatlılar','İçecekler'];
-  const reports = {
-    taco:'Aşçı, tepside kalan sade tacolara peynir ekleyebiliyor. Garson da müşteri büfeye yürürken tepsiyi önünden almıyor.',
-    pizza:'Aşçı hamuru hazırlayıp pizzayı fırına veriyor. Pişince çıkarıp tezgâha bırakıyor.',
-    coffee:'Kahveciyi aşçı ve garsonla denedim. Fincanların hazırlanması ve masaya götürülmesi çalışıyor. Diğer kahve çeşitlerini denemeye devam ediyorum.',
-    ice:'İki top çikolata, bir top çilek. Botun hem aromayı hem de top sayısını takip etmesi gerekecek.',
-    cracker:'Yılbaşı menüsünde başlangıç olarak masaya bırakılan küçük bir parti hediyesi.'
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  const stored = (key) => {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
   };
-  const first = ['taco','pizza','steak','burger','coffee','ice','sandwich','fish','salad','breakfast','dumplings','fajitas'];
-  const rank = dish => first.includes(dish.id) ? first.indexOf(dish.id) : first.length;
-  const menu = [...dishes].sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name,'tr'));
-  const normalize = value => value.toLocaleLowerCase('tr').replaceAll('ı','i').normalize('NFD')
-    .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-  const index = new Map(menu.map(d => [d.id, normalize([d.name,d.en,d.ingredients,...d.variants,d.id].join(' '))]));
+  const save = (key, value) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch {}
+  };
+  let language =
+    stored('plateup-language') || (navigator.language.toLowerCase().startsWith('tr') ? 'tr' : 'en');
+  if (!['tr', 'en'].includes(language)) language = 'tr';
+  const copy = {
+    tr: {
+      switchLanguage: 'İngilizceye geç',
+      theme: 'Görünümü değiştir',
+      search: 'Menüde ara',
+      prev: 'Önceki sayfa',
+      next: 'Sonraki sayfa',
+      close: 'Kapat',
+      options: 'Seçenekler',
+      decision: 'Bot kararlarını gör',
+      description: 'PlateUp! için parzisfriend botları, tarifler ve geliştirme notları.',
+      categories: ['Tümü', 'Ana yemekler', 'Başlangıçlar', 'Yan yemekler', 'Tatlılar', 'İçecekler'],
+      reports: {
+        taco: 'Aşçı sade tacolara peynir ekleyebilir. Garson müşteri büfeye yürürken tepsiyi almaz.',
+        pizza: 'Aşçı hamuru hazırlayıp pizzayı fırına verir. Pişince çıkarıp tezgâha bırakır.',
+        coffee:
+          'Kahveci aşçı ve garsonla denendi. Fincan hazırlama ve servis çalışıyor. Diğer kahve çeşitleri deneniyor.',
+        ice: 'Botun aromayı ve top sayısını takip etmesi gerekiyor.',
+        cracker: 'Yılbaşı menüsünde başlangıç olarak masaya bırakılan küçük bir parti hediyesi.',
+      },
+      jobs: [
+        ['Bulaşıkçı', 'Kirli tabakları toplar, yıkar ve temizleri rafa dizer.'],
+        ['Aşçı', 'Mutfakta kalır; hazır yemekleri servis tezgâhına veya büfeye bırakır.'],
+        ['Garson', 'Sipariş alır, yemekleri götürür ve kalan tepsileri toplar.'],
+        ['Komi', 'Salondaki yerleri siler; mutfağa girmez.'],
+      ],
+      keys: [
+        'Harita, ekip ve tarifler',
+        'Ayarları yeniden yükle',
+        'Çıkış tezgâhının ürününü seç',
+        'Tezgâh işaretlerini temizle',
+        'Servis tezgâhını işaretle',
+        'Çalışma tezgâhını işaretle',
+        'Bot ekle',
+        'Botları başlat veya durdur',
+        'Mutfağın o anki durumunu kaydet',
+        'Eğitim panelinin görünümünü değiştir',
+      ],
+    },
+    en: {
+      switchLanguage: 'Switch to Turkish',
+      theme: 'Change appearance',
+      search: 'Search menu',
+      prev: 'Previous page',
+      next: 'Next page',
+      close: 'Close',
+      options: 'Options',
+      decision: 'View bot decisions',
+      description: 'The parzisfriend mod for PlateUp! with recipes, bot decisions and release notes.',
+      categories: ['All', 'Mains', 'Starters', 'Sides', 'Desserts', 'Drinks'],
+      reports: {
+        taco: 'The cook can add cheese to plain tacos. The waiter leaves the tray in place while a customer approaches the buffet.',
+        pizza: 'The cook prepares the dough, bakes the pizza and places it on the counter.',
+        coffee:
+          'The coffee shop was tested with a cook and waiter. Preparing and serving cups works. Other coffee types are still being tested.',
+        ice: 'The bot needs to track both flavours and scoop counts.',
+        cracker: 'A small party favour placed on the table as a Christmas menu starter.',
+      },
+      jobs: [
+        ['Dishwasher', 'Collects and washes dirty dishes and stacks clean plates.'],
+        ['Cook', 'Stays in the kitchen and places finished food on the serving counter or buffet.'],
+        ['Waiter', 'Takes orders, serves food and clears remaining trays.'],
+        ['Cleaner', 'Mops the dining room and stays out of the kitchen.'],
+      ],
+      keys: [
+        'Map, crew and recipes',
+        'Reload settings',
+        'Choose output counter item',
+        'Clear counter marks',
+        'Mark serving counter',
+        'Mark work counter',
+        'Add bot',
+        'Start or stop bots',
+        'Record current kitchen state',
+        'Cycle training panel views',
+      ],
+    },
+  };
+  let t = copy[language];
+  const categories = copy.tr.categories;
+  const first = [
+    'taco',
+    'pizza',
+    'steak',
+    'burger',
+    'coffee',
+    'ice',
+    'sandwich',
+    'fish',
+    'salad',
+    'breakfast',
+    'dumplings',
+    'fajitas',
+  ];
+  const rank = (d) => (first.includes(d.id) ? first.indexOf(d.id) : first.length);
+  const menu = [...window.PLATEUP_DISHES].sort(
+    (a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'tr'),
+  );
+  const normalize = (value) =>
+    value
+      .toLocaleLowerCase('tr')
+      .replaceAll('ı', 'i')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  const index = new Map(
+    menu.map((d) => [
+      d.id,
+      normalize(
+        [
+          d.name,
+          d.en,
+          d.ingredients,
+          ...d.variants,
+          window.RECIPES_EN?.[d.id]?.ingredients || '',
+          ...(window.RECIPES_EN?.[d.id]?.variants || []),
+          d.id,
+        ].join(' '),
+      ),
+    ]),
+  );
   const media = matchMedia('(max-width:860px)');
-  const size = () => media.matches ? 8 : 12;
-  let chosen = menu[0], category = categories[0], page = 0, matches = menu;
-  function sprite(id) {
-    return '<svg aria-hidden="true" viewBox="0 0 32 24" shape-rendering="crispEdges">' + window.MEALS[id] + '</svg>';
-  }
+  const size = () => (media.matches ? 8 : 12);
+  let chosen = menu[0],
+    category = 0,
+    page = 0,
+    matches = menu;
+  const sprite = (id) =>
+    '<svg aria-hidden="true" viewBox="0 0 32 24" shape-rendering="crispEdges">' +
+    (window.MEALS[id] || '') +
+    '</svg>';
+  const name = (d) => (language === 'en' ? d.en : d.name);
   function show(dish) {
     chosen = dish;
     $('ticket').hidden = !dish;
     $('tray').innerHTML = dish ? sprite(dish.id) : '';
-    if (!dish) { $('ticket').replaceChildren(); return; }
+    if (!dish) {
+      $('ticket').replaceChildren();
+      return;
+    }
     for (const button of $('items').children)
       button.setAttribute('aria-pressed', String(button.dataset.id === dish.id));
-    const note = reports[dish.id];
-    const caption = '<div class="caption"><span>' + dish.category + '</span><span>#' +
-      String(menu.indexOf(dish)+1).padStart(2,'0') + '</span></div>';
-    const ingredients = dish.ingredients ? '<p>' + dish.ingredients + '</p>' : '';
-    const variants = dish.variants.length ? '<p class="extras"><b>Seçenekler</b><br>' + dish.variants.join(' · ') + '</p>' : '';
-    $('ticket').innerHTML = caption + sprite(dish.id) + '<h3>' + dish.name + '</h3>' + ingredients +
-      variants + (note ? '<p class="report">' + note + '</p>' : '') +
-      (window.PLATEUP_DECISIONS?.some(g => (window.plateupDishKey?.(g.key) || g.key) === dish.id) ? '<p><button class="graph-link" data-graph="' + dish.id + '">Bot kararlarını gör ↗</button></p>' : '');
-    const graph = $('ticket').querySelector('[data-graph]');
-    if (graph) graph.onclick = () => window.selectPlateupDecision?.(graph.dataset.graph);
+    const recipe = language === 'en' ? window.RECIPES_EN?.[dish.id] : dish;
+    const ingredients = recipe?.ingredients || '';
+    const variants = recipe?.variants || [];
+    const cat = categories.indexOf(dish.category);
+    $('ticket').innerHTML =
+      '<div class="caption"><span>' +
+      t.categories[cat] +
+      '</span><span>#' +
+      String(menu.indexOf(dish) + 1).padStart(2, '0') +
+      '</span></div>' +
+      sprite(dish.id) +
+      '<h3>' +
+      name(dish) +
+      '</h3>' +
+      (ingredients ? '<p>' + ingredients + '</p>' : '') +
+      (variants.length
+        ? '<p class="extras"><b>' + t.options + '</b><br>' + variants.join(' · ') + '</p>'
+        : '') +
+      (t.reports[dish.id] ? '<p class="report">' + t.reports[dish.id] + '</p>' : '') +
+      ((window.PLATEUP_DECISION_IDS || []).includes(dish.id)
+        ? '<p><button class="graph-link">' + t.decision + ' ↗</button></p>'
+        : '');
+    const graph = $('ticket').querySelector('.graph-link');
+    if (graph) graph.onclick = () => window.selectPlateupDecision?.(dish.id);
   }
   function render(keep = false) {
     const pages = Math.ceil(matches.length / size());
-    page = Math.min(Math.max(0,pages-1),Math.max(page,0));
-    const start = page * size();
-    const visible = matches.slice(start,start + size());
+    page = Math.min(Math.max(0, pages - 1), Math.max(page, 0));
+    const start = page * size(),
+      visible = matches.slice(start, start + size());
     $('items').replaceChildren();
     for (const dish of visible) {
       const button = document.createElement('button');
       button.dataset.id = dish.id;
-      button.setAttribute('aria-controls','ticket');
-      button.innerHTML = sprite(dish.id) + '<span>' + dish.name + '</span>';
+      button.setAttribute('aria-controls', 'ticket');
+      button.innerHTML = sprite(dish.id) + '<span>' + name(dish) + '</span>';
       button.onclick = () => show(dish);
       $('items').append(button);
     }
     $('none').hidden = !!visible.length;
     $('paging').hidden = pages < 2;
-    $('page').textContent = (page+1) + ' / ' + pages;
-    $('count').textContent = visible.length ? (start+1) + '–' + (start+visible.length) + ' / ' + matches.length : '';
+    $('page').textContent = page + 1 + ' / ' + pages;
+    $('count').textContent = visible.length
+      ? start + 1 + '–' + (start + visible.length) + ' / ' + matches.length
+      : '';
     $('previous').disabled = page === 0;
     $('next').disabled = page >= pages - 1;
     show(keep && visible.includes(chosen) ? chosen : visible[0]);
   }
   function search() {
     const words = normalize($('query').value).split(' ');
-    matches = menu.filter(d => (category === categories[0] || category === d.category) &&
-      words.every(word=>index.get(d.id).includes(word)));
-    for (const button of $('categories').children)
-      button.setAttribute('aria-pressed', String(button.textContent === category));
+    matches = menu.filter(
+      (d) =>
+        (!category || categories[category] === d.category) &&
+        words.every((word) => index.get(d.id).includes(word)),
+    );
+    [...$('categories').children].forEach((button, i) =>
+      button.setAttribute('aria-pressed', String(i === category)),
+    );
     page = 0;
     render();
   }
-  for (const label of categories) {
+  categories.forEach((_, i) => {
     const button = document.createElement('button');
-    button.textContent = label;
-    button.onclick = () => { category = label; search(); };
+    button.onclick = () => {
+      category = i;
+      search();
+    };
     $('categories').append(button);
-  }
+  });
   $('query').oninput = search;
-  $('clear').onclick = () => { category = categories[0]; $('query').value = ''; search(); $('query').focus(); };
-  $('previous').onclick = () => { page--; render(); };
-  $('next').onclick = () => { page++; render(); };
-  media.addEventListener('change', () => { page = Math.floor(matches.indexOf(chosen) / size()); render(true); });
-  search();
-
-  const jobs = [
-    ['Bulaşıkçı','Kirli tabakları toplar, yıkar ve temizleri rafa dizer.', '1.5%'],
-    ['Aşçı','Mutfakta kalır. Hazır tepsileri servis tezgâhına veya büfeye bırakır.', '27.2%'],
-    ['Garson','Sipariş alır, yemeği masaya götürür ve kalan tepsileri toplar.', '59%'],
-    ['Komi','Paspasla salondaki yerleri siler. Mutfağa girmez.', '92%']
-  ];
-  $('team').innerHTML = jobs.map(([name,text,x])=>'<div class="job"><img src="./kitchen.svg" alt="" style="--x:' +
-    x + '"><p><b>' + name + '</b>' + text + '</p></div>').join('');
-  const keys = ['Harita, ekip ve tarifler','Ayarları yeniden yükle','Çıkış tezgâhının ürününü seç',
-    'Tezgâh işaretlerini temizle','Servis tezgâhını işaretle','Çalışma tezgâhını işaretle',
-    'Bot ekle','Botları başlat veya durdur','Mutfağın o anki durumunu kaydet'];
-  $('keys').innerHTML = keys.map((text,i)=>'<dt>F' + (i+1) + '</dt><dd>' + text + '</dd>').join('');
+  $('clear').onclick = () => {
+    category = 0;
+    $('query').value = '';
+    search();
+    $('query').focus();
+  };
+  $('previous').onclick = () => {
+    page--;
+    render();
+  };
+  $('next').onclick = () => {
+    page++;
+    render();
+  };
+  media.addEventListener('change', () => {
+    page = Math.max(0, Math.floor(matches.indexOf(chosen) / size()));
+    render(true);
+  });
+  const positions = ['1.5%', '27.2%', '59%', '92%'];
+  function translate() {
+    root.lang = language;
+    t = copy[language];
+    document.querySelector('meta[name=description]').content = t.description;
+    $('language').textContent = language === 'tr' ? 'EN' : 'TR';
+    $('language').setAttribute('aria-label', t.switchLanguage);
+    $('theme').setAttribute('aria-label', t.theme);
+    $('query').placeholder = t.search;
+    $('previous').setAttribute('aria-label', t.prev);
+    $('next').setAttribute('aria-label', t.next);
+    document
+      .querySelectorAll('[data-label-tr]')
+      .forEach((el) => el.setAttribute('aria-label', el.getAttribute('data-label-' + language)));
+    document.querySelectorAll('.close').forEach((b) => b.setAttribute('aria-label', t.close));
+    [...$('categories').children].forEach((b, i) => (b.textContent = t.categories[i]));
+    $('team').innerHTML = t.jobs
+      .map(
+        ([role, description], i) =>
+          '<div class="job"><img src="./kitchen.svg" alt="" style="--x:' +
+          positions[i] +
+          '"><p><b>' +
+          role +
+          '</b>' +
+          description +
+          '</p></div>',
+      )
+      .join('');
+    document.querySelectorAll('.kitchen button').forEach((b, i) => {
+      b.title = t.jobs[i][0];
+      b.setAttribute('aria-label', b.title);
+    });
+    $('keys').innerHTML = t.keys.map((key, i) => '<dt>F' + (i + 1) + '</dt><dd>' + key + '</dd>').join('');
+    render(true);
+    document.dispatchEvent(new Event('plateup-language'));
+  }
+  $('language').onclick = () => {
+    language = language === 'tr' ? 'en' : 'tr';
+    save('plateup-language', language);
+    translate();
+  };
+  const defaultTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  root.dataset.theme = stored('plateup-theme') || defaultTheme;
+  const themeColor = () => {
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(root)
+      .getPropertyValue('--paper')
+      .trim();
+  };
+  themeColor();
+  $('theme').onclick = () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    save('plateup-theme', root.dataset.theme);
+    themeColor();
+  };
   function openDialog(id, job) {
     const dialog = $(id);
     if (!(dialog instanceof HTMLDialogElement) || dialog.open) return;
-    Array.from($('team').children).forEach((row,i)=>row.classList.toggle('active',String(i)===job));
+    [...$('team').children].forEach((row, i) => row.classList.toggle('active', String(i) === job));
     dialog.showModal();
     dialog.scrollTop = 0;
   }
-  for (const button of document.querySelectorAll('[data-dialog]'))
-    button.onclick = () => openDialog(button.dataset.dialog, button.dataset.job);
-  for (const dialog of document.querySelectorAll('dialog')) {
-    dialog.onclick = event => {
-      const r = dialog.getBoundingClientRect();
-      if (event.target === dialog && (event.clientX < r.left || event.clientX > r.right ||
-        event.clientY < r.top || event.clientY > r.bottom)) dialog.close();
-    };
+  document
+    .querySelectorAll('[data-dialog]')
+    .forEach((button) => (button.onclick = () => openDialog(button.dataset.dialog, button.dataset.job)));
+  document.querySelectorAll('dialog').forEach(
+    (dialog) =>
+      (dialog.onclick = (event) => {
+        const r = dialog.getBoundingClientRect();
+        if (
+          event.target === dialog &&
+          (event.clientX < r.left ||
+            event.clientX > r.right ||
+            event.clientY < r.top ||
+            event.clientY > r.bottom)
+        )
+          dialog.close();
+      }),
+  );
+  const anchors = { kurulum: 'help', tuslar: 'help', plan: 'notes', notlar: 'notes', roller: 'crew' };
+  function checkHash() {
+    const id = anchors[location.hash.slice(1)];
+    if (id) openDialog(id);
   }
-  const anchors = {kurulum:'help',tuslar:'help',plan:'notes',notlar:'notes',roller:'crew'};
-  function checkHash() { const id = anchors[location.hash.slice(1)]; if (id) openDialog(id); }
-  window.addEventListener('hashchange',checkHash);
+  window.addEventListener('hashchange', checkHash);
+  document.addEventListener('DOMContentLoaded', () => show(chosen));
+  search();
+  translate();
   checkHash();
 })();
