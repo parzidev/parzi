@@ -1,10 +1,13 @@
 // Shared by the main page and the standalone 2004 view.
-function formatServerAge(timestamp = Date.now()) {
+function formatServerUptime({ timestamp = Date.now(), uptime_seconds } = {}) {
     const day = new Intl.DateTimeFormat('sv-SE', {
         timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit'
     }).format(new Date(timestamp));
     const days = Math.max(0, (Date.parse(day + 'T00:00:00Z') - Date.UTC(2025, 10, 7)) / 86400000);
-    return `7 Nov 2025 · ${days} ${days === 1 ? 'day' : 'days'}`;
+    // Calendar days since registration, plus the sub-day part of host uptime.
+    if (!Number.isFinite(uptime_seconds) || uptime_seconds < 0) return `${days}d`;
+    const minutes = Math.floor(uptime_seconds / 60) % 1440;
+    return `${days}d ${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
 // Server Stats - dashboard.parzi.dev/api
@@ -48,7 +51,7 @@ function formatServerAge(timestamp = Date.now()) {
             diskBar.style.background = setProgressColor(data.disk_percent);
         }
 
-        ageEl.textContent = formatServerAge(data.timestamp);
+        ageEl.textContent = formatServerUptime(data);
 
         // Network
         const netEl = document.getElementById('server-network');
@@ -66,7 +69,7 @@ function formatServerAge(timestamp = Date.now()) {
             .catch(() => {
                 const statusEl = document.getElementById('server-status-dot');
                 if (statusEl) statusEl.textContent = 'Offline';
-                ageEl.textContent = formatServerAge();
+                ageEl.textContent = formatServerUptime();
                 ['server-cpu', 'server-ram', 'server-disk', 'server-network'].forEach(id => {
                     const valueEl = document.getElementById(id);
                     if (valueEl) valueEl.textContent = 'N/A';
