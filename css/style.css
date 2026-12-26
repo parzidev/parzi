@@ -401,3 +401,34 @@ img { display: block; max-width: 100%; }
     .wander-bot__crow { animation: none !important; }
     .wander-bot__bubble { transition: none; }
 }
+
+/* YouTube playback card */
+.now-section .spotify-card.is-playing[data-source^="youtube"] { grid-template-columns: 128px minmax(0, 1fr); gap: 18px; }
+.now-section .spotify-card.is-playing[data-source^="youtube"] :is(.album-cover-placeholder, .album-cover-container) { width: 128px; height: 128px; border-radius: 5px; overflow: hidden; }
+.now-section .spotify-card.is-playing[data-source^="youtube"] .song-info { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto auto 1fr; column-gap: 8px; align-content: start; min-height: 128px; }
+.now-section .spotify-card.is-playing[data-source^="youtube"] .spotify-header { grid-column: 1; grid-row: 1; margin: 0; color: var(--muted-text); font: 500 12px/1.3 var(--sans); white-space: nowrap; }
+.now-section .spotify-card.is-playing[data-source^="youtube"] .spotify-status { grid-column: 2; grid-row: 1; margin: 0; color: var(--accent-color); font-size: 12px; line-height: 1.3; white-space: nowrap; }
+.now-section .spotify-card.is-playing[data-source^="youtube"] .spotify-status::after { content: ' ↗'; }
+.now-section .spotify-card.is-playing[data-source^="youtube"] .song-title { grid-column: 1 / -1; margin-top: 7px; font-size: 22px; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.now-section .spotify-card.is-playing[data-source^="youtube"] :is(.song-artist, .song-album) { grid-column: 1 / -1; min-width: 0; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; font-size: 13px; }
+.now-section .spotify-card.is-playing[data-source^="youtube"] .playback-progress { grid-column: 1 / -1; grid-row: 5; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-self: end; padding-top: 8px; }
+.now-section .spotify-card.is-playing[data-source^="youtube"] .last-played { font-size: 11px; white-space: nowrap; }
+.now-section .spotify-card.is-playing[data-source^="youtube"] .song-artist { font-size: 15px; }
+.now-section .spotify-card.is-playing[data-source^="youtube"] .song-album { font-size: 14px; }
+@media (max-width: 680px) {
+    .now-section .spotify-card.is-playing[data-source^="youtube"] .song-title { font-size: 20px; }
+    .now-section .spotify-card.is-playing[data-source^="youtube"] :is(.song-artist, .song-album) { font-size: 13px; }
+}
+@media (max-width: 400px) {
+    .now-section .spotify-card.is-playing[data-source^="youtube"] { grid-template-columns: 104px minmax(0, 1fr); gap: 12px; }
+    .now-section .spotify-card.is-playing[data-source^="youtube"] :is(.album-cover-placeholder, .album-cover-container) { width: 104px; height: 104px; }
+    .now-section .spotify-card.is-playing[data-source^="youtube"] .song-info { min-height: 104px; }
+    .now-section .spotify-card.is-playing[data-source^="youtube"] .spotify-header,
+    .now-section .spotify-card.is-playing[data-source^="youtube"] .spotify-status { font-size: 11px; }
+    .now-section .spotify-card.is-playing[data-source^="youtube"] .song-title { font-size: 18px; margin-top: 5px; }
+}
+@media (max-width: 350px) {
+    .now-section .spotify-card.is-playing[data-source^="youtube"] { grid-template-columns: 90px minmax(0, 1fr); gap: 8px; }
+    .now-section .spotify-card.is-playing[data-source^="youtube"] :is(.album-cover-placeholder, .album-cover-container) { width: 90px; height: 90px; }
+    .now-section .spotify-card.is-playing[data-source^="youtube"] .song-info { column-gap: 4px; }
+}

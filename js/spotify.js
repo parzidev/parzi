@@ -36,6 +36,22 @@ const spotifyModule = (function () {
             return /^[A-Za-z0-9_-]{11}$/.test(id || '') ? id : '';
         } catch (_) { return ''; }
     }
+    function displayTrack(data, videoId) {
+        const original = data.track_name || '';
+        const artist = data.artists || '';
+        const album = data.album_name || '';
+        if (!videoId) return { title: original, artist, album };
+
+        let title = original.trim();
+        const prefix = title.match(/^(.+?)\s+[-–—]\s+(.+)$/u);
+        if (prefix && prefix[1].trim().toLowerCase() === artist.trim().toLowerCase()) title = prefix[2];
+        const label = /\s*[(\[]\s*(?:official\s+(?:(?:music|performance|lyric|live|audio)\s+)?video|official\s+audio|lyrics?|lyric\s+video|visualizer)\s*[)\]]$/i;
+        title = title.replace(label, '').trim() || title;
+        const version = title.match(/^(.+?)\s+[(\[]((?:live (?:from|at|in|on)|acoustic version|live version)\b[^)\]]*)[)\]]$/i);
+        if (version && !album) return { title: version[1], artist, album: version[2] };
+        return { title, artist, album };
+    }
+
     let progressState = {
         isPlaying: false,
         baseProgressMs: 0,
@@ -153,18 +169,24 @@ const spotifyModule = (function () {
         const progressBar = spotifyCard.querySelector('.progress-bar');
         const heading = spotifyCard.querySelector('.spotify-header');
         const source = platform(data);
+        const isYoutube = data.source === 'youtube' || data.source === 'youtube_music';
+        const videoId = isYoutube && data.is_playing ? youtubeId(data.track_url, data.source) : '';
+        const display = displayTrack(data, videoId);
         if (heading) heading.textContent = data.is_playing ? source : 'Spotify / YouTube';
 
         // Şarkı çalıyor mu durumunu güncelle
         if (data.is_playing) {
             spotifyCard.classList.add('is-playing');
+            spotifyCard.setAttribute('data-source', isYoutube ? data.source : 'spotify');
             spotifyStatus.textContent = 'Playing';
             syncSmoothProgress(data, requestedAt);
 
             // Albüm kapağını güncelle
             if (albumCover) {
                 const currentImage = albumCover.querySelector('img');
-                const nextImage = safeUrl(data.album_image, ['i.scdn.co', 'i.ytimg.com']);
+                // The 16:9 thumbnail avoids the baked-in bars on YouTube's 4:3 preview.
+                const nextImage = videoId ? 'https://i.ytimg.com/vi/' + videoId + '/mqdefault.jpg'
+                    : safeUrl(data.album_image, ['i.scdn.co', 'i.ytimg.com']);
                 const currentImageSrc = currentImage ? currentImage.getAttribute('src') : '';
 
                 if (!nextImage) {
@@ -178,7 +200,7 @@ const spotifyModule = (function () {
                     albumCover.removeAttribute('aria-label');
                     const image = document.createElement('img');
                     image.src = nextImage;
-                    image.alt = data.album_name || data.track_name || 'Album cover';
+                    image.alt = videoId ? '' : data.album_name || data.track_name || 'Album cover';
                     image.className = 'album-cover';
                     albumCover.appendChild(image);
                     albumCover.className = 'album-cover-container';
@@ -186,19 +208,27 @@ const spotifyModule = (function () {
             }
 
             // Şarkı bilgilerini güncelle
-            if (songTitle) songTitle.textContent = data.track_name;
-            if (songArtist) songArtist.textContent = data.artists;
-            if (songAlbum) songAlbum.textContent = data.album_name;
+            if (songTitle) {
+                songTitle.textContent = display.title;
+                if (videoId) songTitle.title = data.track_name;
+                else songTitle.removeAttribute('title');
+            }
+            if (songArtist) songArtist.textContent = display.artist;
+            if (songAlbum) songAlbum.textContent = display.album;
         } else {
             stopSmoothProgress();
             spotifyData.isPlaying = false;
             spotifyData.progress = 0;
             spotifyData.progressPercent = 0;
             spotifyCard.classList.remove('is-playing');
+            spotifyCard.removeAttribute('data-source');
             spotifyStatus.textContent = 'Not playing';
 
             // Spotify kapalı olduğunda özel mesaj göster (İngilizce)
-            if (songTitle) songTitle.textContent = 'Nothing playing';
+            if (songTitle) {
+                songTitle.textContent = 'Nothing playing';
+                songTitle.removeAttribute('title');
+            }
             if (songArtist) songArtist.textContent = '';
             if (songAlbum) songAlbum.textContent = '';
             if (lastPlayed) lastPlayed.textContent = `Checked at ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
@@ -217,8 +247,6 @@ const spotifyModule = (function () {
             }
         }
 
-        const isYoutube = data.source === 'youtube' || data.source === 'youtube_music';
-        const videoId = isYoutube ? youtubeId(data.track_url, data.source) : '';
         const trackUrl = !isYoutube && data.is_playing ? safeUrl(data.track_url || data.spotify_url, ['open.spotify.com']) : '';
         if (data.is_playing && (trackUrl || (videoId && progressState.isPlaying))) {
             if (videoId) spotifyStatus.textContent = 'Listen along';
@@ -233,13 +261,16 @@ const spotifyModule = (function () {
             };
             spotifyCard.tabIndex = 0;
             spotifyCard.setAttribute('role', 'link');
-            spotifyCard.setAttribute('aria-label', `${videoId ? 'Listen along to' : 'Listen to'} ${data.track_name} by ${data.artists} on ${videoId ? 'YouTube' : source}`);
+            spotifyCard.removeAttribute('aria-labelledby');
+            const label = videoId && display.album ? display.title + ' (' + display.album + ')' : display.title;
+            spotifyCard.setAttribute('aria-label', `${videoId ? 'Listen along to' : 'Listen to'} ${label} by ${display.artist} on ${videoId ? 'YouTube' : source}`);
             spotifyCard.style.cursor = 'pointer';
         } else {
             spotifyCard.onclick = null;
             spotifyCard.removeAttribute('tabindex');
             spotifyCard.removeAttribute('role');
             spotifyCard.removeAttribute('aria-label');
+            if (heading?.id) spotifyCard.setAttribute('aria-labelledby', heading.id);
             spotifyCard.style.cursor = 'default';
         }
     }
