@@ -18,14 +18,17 @@
             position: absolute; padding: 0; border: 0; background: none; cursor: pointer;
             touch-action: manipulation; -webkit-tap-highlight-color: transparent;
         }
-        #indir {
-            position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
-            min-height: 44px; padding: 0 16px; border: 0; border-radius: 0; cursor: pointer;
+        #dugmeler {
+            position: fixed; display: flex; flex-direction: column; gap: 8px; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+        }
+        @media (orientation: portrait) { #dugmeler { flex-direction: row; } }
+        #dugmeler button {
+            min-height: 44px; padding: 0 12px; border: 0; border-radius: 0; cursor: pointer;
             background: #1c1920; color: #fcf8fc; font: 600 14px/1 ui-monospace, Menlo, Consolas, monospace;
         }
-        #indir:hover { background: #312c32; }
-        #indir:active { background: #060507; }
-        #indir:focus-visible { outline: 2px solid #1c1920; outline-offset: 2px; }
+        #dugmeler button:hover { background: #312c32; }
+        #dugmeler button:active { background: #060507; }
+        #dugmeler button:focus-visible { outline: 2px solid #1c1920; outline-offset: 2px; }
         #sahne button:focus-visible { outline: 2px solid #fcf8fc; outline-offset: 2px; }
     </style>
 </head>
@@ -34,13 +37,16 @@
     <main id="sahne">
         <canvas role="img" aria-label="Işıklara dolanmış, başında yıldız olan siyah pikselli kedi"></canvas>
     </main>
-    <button id="indir" type="button">PNG indir</button>
+    <div id="dugmeler">
+        <button id="sus" type="button">Süsleri çıkar</button>
+        <button id="indir" type="button">PNG indir</button>
+    </div>
     <noscript>Kediyi görmek için JavaScript gerekiyor.</noscript>
 
     <script type="module">
         // Kedi, renkler ve lambalar bu dosyada. Başka bir model için yolu değiştir.
-        import model from './pixelart/siyah-kedi.js?v=20261226-parti2';
-        import { altResim, lambaPikselleri } from './pixelart/ciz.js?v=20261226-parti2';
+        import model from './pixelart/siyah-kedi.js?v=20261226-sade';
+        import { altResim, lambaPikselleri } from './pixelart/ciz.js?v=20261226-sade';
 
         const sahne = document.getElementById('sahne');
         const tuval = sahne.querySelector('canvas');
@@ -53,7 +59,8 @@
             return renk.map((v) => Math.round(parlak < 70 ? v + 20 : v * 0.9));
         };
 
-        const alt = altResim(model);
+        let suslu = true;
+        let alt = altResim(model, suslu);
         const azHareket = matchMedia('(prefers-reduced-motion: reduce)');
         const partide = () => model.parti.acik && !azHareket.matches;
         let kare = 1;
@@ -70,6 +77,7 @@
         // Ekranda en son çizilen an. PNG de aynı anla çizilir.
         let cizilenAn = null;
         function lambalariCiz() {
+            if (!suslu) return;
             cizilenAn = model.parti.acik ? (partide() ? performance.now() : 0) : null;
             lambaPikselleri(model, alt, cizilenAn, (x, y, renk) => boya(kalem, x, y, renk, kare, cizgi));
         }
@@ -82,7 +90,7 @@
             resim.height = model.boy * boy;
             const hedef = resim.getContext('2d');
             alt.forEach((satir, y) => satir.forEach((renk, x) => boya(hedef, x, y, renk, boy, ince)));
-            lambaPikselleri(model, alt, cizilenAn, (x, y, renk) => boya(hedef, x, y, renk, boy, ince));
+            if (suslu) lambaPikselleri(model, alt, cizilenAn, (x, y, renk) => boya(hedef, x, y, renk, boy, ince));
 
             const t = new Date();
             const saat = [t.getFullYear(), t.getMonth() + 1, t.getDate(), t.getHours(), t.getMinutes(), t.getSeconds()]
@@ -119,6 +127,16 @@
             }
             requestAnimationFrame(dongu);
         }
+
+        const susDugmesi = document.getElementById('sus');
+        susDugmesi.addEventListener('click', () => {
+            suslu = !suslu;
+            alt = altResim(model, suslu);
+            susDugmesi.textContent = suslu ? 'Süsleri çıkar' : 'Süsleri tak';
+            tuval.setAttribute('aria-label', suslu ? 'Işıklara dolanmış, başında yıldız olan siyah pikselli kedi' : 'Siyah pikselli kedi');
+            sahne.querySelectorAll('button').forEach((dugme) => { dugme.hidden = !suslu; });
+            ciz();
+        });
 
         for (const lamba of model.lambalar) {
             const dugme = document.createElement('button');

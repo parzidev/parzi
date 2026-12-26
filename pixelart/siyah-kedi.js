@@ -5,6 +5,8 @@
 //   Lambanın rengi ......... renk: 'kirmizi' | 'turuncu' | 'sari' | 'yesil' | 'mavi'
 //   Parti ışığı ............ parti.acik: true renkler dolaşır, false herkes kendi renginde durur
 //                            parti.sure: bir rengin kalma süresi (milisaniye), küçüldükçe hızlanır
+//   Süsler ................. sus: true olan parçalar ve lambalar "Süsleri çıkar" ile gizlenir,
+//                            sade: true olan parça yalnız o zaman çizilir
 //   Kedinin rengi .......... tuy.k kontur, tuy.o tüy, tuy.a kulak içi ve kuyruk ucu
 //   Göz rengi .............. goz (k üst halka, t halka, s alt halka, u/i göz bebeği, p parlama)
 //   Şekil .................. satirlar: her harf bir piksel, harfin rengi o parçanın renkler listesinde, nokta boş
@@ -174,7 +176,7 @@ export default {
       ],
     },
     {
-      ad: 'parilti', x: 50, y: 0, renkler: {"n": "#fbeeb7", "0": "#fcf8fc", "y": "#f8d58d"},
+      ad: 'parilti', sus: true, x: 50, y: 0, renkler: {"n": "#fbeeb7", "0": "#fcf8fc", "y": "#f8d58d"},
       satirlar: [
         'ynn0nny',
         '...n',
@@ -183,7 +185,7 @@ export default {
       ],
     },
     {
-      ad: 'yay', x: 46, y: 10, renkler: {"g": "#847e82", "k": "#605c61", "a": "#b6b0b5"},
+      ad: 'yay', sus: true, x: 46, y: 10, renkler: {"g": "#847e82", "k": "#605c61", "a": "#b6b0b5"},
       satirlar: [
         '.gg',
         '..g',
@@ -200,7 +202,7 @@ export default {
       ],
     },
     {
-      ad: 'yildiz', x: 43, y: 2, renkler: {"k": "#832118", "o": "#e14c35"},
+      ad: 'yildiz', sus: true, x: 43, y: 2, renkler: {"k": "#832118", "o": "#e14c35"},
       satirlar: [
         '....kk',
         '....kk',
@@ -363,7 +365,7 @@ export default {
       ],
     },
     {
-      ad: 'kablo', x: 16, y: 49, renkler: {"E": "#1c1920", "F": "#1b171f", "H": "#312c32", "I": "#2f3733", "L": "#33190c", "N": "#42211a", "O": "#473a1e", "U": "#283247", "a": "#26304f", "e": "#553c2e", "h": "#7d6529", "i": "#354b58", "j": "#7d432f", "k": "#324b7a", "p": "#3a5279", "t": "#664b15", "v": "#815025", "w": "#79642d", "z": "#42617b"},
+      ad: 'kablo', sus: true, x: 16, y: 49, renkler: {"E": "#1c1920", "F": "#1b171f", "H": "#312c32", "I": "#2f3733", "L": "#33190c", "N": "#42211a", "O": "#473a1e", "U": "#283247", "a": "#26304f", "e": "#553c2e", "h": "#7d6529", "i": "#354b58", "j": "#7d432f", "k": "#324b7a", "p": "#3a5279", "t": "#664b15", "v": "#815025", "w": "#79642d", "z": "#42617b"},
       satirlar: [
         '...............I...............................IOh',
         '..............................................I.Ot',
@@ -408,6 +410,39 @@ export default {
         '...aa',
         '.....ENj',
         '.......j',
+      ],
+    },
+    {
+      ad: 'sade duzeltme', sade: true, x: 25, y: 49, renkler: {"k": "#060507", "o": "#9f775c", "a": "#debb99", "b": "#e4ceb2", "c": "#1c1920", "d": "#ba9175"},
+      satirlar: [
+        '..............................k.......k',
+        '......k...............................k',
+        '......k................................k',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '....k.....................................k',
+        '.........................................k',
+        '',
+        '',
+        '.........k..................................o',
+        '.........k',
+        'aa',
+        '',
+        '',
+        '......................k',
+        '..b',
+        '..bb..............c',
+        '..b...............c',
+        '',
+        '',
+        '.dd.k',
       ],
     },
   ],

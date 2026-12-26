@@ -10,9 +10,11 @@ function gez({ x, y, satirlar }, is) {
 }
 
 // Lambasız resim. Lambalar her karede bunun üstüne boyanır.
-export function altResim(model) {
+// suslu false ise yıldız, yay, kablo gibi süsler de çizilmez.
+export function altResim(model, suslu = true) {
   const kare = Array.from({ length: model.boy }, () => Array(model.en).fill(null));
   for (const parca of model.parcalar) {
+    if (suslu ? parca.sade : parca.sus) continue;
     gez(parca, (x, y, harf) => { kare[y][x] = say(parca.renkler[harf]); });
   }
   return kare;
