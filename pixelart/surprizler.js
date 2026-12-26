@@ -1,4 +1,4 @@
-// Yirmi sürpriz. Her biri "ne kadar zaman geçti" sorusuna göre çizilir, durum saklamaz.
+// "Oyna" listesindekiler. Her biri "ne kadar zaman geçti" sorusuna göre çizilir, durum saklamaz.
 // Süreli olanlar bitince kendiliğinden kaybolur, ayar olanlar tekrar seçilene kadar kalır.
 
 export const SURPRIZLER = [
@@ -17,7 +17,6 @@ export const SURPRIZLER = [
   { id: 'pati', ad: 'Görünmez kedi', sure: 9000 },
   { id: 'duzen', ad: 'Işık düzeni' },
   { id: 'kurk', ad: 'Kürk değiştir' },
-  { id: 'goz', ad: 'Göz rengi' },
   { id: 'gozluk', ad: 'Havalı kedi', sure: 9000 },
   { id: 'ruya', ad: 'Rüyasına bak', sure: 14000 },
   { id: 'fisek', ad: 'Yılbaşı gecesi', sure: 14000 },
@@ -27,16 +26,10 @@ const SURE = Object.fromEntries(SURPRIZLER.map(({ id, sure }) => [id, sure]));
 
 const KURKLER = [
   { ad: 'Siyah' },
-  { ad: 'Sarman', tuy: { k: '#8a4516', o: '#d9853b', a: '#f3c58d', b: '#fff3df' }, goz: ['yesil', 'yesil'] },
-  { ad: 'Van kedisi', tuy: { k: '#a3978a', o: '#f4eee4', a: '#dc9550', b: '#a3978a' }, goz: ['mavi', 'kehribar'] },
-  { ad: 'Gri', tuy: { k: '#3f4653', o: '#7d8696', a: '#b3bac6', b: '#e8ebf0' }, goz: ['kehribar', 'kehribar'] },
+  { ad: 'Sarman', tuy: { k: '#8a4516', o: '#d9853b', a: '#f3c58d', b: '#fff3df' } },
+  { ad: 'Van kedisi', tuy: { k: '#a3978a', o: '#f4eee4', a: '#dc9550', b: '#a3978a' } },
+  { ad: 'Gri', tuy: { k: '#3f4653', o: '#7d8696', a: '#b3bac6', b: '#e8ebf0' } },
 ];
-const GOZLER = {
-  kehribar: { k: '#c16925', t: '#e38538', s: '#f6bb4a' },
-  yesil: { k: '#4c7a35', t: '#79ad4b', s: '#b6e06a' },
-  mavi: { k: '#3565a8', t: '#5ca3f5', s: '#a5dcff' },
-};
-const GOZ_SIRASI = [null, ['yesil', 'yesil'], ['mavi', 'mavi'], ['mavi', 'kehribar']];
 const DUZENLER = ['parti', 'kovalamaca', 'kalp', 'sabit'];
 
 // Jingle Bells nakaratı (James Pierpont, 1857). [nota, vuruş]
@@ -197,7 +190,7 @@ export function surprizKutusu(model, { simdi = () => Date.now(), rastgele = Math
   const [yuzX, yuzY] = model.hareket.yuz;
   let aktif = null;
   let sonraki = 40000;
-  const ayar = { diskar: false, ses: false, duzen: 0, kurk: 0, goz: 0 };
+  const ayar = { diskar: false, ses: false, duzen: 0, kurk: 0 };
   const tepe = new Map(); // kar kedinin üstünde biriksin diye her sütunun en üst pikseli
   for (const parca of model.parcalar.filter(({ ad }) => ['kafa', 'govde', 'kuyruk'].includes(ad))) {
     parca.satirlar.forEach((satir, j) => [...satir].forEach((harf, i) => {
@@ -216,9 +209,7 @@ export function surprizKutusu(model, { simdi = () => Date.now(), rastgele = Math
     if (id === 'diskar') { ayar.diskar = !ayar.diskar; return ayar.diskar ? 'Dışarıda kar var' : 'Kar durdu'; }
     if (id === 'ses') { ayar.ses = !ayar.ses; return ayar.ses ? 'Ses açık, kediyi sev' : 'Ses kapalı'; }
     if (id === 'duzen') { ayar.duzen = (ayar.duzen + 1) % DUZENLER.length; return `Işıklar: ${DUZENLER[ayar.duzen]}`; }
-    if (id === 'kurk') { ayar.kurk = (ayar.kurk + 1) % KURKLER.length; ayar.goz = 0; return KURKLER[ayar.kurk].ad; }
-    if (id === 'goz') { ayar.goz = (ayar.goz + 1) % GOZ_SIRASI.length; return `Gözler: ${(GOZ_SIRASI[ayar.goz] ?? ['kendi rengi']).filter((g, i, l) => l.indexOf(g) === i)
-      .map((g) => (g === 'yesil' ? 'yeşil' : g)).join(' ve ')}`; }
+    if (id === 'kurk') { ayar.kurk = (ayar.kurk + 1) % KURKLER.length; return KURKLER[ayar.kurk].ad; }
     return null;
   }
 
@@ -249,8 +240,6 @@ export function surprizKutusu(model, { simdi = () => Date.now(), rastgele = Math
 
     const kurk = KURKLER[ayar.kurk];
     if (kurk.tuy) d.tuy = kurk.tuy;
-    const gozler = GOZ_SIRASI[ayar.goz] ?? kurk.goz;
-    if (gozler) d.gozRenk = gozler.map((ad) => GOZLER[ad]);
 
     const duzen = DUZENLER[ayar.duzen];
     if (duzen === 'sabit') d.an = null;

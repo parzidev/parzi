@@ -56,6 +56,7 @@
             min-height: 44px; padding: 6px 10px; border: 0; border-radius: 0; cursor: pointer; text-align: left;
             background: #1c1920; color: #fcf8fc; font: 600 13px/1.25 ui-monospace, Menlo, Consolas, monospace;
         }
+        #surprizler button:last-child:nth-child(odd) { grid-column: 1 / -1; }
         #surprizler button:hover { background: #312c32; }
         #surprizler button:focus-visible { outline: 2px solid #f6bb4a; outline-offset: -3px; }
         @media (orientation: portrait) { #surprizler { left: 12px; right: 12px; width: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 104px); max-height: 60dvh; } }
@@ -76,9 +77,9 @@
         </div>
     </main>
     <p id="haber" role="status"></p>
-    <div id="surprizler" role="group" aria-label="Sürprizler" hidden></div>
+    <div id="surprizler" role="group" aria-label="Oyna" hidden></div>
     <div id="dugmeler">
-        <button id="surpriz" type="button" aria-expanded="false" aria-controls="surprizler">Sürprizler</button>
+        <button id="surpriz" type="button" aria-expanded="false" aria-controls="surprizler">Oyna</button>
         <button id="isik" type="button">Işığı kapat</button>
         <button id="sus" type="button">Süsleri çıkar</button>
         <button id="indir" type="button">PNG indir</button>
@@ -87,11 +88,11 @@
 
     <script type="module">
         // Kedi, renkler ve lambalar bu dosyada. Başka bir model için yolu değiştir.
-        import model from './pixelart/siyah-kedi.js?v=20261226-surpriz';
-        import { hazirla, kareCiz } from './pixelart/ciz.js?v=20261226-surpriz';
-        import { kediHuyu } from './pixelart/davranis.js?v=20261226-surpriz';
-        import { MELODI, SURPRIZLER, surprizKutusu } from './pixelart/surprizler.js?v=20261226-surpriz';
-        import * as ses from './pixelart/ses.js?v=20261226-surpriz';
+        import model from './pixelart/siyah-kedi.js?v=20261226-oyna';
+        import { hazirla, kareCiz } from './pixelart/ciz.js?v=20261226-oyna';
+        import { kediHuyu } from './pixelart/davranis.js?v=20261226-oyna';
+        import { MELODI, SURPRIZLER, surprizKutusu } from './pixelart/surprizler.js?v=20261226-oyna';
+        import * as ses from './pixelart/ses.js?v=20261226-oyna';
 
         const sahne = document.getElementById('sahne');
         const tuval = sahne.querySelector('canvas');

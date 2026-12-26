@@ -72,8 +72,8 @@ test('a lamp that is off does not light the dark room', () => {
   assert.ok(toplam(ac) > toplam(kapa) * 1.1);
 });
 
-test('all twenty surprises draw complete frames from start to end and then stop', () => {
-  assert.equal(SURPRIZLER.length, 20);
+test('every item in the play list draws complete frames from start to end and then stop', () => {
+  assert.equal(SURPRIZLER.length, 19);
   const alan = { x: -20, y: -6, en: 131, boy: 105 };
   const genis = hazirla(model, alan);
   for (const { id, sure } of SURPRIZLER) {

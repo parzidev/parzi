@@ -22,7 +22,6 @@ export const SAKIN = {
   bakis: [0, 0], // iki göz ayrı baksın diye bakisSag da verilebilir
   bebek: 'genis', // dar, genis
   tuy: null, // { k, o, a, b } kontur, tüy, kulak içi, bıyık; null ise modelin rengi
-  gozRenk: null, // [sol, sağ] için { k, t, s }
   lamba: null, // (sira, an) => ({ renk, isik }) parti düzeninin yerine geçer
   yildizGucu: 1,
   arka: null, // kedinin arkasına çizim: (koy) => koy(x, y, '#renk', parlar)
@@ -189,8 +188,6 @@ export function kareCiz(hazir, verilen, kedide = null) {
     if (ad.endsWith('goz')) {
       const deri = (tuy ?? hazir.parcalar.find((p) => p.ad === 'kafa').renkler).o;
       const sagda = ad.startsWith('sag');
-      const ozel = durum.gozRenk?.[sagda ? 1 : 0];
-      if (ozel) renkler = { ...renkler, ...Object.fromEntries(Object.entries(ozel).map(([harf, hex]) => [harf, renk(hex)])) };
       const tuyKoy = koyucu(durum.kafa, 0);
       parca.noktalar.forEach(([x, y]) => tuyKoy(x, y, deri));
       for (let i = -1; i < 8; i++) for (let j = 0; j < 7; j++) tuyKoy(parca.x + i, parca.y + j, deri);
