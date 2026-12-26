@@ -88,10 +88,10 @@
  <use xlink:href="#valance"/><use xlink:href="#valance" x="48"/><use xlink:href="#valance" x="96"/><use xlink:href="#valance" x="144"/><use xlink:href="#valance" x="192"/><use xlink:href="#valance" x="240"/><use xlink:href="#valance" x="288"/><use xlink:href="#valance" x="336"/><use xlink:href="#valance" x="384"/>
 </g>
 <!-- Enamel nameboard -->
-<path fill="#513628" d="M145 35h230v5h7v7h5v32h-5v7h-7v4H145v-4h-7v-7h-5V47h5v-7h7z"/>
-<path fill="#c98949" d="M146 39h228v5h6v6h3v26h-5v6h-6v4H148v-4h-6v-6h-5V50h5v-6h4z"/>
-<path fill="#fff0c8" d="M150 43h220v5h6v6h3v18h-5v6h-6v4H152v-4h-6v-6h-5V54h5v-6h4z"/>
-<path fill="#a97a48" d="M147 60h5v5h-5zM368 60h5v5h-5z"/>
+<path fill="#513628" d="M133 35h254v5h7v7h5v32h-5v7h-7v4H133v-4h-7v-7h-5V47h5v-7h7z"/>
+<path fill="#c98949" d="M134 39h252v5h6v6h3v26h-5v6h-6v4H136v-4h-6v-6h-5V50h5v-6h4z"/>
+<path fill="#fff0c8" d="M138 43h244v5h6v6h3v18h-5v6h-6v4H140v-4h-6v-6h-5V54h5v-6h4z"/>
+<path fill="#a97a48" d="M135 60h5v5h-5zM380 60h5v5h-5z"/>
 <use xlink:href="#lantern" x="34" y="130"/><use xlink:href="#lantern" x="464" y="130"/>
 <use xlink:href="#pot" transform="translate(21 215) scale(1.25)"/><use xlink:href="#pot" x="455" y="222"/>
 <use xlink:href="#pot" transform="translate(421 237) scale(.8)"/>

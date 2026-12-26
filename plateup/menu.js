@@ -26,7 +26,8 @@
       close: 'Kapat',
       options: 'Seçenekler',
       decision: 'Bot kararlarını gör',
-      description: 'PlateUp! için parzisfriend botları, tarifler ve geliştirme notları.',
+      description: "PlateUp! için Parzi's Friend botları, tarifler ve geliştirme notları.",
+      shareAlt: "Parzi's Friend tabelalı dükkân, dört çalışan ve taco panosu",
       categories: ['Tümü', 'Ana yemekler', 'Başlangıçlar', 'Yan yemekler', 'Tatlılar', 'İçecekler'],
       reports: {
         taco: 'Aşçı sade tacolara peynir ekleyebilir. Garson müşteri büfeye yürürken tepsiyi almaz.',
@@ -64,7 +65,8 @@
       close: 'Close',
       options: 'Options',
       decision: 'View bot decisions',
-      description: 'The parzisfriend mod for PlateUp! with recipes, bot decisions and release notes.',
+      description: "The Parzi's Friend mod for PlateUp! with recipes, bot decisions and release notes.",
+      shareAlt: "Shop with a Parzi's Friend sign, four staff members and a taco board",
       categories: ['All', 'Mains', 'Starters', 'Sides', 'Desserts', 'Drinks'],
       reports: {
         taco: 'The cook can add cheese to plain tacos. The waiter leaves the tray in place while a customer approaches the buffet.',
@@ -295,7 +297,10 @@
   function translate() {
     root.lang = language;
     t = copy[language];
-    document.querySelector('meta[name=description]').content = t.description;
+    document.querySelectorAll('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]')
+      .forEach((meta) => (meta.content = t.description));
+    document.querySelectorAll('meta[property="og:image:alt"], meta[name="twitter:image:alt"]')
+      .forEach((meta) => (meta.content = t.shareAlt));
     $('language').textContent = language === 'tr' ? 'EN' : 'TR';
     $('language').setAttribute('aria-label', t.switchLanguage);
     $('theme').setAttribute('aria-label', t.theme);
