@@ -106,7 +106,7 @@ export function kareCiz(hazir, verilen) {
     if (durum.suslu ? parca.sade : parca.sus) continue;
     const { ad, renkler } = parca;
     const kafada = ['kafa', 'biyik', 'yay', 'yildiz'].includes(ad) || ad.endsWith('goz');
-    const koy = koyucu(kafada ? durum.kafa : 0, ad.endsWith('goz') || ad === 'yildiz' || ad === 'parilti' ? 1 : 0);
+    const koy = koyucu(kafada ? durum.kafa : 0, ad.endsWith('goz') || ad === 'yildiz' ? 1 : 0);
     if (ad.endsWith('goz')) {
       const deri = hazir.parcalar.find((p) => p.ad === 'kafa').renkler.o;
       const tuyKoy = koyucu(durum.kafa, 0);

@@ -193,15 +193,6 @@ export default {
       ],
     },
     {
-      ad: 'parilti', sus: true, x: 50, y: 0, renkler: {"n": "#fbeeb7", "0": "#fcf8fc", "y": "#f8d58d"},
-      satirlar: [
-        'ynn0nny',
-        '...n',
-        '...n',
-        '...y',
-      ],
-    },
-    {
       ad: 'yay', sus: true, x: 46, y: 10, renkler: {"g": "#847e82", "k": "#605c61", "a": "#b6b0b5"},
       satirlar: [
         '.gg',
