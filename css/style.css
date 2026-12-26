@@ -209,7 +209,9 @@ img { display: block; max-width: 100%; }
 .progress-bar { width: 0; height: 100%; background: var(--accent-color); }
 .last-played { color: var(--muted-text); font-size: 13px; font-variant-numeric: tabular-nums; }
 .now-section .spotify-card.is-playing { grid-template-columns: minmax(0, 1fr); gap: 0; }
-.now-section .spotify-card.is-playing :is(.album-cover-placeholder, .album-cover-container, .spotify-header, .song-album, .spotify-status, .playback-progress) { display: none; }
+.now-section .spotify-card.is-playing :is(.album-cover-placeholder, .album-cover-container, .spotify-header, .song-album, .spotify-status) { display: none; }
+.now-section .spotify-card.is-playing .playback-progress { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; margin-top: 0; padding-top: 14px; }
+.now-section .spotify-card.is-playing .last-played { font-size: 12px; }
 .now-section .spotify-card.is-playing .song-artist { color: var(--muted-text); }
 .now-section .spotify-card[role="link"]:is(:hover, :focus-visible) .song-title { text-decoration: underline; text-underline-offset: .15em; }
 .spotify-card:not(.is-playing) { grid-template-columns: minmax(0, 1fr); }
