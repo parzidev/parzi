@@ -73,7 +73,7 @@ test('a lamp that is off does not light the dark room', () => {
 });
 
 test('every item in the play list draws complete frames from start to end and then stop', () => {
-  assert.equal(SURPRIZLER.length, 19);
+  assert.equal(SURPRIZLER.length, 18);
   const alan = { x: -20, y: -6, en: 131, boy: 105 };
   const genis = hazirla(model, alan);
   for (const { id, sure } of SURPRIZLER) {

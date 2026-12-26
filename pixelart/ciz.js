@@ -21,7 +21,6 @@ export const SAKIN = {
   goz: 'acik', // acik, yari, kapali, mutlu
   bakis: [0, 0], // iki göz ayrı baksın diye bakisSag da verilebilir
   bebek: 'genis', // dar, genis
-  tuy: null, // { k, o, a, b } kontur, tüy, kulak içi, bıyık; null ise modelin rengi
   lamba: null, // (sira, an) => ({ renk, isik }) parti düzeninin yerine geçer
   yildizGucu: 1,
   arka: null, // kedinin arkasına çizim: (koy) => koy(x, y, '#renk', parlar)
@@ -153,7 +152,6 @@ export function kareCiz(hazir, verilen, kedide = null) {
   const { model, alan, oda } = hazir;
   const { hareket } = model;
   const kare = oda.slice();
-  const tuy = durum.tuy && Object.fromEntries(Object.entries(durum.tuy).map(([harf, hex]) => [harf, renk(hex)]));
   const parlar = new Uint8Array(kare.length); // karanlıkta kendi ışığı olan pikseller
   const koyucu = (dy, isikli, kediden = 1) => (x, y, renk) => {
     const sutun = x - alan.x;
@@ -179,14 +177,11 @@ export function kareCiz(hazir, verilen, kedide = null) {
   for (const parca of hazir.parcalar) {
     if (durum.suslu ? parca.sade : parca.sus) continue;
     const { ad } = parca;
-    let { renkler } = parca;
-    if (tuy && ['kafa', 'govde', 'kuyruk'].includes(ad)) renkler = tuy;
-    if (tuy && ad === 'biyik') renkler = { b: tuy.b };
-    if (tuy && parca.sade) renkler = { ...renkler, k: tuy.k, c: tuy.o };
+    const { renkler } = parca;
     const kafada = ['kafa', 'biyik', 'yay', 'yildiz'].includes(ad) || ad.endsWith('goz');
     const koy = koyucu(kafada ? durum.kafa : 0, ad.endsWith('goz') || (ad === 'yildiz' && durum.yildizGucu > 0) ? 1 : 0, ad === 'golge' ? 0 : 1);
     if (ad.endsWith('goz')) {
-      const deri = (tuy ?? hazir.parcalar.find((p) => p.ad === 'kafa').renkler).o;
+      const deri = hazir.parcalar.find((p) => p.ad === 'kafa').renkler.o;
       const sagda = ad.startsWith('sag');
       const tuyKoy = koyucu(durum.kafa, 0);
       parca.noktalar.forEach(([x, y]) => tuyKoy(x, y, deri));
@@ -220,11 +215,8 @@ export function kareCiz(hazir, verilen, kedide = null) {
       for (const [x, y, harf] of n) {
         const yer = (y - alan.y) * alan.en + x - alan.x;
         const seviye = harf - 1;
-        // Siyah tüyde ışımanın rengi modelde yazılı, açık tüyde ise tüyle karışır.
-        kare[yer] = tuy && seviye > 2
-          ? karistir(kare[yer], acik[1], isik * (seviye === 3 ? 0.5 : 0.25))
-          : karistir(seviye < 3 ? kapali[seviye] : kare[yer], acik[seviye], isik);
-        if (isik > 0) parlar[yer] = tuy && seviye > 2 ? 0 : 1;
+        kare[yer] = karistir(seviye < 3 ? kapali[seviye] : kare[yer], acik[seviye], isik);
+        if (isik > 0) parlar[yer] = 1;
         if (kedide) kedide[yer] = 1;
       }
       if (isik > 0) isiklar.push({ renk: acik[1], harita, isik });

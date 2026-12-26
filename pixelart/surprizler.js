@@ -16,7 +16,6 @@ export const SURPRIZLER = [
   { id: 'ses', ad: 'Mırıltı sesi' },
   { id: 'pati', ad: 'Görünmez kedi', sure: 9000 },
   { id: 'duzen', ad: 'Işık düzeni' },
-  { id: 'kurk', ad: 'Kürk değiştir' },
   { id: 'gozluk', ad: 'Havalı kedi', sure: 9000 },
   { id: 'ruya', ad: 'Rüyasına bak', sure: 14000 },
   { id: 'fisek', ad: 'Yılbaşı gecesi', sure: 14000 },
@@ -24,12 +23,6 @@ export const SURPRIZLER = [
 ];
 const SURE = Object.fromEntries(SURPRIZLER.map(({ id, sure }) => [id, sure]));
 
-const KURKLER = [
-  { ad: 'Siyah' },
-  { ad: 'Sarman', tuy: { k: '#8a4516', o: '#d9853b', a: '#f3c58d', b: '#fff3df' } },
-  { ad: 'Van kedisi', tuy: { k: '#a3978a', o: '#f4eee4', a: '#dc9550', b: '#a3978a' } },
-  { ad: 'Gri', tuy: { k: '#3f4653', o: '#7d8696', a: '#b3bac6', b: '#e8ebf0' } },
-];
 const DUZENLER = ['parti', 'kovalamaca', 'kalp', 'sabit'];
 
 // Jingle Bells nakaratı (James Pierpont, 1857). [nota, vuruş]
@@ -190,7 +183,7 @@ export function surprizKutusu(model, { simdi = () => Date.now(), rastgele = Math
   const [yuzX, yuzY] = model.hareket.yuz;
   let aktif = null;
   let sonraki = 40000;
-  const ayar = { diskar: false, ses: false, duzen: 0, kurk: 0 };
+  const ayar = { diskar: false, ses: false, duzen: 0 };
   const tepe = new Map(); // kar kedinin üstünde biriksin diye her sütunun en üst pikseli
   for (const parca of model.parcalar.filter(({ ad }) => ['kafa', 'govde', 'kuyruk'].includes(ad))) {
     parca.satirlar.forEach((satir, j) => [...satir].forEach((harf, i) => {
@@ -209,7 +202,6 @@ export function surprizKutusu(model, { simdi = () => Date.now(), rastgele = Math
     if (id === 'diskar') { ayar.diskar = !ayar.diskar; return ayar.diskar ? 'Dışarıda kar var' : 'Kar durdu'; }
     if (id === 'ses') { ayar.ses = !ayar.ses; return ayar.ses ? 'Ses açık, kediyi sev' : 'Ses kapalı'; }
     if (id === 'duzen') { ayar.duzen = (ayar.duzen + 1) % DUZENLER.length; return `Işıklar: ${DUZENLER[ayar.duzen]}`; }
-    if (id === 'kurk') { ayar.kurk = (ayar.kurk + 1) % KURKLER.length; return KURKLER[ayar.kurk].ad; }
     return null;
   }
 
@@ -237,9 +229,6 @@ export function surprizKutusu(model, { simdi = () => Date.now(), rastgele = Math
     if (id === 'gun') saat = mod(saat + t / SURE.gun * 24, 24);
     if (['ay', 'fisek', 'kesinti'].includes(id)) saat = 0;
     arka.push((koy) => pencere(koy, { ms, saat, kar: ayar.diskar, an, sahne: id, t }));
-
-    const kurk = KURKLER[ayar.kurk];
-    if (kurk.tuy) d.tuy = kurk.tuy;
 
     const duzen = DUZENLER[ayar.duzen];
     if (duzen === 'sabit') d.an = null;
