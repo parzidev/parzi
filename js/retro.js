@@ -105,7 +105,7 @@
         const session = current = { abort:new AbortController(), moved:[], history:['home'], index:0, scroll:{ x:window.scrollX, y:window.scrollY }, focus:document.activeElement };
         try {
             if (!cachedMarkup) {
-                const response = await fetch('/2004/index.html', { signal:session.abort.signal });
+                const response = await fetch('/2004/index.html?v=20261226-age', { signal:session.abort.signal });
                 if (!response.ok) throw new Error('2004 page unavailable');
                 const html = new DOMParser().parseFromString(await response.text(),'text/html');
                 const template = html.getElementById('retro-desktop');
@@ -151,8 +151,11 @@
                 set('[data-xp-server-status]','Online'); set('[data-xp-cpu]',data.cpu_percent.toFixed(1)+'%');
                 set('[data-xp-ram]',data.ram_used+' / '+data.ram_total+' ('+data.ram_percent.toFixed(1)+'%)');
                 set('[data-xp-disk]',data.disk_used+' / '+data.disk_total+' ('+data.disk_percent.toFixed(1)+'%)');
-                const mins = Math.floor(data.uptime_seconds/60); set('[data-xp-uptime]',Math.floor(mins/1440)+'d '+Math.floor(mins%1440/60)+'h '+mins%60+'m');
-            } catch (_) { set('[data-xp-server-status]','Unavailable'); }
+                set('[data-xp-uptime]', formatServerAge(data.timestamp));
+            } catch (_) {
+                set('[data-xp-server-status]', 'Unavailable');
+                set('[data-xp-uptime]', formatServerAge());
+            }
         };
         track(); stats();
         session.network = window.setInterval(()=>{ if (!document.hidden) { track();stats(); } },30000);
