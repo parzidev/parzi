@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <link rel="stylesheet" href="css/anatomy.css?v=20261215-inspect">
-    <link rel="stylesheet" href="css/style.css?v=20261226-song-only">
+    <link rel="stylesheet" href="css/style.css?v=20261226-artwork">
     <link rel="stylesheet" href="css/bosphorus.css?v=20261225-shore">
     <link rel="stylesheet" href="css/inertia.css?v=20261213-room3">
     <link rel="stylesheet" href="css/retro.css?v=20261226-sources">
@@ -153,20 +153,28 @@
 
 
             <div class="now-section">
-                <section class="spotify-card" aria-labelledby="spotify-heading">
-                    <div class="album-cover-placeholder" aria-label="Album cover unavailable"></div>
-                    <div class="song-info">
-                        <h2 id="spotify-heading" class="section-label spotify-header">Spotify / YouTube</h2>
-                        <p class="song-title">Loading track…</p>
-                        <p class="song-artist">—</p>
-                        <p class="song-album"></p>
-                        <p class="spotify-status">Loading</p>
-                        <div class="playback-progress">
-                            <div class="progress-container"><div class="progress-bar"></div></div>
-                            <p class="last-played">—</p>
-                        </div>
+                <div class="now-music">
+                    <img class="itunes-art" width="100" height="100" alt="" referrerpolicy="no-referrer" hidden>
+                    <div>
+                        <section class="spotify-card" aria-labelledby="spotify-heading">
+                            <div class="album-cover-placeholder" aria-label="Album cover unavailable"></div>
+                            <div class="song-info">
+                                <h2 id="spotify-heading" class="section-label spotify-header">Spotify / YouTube</h2>
+                                <p class="song-title">Loading track…</p>
+                                <p class="song-artist">—</p>
+                                <p class="song-album"></p>
+                                <p class="spotify-status">Loading</p>
+                                <div class="playback-progress">
+                                    <div class="progress-container"><div class="progress-bar"></div></div>
+                                    <p class="last-played">—</p>
+                                </div>
+                            </div>
+                        </section>
+                        <a class="itunes-link" target="_blank" rel="noopener noreferrer" hidden>
+                            <img src="images/itunes-badge.png" width="110" height="32" alt="Get it on iTunes Store">
+                        </a>
                     </div>
-                </section>
+                </div>
 
                 <section class="sleep-section" aria-labelledby="sleep-heading">
                     <h2 id="sleep-heading" class="section-label">Sleep</h2>
@@ -286,7 +294,7 @@
     <script src="js/time.js?v=20261213-tour"></script>
     <script src="js/bosphorus.js?v=20261225-lamps" defer></script>
     <script src="js/weather.js?v=20261225-shore"></script>
-    <script src="js/spotify.js?v=20261226-card-live"></script>
+    <script src="js/spotify.js?v=20261226-artwork"></script>
     <script src="js/fitbit.js?v=df7041003b39"></script>
     <script src="js/server.js?v=20261226-uptime"></script>
     <script src="js/github.js?v=20261208-summary"></script>

@@ -184,6 +184,11 @@ img { display: block; max-width: 100%; }
 .location { color: var(--muted-text); margin-bottom: 4px; }
 
 .now-section { display: grid; grid-template-columns: minmax(300px, 1.4fr) minmax(170px, .75fr) minmax(235px, .9fr); gap: 28px; border-bottom: 1px solid var(--panel-border); align-items: start; padding: 18px 0 36px; }
+.now-music { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.now-music > div { flex: 1; min-width: 0; }
+.now-music [hidden] { display: none; }
+.itunes-art { flex: none; width: min(100px, 30%); height: auto; aspect-ratio: 1; }
+.itunes-link { display: block; width: fit-content; margin-top: 10px; }
 .spotify-card { min-width: 0; display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 24px; padding-right: 0; }
 .album-cover-placeholder, .album-cover-container { width: 128px; height: 128px; background: var(--panel-bg); }
 .album-cover-placeholder { position: relative; }
@@ -325,7 +330,8 @@ img { display: block; max-width: 100%; }
     .profile-details > div { grid-template-columns: 69px minmax(0, 1fr); gap: 9px; }
 
     .now-section { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
-    .spotify-card { grid-column: 1 / -1; grid-template-columns: 100px minmax(0, 1fr); gap: 18px; }
+    .now-music { grid-column: 1 / -1; }
+    .spotify-card { grid-template-columns: 100px minmax(0, 1fr); gap: 18px; }
     .album-cover-placeholder, .album-cover-container { width: 100px; height: 100px; }
     .fitbit-card { gap: 14px; padding-left: 0; }
 
@@ -360,7 +366,8 @@ img { display: block; max-width: 100%; }
     .time { font-size: 43px; }
     .weather-readout { font-size: 15px; padding-left: 14px; }
     .now-section { grid-template-columns: minmax(0, 1fr); padding: 22px 0 28px; }
-    .spotify-card { grid-column: auto; grid-template-columns: 120px minmax(0, 1fr); gap: 22px; }
+    .now-music { grid-column: auto; }
+    .spotify-card { grid-template-columns: 120px minmax(0, 1fr); gap: 22px; }
     .album-cover-placeholder, .album-cover-container { width: 120px; height: 120px; }
     .song-title { font-size: 21px; }
     .song-artist { font-size: 13px; }

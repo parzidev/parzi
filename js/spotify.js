@@ -157,6 +157,26 @@ const spotifyModule = (function () {
         }
     }
 
+    function updateArtwork(data, videoId) {
+        const image = document.querySelector('.itunes-art');
+        const badge = document.querySelector('.itunes-link');
+        if (!image || !badge) return;
+        const store = videoId && safeUrl(data.apple_track_url, ['music.apple.com', 'itunes.apple.com']);
+        const src = store && /^https:\/\/is\d+(?:-ssl)?\.mzstatic\.com\/image\//.test(data.apple_artwork_url)
+            ? data.apple_artwork_url : '';
+        if (src && image.getAttribute('src') === src && badge.getAttribute('href') === store) return;
+        image.hidden = badge.hidden = true;
+        image.onload = null;
+        image.removeAttribute('src');
+        badge.removeAttribute('href');
+        if (!src) return;
+        badge.href = store;
+        image.onload = () => {
+            if (image.getAttribute('src') === src && image.naturalWidth) image.hidden = badge.hidden = false;
+        };
+        image.src = src;
+    }
+
     // Spotify kartını güncelleme fonksiyonu
     function updateSpotifyCard(data, requestedAt = Date.now()) {
         const spotifyCard = document.querySelector('.spotify-card');
@@ -172,6 +192,7 @@ const spotifyModule = (function () {
         const isYoutube = data.source === 'youtube' || data.source === 'youtube_music';
         const videoId = isYoutube && data.is_playing ? youtubeId(data.track_url, data.source) : '';
         const display = displayTrack(data, videoId);
+        updateArtwork(data, videoId);
         if (heading) heading.textContent = data.is_playing ? source : 'Spotify / YouTube';
 
         // Şarkı çalıyor mu durumunu güncelle
