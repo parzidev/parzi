@@ -161,7 +161,7 @@ const spotifyModule = (function () {
         const image = document.querySelector('.itunes-art');
         if (!image) return;
         const src = videoId && /^https:\/\/is\d+(?:-ssl)?\.mzstatic\.com\/image\//.test(data.apple_artwork_url)
-            ? data.apple_artwork_url : '';
+            ? data.apple_artwork_url : videoId ? 'https://i.ytimg.com/vi/' + videoId + '/mqdefault.jpg' : '';
         if (src && image.getAttribute('src') === src) return;
         image.hidden = true;
         image.onload = null;
