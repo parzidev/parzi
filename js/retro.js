@@ -105,7 +105,7 @@
         const session = current = { abort:new AbortController(), moved:[], history:['home'], index:0, scroll:{ x:window.scrollX, y:window.scrollY }, focus:document.activeElement };
         try {
             if (!cachedMarkup) {
-                const response = await fetch('/2004/index.html?v=20261226-uptime', { signal:session.abort.signal });
+                const response = await fetch('/2004/index.html?v=20261226-sources', { signal:session.abort.signal });
                 if (!response.ok) throw new Error('2004 page unavailable');
                 const html = new DOMParser().parseFromString(await response.text(),'text/html');
                 const template = html.getElementById('retro-desktop');
@@ -134,17 +134,6 @@
     async function loadStandalone(session) {
         const read = async (url, idleOn404 = false) => { const response = await fetch(url,{ signal:session.abort.signal }); if (idleOn404 && response.status === 404) return { is_playing:false }; if (!response.ok) throw new Error('Unavailable'); return response.json(); };
         const set = (selector,value) => { if (current === session) text(session.view,selector,value); };
-        const track = async () => {
-            try {
-                const data = await read('https://spoti.parzi.dev/api/public/currently-playing?username=31stgqfrikmgl3jhingnah3qoz2y&view=portfolio', true);
-                set('[data-xp-track]',data.is_playing ? data.track_name : data.available === false ? 'Spotify unavailable' : 'Nothing playing'); set('[data-xp-artist]',data.is_playing ? data.artists : '');
-            } catch (_) {
-                set('[data-xp-track]','Spotify unavailable');
-                set('[data-xp-artist]','');
-            }
-            const target = session.view.querySelector('[data-xp-music-page]');
-            if (current === session) target.replaceChildren(...Array.from(session.view.querySelector('[data-xp-slot="music"]').childNodes).map(node=>node.cloneNode(true)));
-        };
         const stats = async () => {
             try {
                 const data = await read('https://dashboard.parzi.dev/api');
@@ -157,8 +146,8 @@
                 set('[data-xp-uptime]', formatServerUptime());
             }
         };
-        track(); stats();
-        session.network = window.setInterval(()=>{ if (!document.hidden) { track();stats(); } },30000);
+        spotifyModule.init(); stats();
+        session.network = window.setInterval(()=>{ if (!document.hidden) { stats(); } },30000);
         try { const data = await read('/data/github-activity.json'); set('[data-xp-contributions]',data.contributions.total);set('[data-xp-stars]',data.stats.stars); } catch (_) {}
         try { const data = await read('https://api.open-meteo.com/v1/forecast?latitude=41.18&longitude=28.73&current=temperature_2m,wind_speed_10m&wind_speed_unit=ms&timezone=Europe%2FIstanbul');set('[data-xp-weather]',Math.round(data.current.temperature_2m)+'°C · '+Math.round(data.current.wind_speed_10m)+' m/s'); } catch (_) { set('[data-xp-weather]','Weather unavailable'); }
         try { const data = await read('https://fitbit.parzi.dev/api/adim?view=portfolio'); const steps = data['activities-steps']?.[0]; if (steps) set('[data-xp-slot="steps"]',Number(steps.value).toLocaleString('en-GB')+' steps · '+steps.dateTime); } catch (_) {}

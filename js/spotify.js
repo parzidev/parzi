@@ -13,7 +13,17 @@ const spotifyModule = (function () {
         progressPercent: 0,
         spotifyUrl: ''
     };
+    let requestNumber = 0;
     let progressAnimationFrame = null;
+    function platform(data) {
+        return data.source === 'youtube_music' ? 'YouTube Music' : data.source === 'youtube' ? 'YouTube' : 'Spotify';
+    }
+    function safeUrl(value, hosts) {
+        try {
+            const url = new URL(value);
+            return url.protocol === 'https:' && !url.username && !url.password && hosts.includes(url.hostname) ? url.href : '';
+        } catch (_) { return ''; }
+    }
     let progressState = {
         isPlaying: false,
         baseProgressMs: 0,
@@ -47,10 +57,12 @@ const spotifyModule = (function () {
 
     // Spotify'da çalan şarkıyı getirme fonksiyonu
     async function fetchCurrentlyPlaying() {
+        const request = ++requestNumber;
         try {
             // Artık CORS sorunu çözüldüğü için doğrudan API'ye istek yapabiliriz
             const response = await fetch('https://spoti.parzi.dev/api/public/currently-playing?username=31stgqfrikmgl3jhingnah3qoz2y&view=portfolio');
 
+            if (request !== requestNumber) return;
             if (!response.ok) {
                 if (response.status !== 403 && response.status !== 404) {
                     console.warn(`Spotify API hatası: ${response.status}`);
@@ -63,6 +75,7 @@ const spotifyModule = (function () {
             }
 
             const data = await response.json();
+            if (request !== requestNumber) return;
 
             // Global değişkenleri güncelle
             spotifyData = {
@@ -74,7 +87,7 @@ const spotifyModule = (function () {
                 albumImage: data.album_image,
                 duration: data.duration?.ms || 0,
                 progress: data.progress?.ms || 0,
-                progressPercent: data.progress_percent || 0,
+                progressPercent: data.progress?.percent || data.progress_percent || 0,
                 spotifyUrl: data.spotify_url
             };
 
@@ -82,6 +95,7 @@ const spotifyModule = (function () {
             updateSpotifyCard(data);
 
         } catch (error) {
+            if (request !== requestNumber) return;
             // API hatası durumunda, "kapalı" durumu gibi göster
             const data = { is_playing: false };
             updateSpotifyCard(data);
@@ -98,6 +112,9 @@ const spotifyModule = (function () {
         const spotifyStatus = spotifyCard.querySelector('.spotify-status');
         const lastPlayed = spotifyCard.querySelector('.last-played');
         const progressBar = spotifyCard.querySelector('.progress-bar');
+        const heading = spotifyCard.querySelector('.spotify-header');
+        const source = platform(data);
+        if (heading) heading.textContent = data.is_playing ? source : 'Spotify / YouTube';
 
         // Şarkı çalıyor mu durumunu güncelle
         if (data.is_playing) {
@@ -108,7 +125,7 @@ const spotifyModule = (function () {
             // Albüm kapağını güncelle
             if (albumCover) {
                 const currentImage = albumCover.querySelector('img');
-                const nextImage = data.album_image || '';
+                const nextImage = safeUrl(data.album_image, ['i.scdn.co', 'i.ytimg.com']);
                 const currentImageSrc = currentImage ? currentImage.getAttribute('src') : '';
 
                 if (!nextImage) {
@@ -162,13 +179,15 @@ const spotifyModule = (function () {
         }
 
         // Spotify kartına tıklandığında şarkıya yönlendir (şarkı çalıyorsa)
-        if (data.is_playing && data.spotify_url) {
+        const hosts = data.source === 'youtube_music' ? ['music.youtube.com'] : data.source === 'youtube' ? ['www.youtube.com', 'youtube.com', 'youtu.be'] : ['open.spotify.com'];
+        const trackUrl = data.is_playing ? safeUrl(data.track_url || data.spotify_url, hosts) : '';
+        if (trackUrl) {
             spotifyCard.onclick = function () {
-                window.open(data.spotify_url, '_blank', 'noopener,noreferrer');
+                window.open(trackUrl, '_blank', 'noopener,noreferrer');
             };
             spotifyCard.tabIndex = 0;
             spotifyCard.setAttribute('role', 'link');
-            spotifyCard.setAttribute('aria-label', `Listen to ${data.track_name} by ${data.artists} on Spotify`);
+            spotifyCard.setAttribute('aria-label', `Listen to ${data.track_name} by ${data.artists} on ${source}`);
             // Kartın tıklanabilir olduğunu belirtmek için stil ekle
             spotifyCard.style.cursor = 'pointer';
         } else {
@@ -182,14 +201,14 @@ const spotifyModule = (function () {
     }
 
     function syncSmoothProgress(data) {
-        const durationMs = data.duration?.ms || 0;
-        const progressMs = data.progress?.ms || 0;
+        const durationMs = Math.max(0, Number(data.duration?.ms) || 0);
+        const progressMs = Math.min(durationMs, Math.max(0, Number(data.progress?.ms) || 0));
 
         if (!durationMs) {
             stopSmoothProgress();
             const progressBar = document.querySelector('.spotify-card .progress-bar');
             const lastPlayed = document.querySelector('.spotify-card .last-played');
-            if (progressBar) progressBar.style.width = `${data.progress_percent || 0}%`;
+            if (progressBar) progressBar.style.width = `${Math.min(100, Math.max(0, Number(data.progress?.percent ?? data.progress_percent) || 0))}%`;
             if (lastPlayed && data.progress?.formatted && data.duration?.formatted) {
                 lastPlayed.textContent = `${data.progress.formatted} / ${data.duration.formatted}`;
             }
@@ -200,6 +219,7 @@ const spotifyModule = (function () {
             isPlaying: true,
             baseProgressMs: progressMs,
             durationMs: durationMs,
+            playbackRate: Number.isFinite(data.playback_rate) && data.playback_rate > 0 ? data.playback_rate : 1,
             syncedAt: Date.now(),
             lastRenderedSecond: -1
         };
@@ -241,7 +261,7 @@ const spotifyModule = (function () {
 
         const elapsedMs = progressState.isPlaying ? Date.now() - progressState.syncedAt : 0;
         const currentProgressMs = Math.min(
-            progressState.baseProgressMs + elapsedMs,
+            progressState.baseProgressMs + elapsedMs * progressState.playbackRate,
             progressState.durationMs
         );
         const progressPercent = (currentProgressMs / progressState.durationMs) * 100;

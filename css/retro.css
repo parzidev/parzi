@@ -75,7 +75,8 @@ html[data-retro] .page-container { display:none !important; }
 #retro-desktop .xp-statusbar svg { width:14px; height:14px; }
 #retro-desktop .spotify-card { display:grid; grid-template-columns:56px minmax(0,1fr); gap:10px; font:11px Tahoma,Verdana,sans-serif; padding:0; border:0; }
 #retro-desktop .spotify-card:not(.is-playing) { grid-template-columns:1fr; }
-#retro-desktop .spotify-header { display:none; }
+#retro-desktop .spotify-header { display:block; margin:0 0 4px; font:bold 10px Tahoma,Verdana,sans-serif; }
+#retro-desktop .spotify-card:not(.is-playing) :is(.album-cover-placeholder,.spotify-status,.playback-progress) { display:none; }
 #retro-desktop .song-title { margin:0 0 4px; font:bold 12px Tahoma,Verdana,sans-serif; }
 #retro-desktop :is(.song-artist,.song-album,.spotify-status,.last-played) { margin:3px 0; font:10px Tahoma,Verdana,sans-serif; }
 #retro-desktop :is(.album-cover-container,.album-cover-placeholder) { width:56px;height:56px; }
