@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://parzi.dev/pixelart.html">
     <meta property="og:title" content="Kedi">
     <meta property="og:description" content="Işıklara dolanmış siyah bir kedi, 91 x 93 piksel.">
-    <meta property="og:image" content="https://parzi.dev/pixelart/kart.png?v=3">
+    <meta property="og:image" content="https://parzi.dev/pixelart/kart.png?v=4">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="Karanlık odada renkli ışıklara dolanmış siyah pikselli kedi">
@@ -38,7 +38,7 @@
         }
         @media (orientation: portrait) {
             #dugmeler { flex-flow: row wrap; justify-content: center; left: 12px; right: 12px; }
-            #dugmeler button { padding: 0 10px; font-size: 13px; }
+            #dugmeler button { flex: 1 1 40%; padding: 0 10px; font-size: 13px; }
         }
         #dugmeler button:hover { background: #312c32; }
         #dugmeler button:active { background: #060507; }
@@ -46,6 +46,25 @@
         .gece #dugmeler button { background: #e4ceb2; color: #1c1920; }
         .gece #dugmeler button:hover { background: #fcf8fc; }
         .gece #dugmeler button:focus-visible { outline-color: #fcf8fc; }
+        #surprizler {
+            position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 208px);
+            display: grid; grid-template-columns: 1fr 1fr; gap: 1px; width: min(340px, 100vw - 24px); box-sizing: border-box;
+            max-height: calc(100dvh - 244px); overflow-y: auto; overscroll-behavior: contain; color-scheme: dark; background: #4a434c; border: 4px solid #1c1920;
+        }
+        #surprizler[hidden] { display: none; }
+        #surprizler button {
+            min-height: 44px; padding: 6px 10px; border: 0; border-radius: 0; cursor: pointer; text-align: left;
+            background: #1c1920; color: #fcf8fc; font: 600 13px/1.25 ui-monospace, Menlo, Consolas, monospace;
+        }
+        #surprizler button:hover { background: #312c32; }
+        #surprizler button:focus-visible { outline: 2px solid #f6bb4a; outline-offset: -3px; }
+        @media (orientation: portrait) { #surprizler { left: 12px; right: 12px; width: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 104px); max-height: 60dvh; } }
+        @media (orientation: landscape) and (max-height: 620px) { #surprizler { bottom: 12px; right: 164px; max-height: calc(100dvh - 24px); } }
+        #haber {
+            position: fixed; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); margin: 0; padding: 10px 14px;
+            background: #1c1920; color: #fcf8fc; font: 600 14px/1.2 ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; pointer-events: none;
+        }
+        #haber:empty { display: none; }
         #sahne button:focus-visible { outline: 2px solid #fcf8fc; outline-offset: 2px; }
     </style>
 </head>
@@ -56,7 +75,10 @@
             <canvas role="img" aria-label="Işıklara dolanmış, başında yıldız olan siyah pikselli kedi"></canvas>
         </div>
     </main>
+    <p id="haber" role="status"></p>
+    <div id="surprizler" role="group" aria-label="Sürprizler" hidden></div>
     <div id="dugmeler">
+        <button id="surpriz" type="button" aria-expanded="false" aria-controls="surprizler">Sürprizler</button>
         <button id="isik" type="button">Işığı kapat</button>
         <button id="sus" type="button">Süsleri çıkar</button>
         <button id="indir" type="button">PNG indir</button>
@@ -65,9 +87,11 @@
 
     <script type="module">
         // Kedi, renkler ve lambalar bu dosyada. Başka bir model için yolu değiştir.
-        import model from './pixelart/siyah-kedi.js?v=20261226-oda';
-        import { hazirla, kareCiz } from './pixelart/ciz.js?v=20261226-oda';
-        import { kediHuyu } from './pixelart/davranis.js?v=20261226-oda';
+        import model from './pixelart/siyah-kedi.js?v=20261226-surpriz';
+        import { hazirla, kareCiz } from './pixelart/ciz.js?v=20261226-surpriz';
+        import { kediHuyu } from './pixelart/davranis.js?v=20261226-surpriz';
+        import { MELODI, SURPRIZLER, surprizKutusu } from './pixelart/surprizler.js?v=20261226-surpriz';
+        import * as ses from './pixelart/ses.js?v=20261226-surpriz';
 
         const sahne = document.getElementById('sahne');
         const tuval = sahne.querySelector('canvas');
@@ -75,12 +99,14 @@
         const css = (renk) => `rgb(${renk.join(',')})`;
         let hazir; // yerlestir() ekranın boyuna göre kurar
         const huy = kediHuyu(model);
+        const kutu = surprizKutusu(model);
         const azHareket = matchMedia('(prefers-reduced-motion: reduce)');
 
         let suslu = true;
         let geceMi = false;
         let gece = 0;
         let geceAni = -Infinity;
+        let imlec = null; // farenin resimdeki yeri, lazer bunu izler
         let boyut = 1;
         let cizgi = 0;
         let ekrandaki = []; // en son çizilen kare; PNG de bundan çıkar
@@ -108,12 +134,17 @@
             const sakin = azHareket.matches;
             const huyu = huy.durum(an);
             kedide = new Uint8Array(hazir.alan.en * hazir.alan.boy);
-            const kare = kareCiz(hazir, {
-                ...(sakin ? { goz: huyu.goz === 'mutlu' ? 'mutlu' : 'acik' } : huyu),
+            // Işık birden açılınca göz bebekleri bir an daralır.
+            const kamasti = !geceMi && an - geceAni > 150 && an - geceAni < 1300;
+            const temel = {
+                ...(sakin ? { goz: huyu.goz === 'mutlu' ? 'mutlu' : 'acik', kafa: 0, bakis: [0, 0] } : huyu),
                 suslu,
                 gece,
+                bebek: kamasti ? 'dar' : 'genis',
                 an: model.parti.acik ? (sakin ? 0 : an) : null,
-            }, kedide);
+            };
+            if (!sakin && !huyu.uykuda) kutu.kendiliginden(an);
+            const kare = kareCiz(hazir, kutu.durum(an, temel, { alan: hazir.alan, imlec }), kedide);
             kare.forEach((renk, yer) => {
                 const eski = ekrandaki[yer];
                 if (!hepsi && eski && eski[0] === renk[0] && eski[1] === renk[1] && eski[2] === renk[2]) return;
@@ -200,7 +231,10 @@
         }
 
         const { sev, yildiz, kuyruk } = model.dokunma;
-        dokunulur('Kediyi sev', ...sev, () => huy.sev(performance.now()));
+        dokunulur('Kediyi sev', ...sev, () => {
+            huy.sev(performance.now());
+            if (kutu.ayar.ses) ses.mirla();
+        });
         dokunulur('Kuyruğuna dokun', ...kuyruk, () => huy.kuyrugaDokun(performance.now()));
         const susler = [dokunulur('Yıldıza dokun', ...yildiz, () => huy.yildizaDokun(performance.now()))];
 
@@ -209,6 +243,7 @@
             const dugme = dokunulur(`Lamba ${lamba.no}, ${lamba.ad}`, lamba.x, lamba.y, en, lamba.satirlar.length, (d) => {
                 lamba.isik = lamba.isik > 0 ? 0 : 1;
                 d.setAttribute('aria-pressed', String(lamba.isik > 0));
+                if (kutu.ayar.ses && lamba.isik) ses.nota([523, 587, 659, 784, 880][lamba.no % 5]);
             });
             dugme.setAttribute('aria-pressed', String(lamba.isik > 0));
             susler.push(dugme);
@@ -234,9 +269,47 @@
 
         document.getElementById('indir').addEventListener('click', pngIndir);
 
+        const panel = document.getElementById('surprizler');
+        const panelDugmesi = document.getElementById('surpriz');
+        const haber = document.getElementById('haber');
+        let haberSaati = 0;
+        function panelAc(acik) {
+            panel.hidden = !acik;
+            panelDugmesi.setAttribute('aria-expanded', String(acik));
+        }
+        for (const { id, ad } of SURPRIZLER) {
+            const dugme = document.createElement('button');
+            dugme.type = 'button';
+            dugme.textContent = ad;
+            dugme.dataset.id = id;
+            dugme.addEventListener('click', () => {
+                const an = performance.now();
+                ses.sus();
+                huy.ilgi(an);
+                haber.textContent = kutu.tetikle(id, an) ?? ad;
+                clearTimeout(haberSaati);
+                haberSaati = setTimeout(() => { haber.textContent = ''; }, 2600);
+                if (id === 'melodi') MELODI.forEach(({ frekans, bas, sure }) => ses.nota(frekans, bas, sure * 0.9));
+                if (id === 'ses' && kutu.ayar.ses) { huy.sev(an); ses.mirla(); }
+                if (['melodi', 'hapsu', 'kesinti', 'duzen'].includes(id) && !suslu) susDugmesi.click();
+                panelAc(false);
+                panelDugmesi.focus({ preventScroll: true });
+                ciz();
+            });
+            panel.append(dugme);
+        }
+        panelDugmesi.addEventListener('click', () => panelAc(panel.hidden));
+        addEventListener('pointerdown', (olay) => {
+            if (!panel.hidden && !panel.contains(olay.target) && olay.target !== panelDugmesi) panelAc(false);
+        });
+        addEventListener('keydown', (olay) => {
+            if (olay.key === 'Escape' && !panel.hidden) { panelAc(false); panelDugmesi.focus(); }
+        });
+
         addEventListener('pointermove', (olay) => {
-            const kutu = tuval.getBoundingClientRect();
-            huy.bak((olay.clientX - kutu.left) / kutu.width * model.en, (olay.clientY - kutu.top) / kutu.height * model.boy, performance.now());
+            const yer = sahne.getBoundingClientRect();
+            imlec = [(olay.clientX - yer.left) / yer.width * model.en, (olay.clientY - yer.top) / yer.height * model.boy];
+            huy.bak(...imlec, performance.now());
         }, { passive: true });
         addEventListener('pointerdown', () => huy.ilgi(performance.now()), { passive: true });
         addEventListener('keydown', () => huy.ilgi(performance.now()));

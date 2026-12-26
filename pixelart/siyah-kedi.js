@@ -12,6 +12,7 @@
 //   Kedinin huyu ........... davranis.js: göz kırpma, uyuma, bakma ve sevilme süreleri
 //   Kedinin rengi .......... tuy.k kontur, tuy.o tüy, tuy.a kulak içi ve kuyruk ucu
 //   Göz rengi .............. goz (k üst halka, t halka, s alt halka, u/i göz bebeği, p parlama)
+//                            göz bebeğinin şekli ciz.js içinde: hep geniş, ışık birden açılınca bir an daralır
 //   Şekil .................. satirlar: her harf bir piksel, harfin rengi o parçanın renkler listesinde, nokta boş
 //   Başka bir kedi ......... bu dosyayı kopyala, kafa / govde / kuyruk parçalarını değiştir,
 //                            pixelart.html içindeki import satırını yeni dosyaya çevir
@@ -260,25 +261,25 @@ export default {
     {
       ad: 'sol goz', x: 37, y: 33, renkler: goz,
       satirlar: [
-        '..kkk',
-        '.tuuut',
-        'kupuuuk',
-        'tiiiiit',
-        'siiikis',
-        'tsiiist',
-        '.tssst',
+        '..kkk..',
+        '.ktttk.',
+        'ktttttk',
+        'ttttttt',
+        'tssssst',
+        '.sssss.',
+        '..sss..',
       ],
     },
     {
       ad: 'sag goz', x: 52, y: 33, renkler: goz,
       satirlar: [
-        '..kkk',
-        '.tuuut',
-        'kupuuuk',
-        'tiiiiit',
-        'tiiikis',
-        'tsiiist',
-        '.tssst',
+        '..kkk..',
+        '.ktttk.',
+        'ktttttk',
+        'ttttttt',
+        'tssssst',
+        '.sssss.',
+        '..sss..',
       ],
     },
     {

@@ -67,6 +67,7 @@ export function kediHuyu(model, rastgele = Math.random) {
       return {
         goz,
         bakis: an - bakisAni < BAKMA ? bakis : [0, 0],
+        uykuda,
         kafa: (an % nefes > nefes * 0.6 ? 1 : 0) + (uykuda ? 1 : 0),
         [kulak]: kulakta,
         biyik: mutlu && Math.floor(an / 100) % 2 ? 1 : 0,

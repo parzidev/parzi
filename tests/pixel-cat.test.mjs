@@ -3,6 +3,7 @@ import test from 'node:test';
 import model from '../pixelart/siyah-kedi.js';
 import { hazirla, kareCiz } from '../pixelart/ciz.js';
 import { kediHuyu } from '../pixelart/davranis.js';
+import { SURPRIZLER, ayEvresi, gunes, istanbul, surprizKutusu } from '../pixelart/surprizler.js';
 
 const hazir = hazirla(model);
 const tam = (kare) => kare.length === model.en * model.boy
@@ -69,4 +70,36 @@ test('a lamp that is off does not light the dark room', () => {
   model.lambalar.forEach((lamba, i) => { lamba.isik = eski[i]; });
   const toplam = (kare) => kare.flat().reduce((t, v) => t + v, 0);
   assert.ok(toplam(ac) > toplam(kapa) * 1.1);
+});
+
+test('all twenty surprises draw complete frames from start to end and then stop', () => {
+  assert.equal(SURPRIZLER.length, 20);
+  const alan = { x: -20, y: -6, en: 131, boy: 105 };
+  const genis = hazirla(model, alan);
+  for (const { id, sure } of SURPRIZLER) {
+    const kutu = surprizKutusu(model, { simdi: () => Date.UTC(2026, 11, 26, 11) });
+    kutu.tetikle(id, 1000);
+    for (let i = 0; i <= 12; i++) {
+      const an = 1000 + (sure ?? 3000) * i / 12.01;
+      const temel = { an, goz: 'acik', kafa: 1, bakis: [0, 0], gece: i % 2 };
+      const kare = kareCiz(genis, kutu.durum(an, temel, { alan }));
+      assert.equal(kare.length, alan.en * alan.boy);
+      assert.ok(kare.every((renk) => renk.every((v) => Number.isInteger(v) && v >= 0 && v <= 255)), id);
+    }
+    kutu.durum(1001 + (sure ?? 3000), { goz: 'acik' }, { alan });
+    assert.equal(kutu.aktif(), null);
+  }
+});
+
+test('the window follows Istanbul time, the season and the moon', () => {
+  assert.equal(istanbul(Date.UTC(2026, 11, 31, 21, 0)).ayinGunu, 1);
+  assert.ok(Math.abs(gunes(12, 172).dogus - 5.5) < 0.5); // haziran
+  assert.ok(Math.abs(gunes(12, 355).batis - 17.6) < 0.5); // aralık
+  assert.ok(Math.abs(ayEvresi(Date.UTC(2024, 3, 23, 23, 49)) - 0.5) < 0.03); // bilinen dolunay
+});
+
+test('fireworks start by themselves only at new year', () => {
+  const kur = (ms) => { const k = surprizKutusu(model, { simdi: () => ms, rastgele: () => 0.5 }); k.kendiliginden(100); return k.aktif(); };
+  assert.equal(kur(Date.UTC(2026, 11, 31, 21, 1)), 'fisek');
+  assert.equal(kur(Date.UTC(2026, 11, 31, 20, 0)), null);
 });
