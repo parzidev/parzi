@@ -10,14 +10,22 @@
     <link rel="canonical" href="https://parzi.dev/pixelart.html">
     <link rel="icon" href="images/code-white.png" type="image/png">
     <style>
-        html, body { height: 100%; margin: 0; }
-        body { display: grid; place-items: center; overflow: hidden; background: #e4ceb2; }
+        html, body { height: 100%; margin: 0; overflow: hidden; }
+        body { display: grid; place-content: center; background: #e4ceb2; }
         #sahne { position: relative; line-height: 0; }
         canvas { display: block; image-rendering: pixelated; }
         #sahne button {
             position: absolute; padding: 0; border: 0; background: none; cursor: pointer;
             touch-action: manipulation; -webkit-tap-highlight-color: transparent;
         }
+        #indir {
+            position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+            min-height: 44px; padding: 0 16px; border: 0; border-radius: 0; cursor: pointer;
+            background: #1c1920; color: #fcf8fc; font: 600 14px/1 ui-monospace, Menlo, Consolas, monospace;
+        }
+        #indir:hover { background: #312c32; }
+        #indir:active { background: #060507; }
+        #indir:focus-visible { outline: 2px solid #1c1920; outline-offset: 2px; }
         #sahne button:focus-visible { outline: 2px solid #fcf8fc; outline-offset: 2px; }
     </style>
 </head>
@@ -26,6 +34,7 @@
     <main id="sahne">
         <canvas role="img" aria-label="Işıklara dolanmış, başında yıldız olan siyah pikselli kedi"></canvas>
     </main>
+    <button id="indir" type="button">PNG indir</button>
     <noscript>Kediyi görmek için JavaScript gerekiyor.</noscript>
 
     <script type="module">
@@ -50,27 +59,54 @@
         let kare = 1;
         let cizgi = 0;
 
-        function boya(x, y, renk) {
-            kalem.fillStyle = css(cizgi ? kenar(renk) : renk);
-            kalem.fillRect(x * kare, y * kare, kare, kare);
-            if (!cizgi) return;
-            kalem.fillStyle = css(renk);
-            kalem.fillRect(x * kare, y * kare, kare - cizgi, kare - cizgi);
+        function boya(hedef, x, y, renk, boy, ince) {
+            hedef.fillStyle = css(ince ? kenar(renk) : renk);
+            hedef.fillRect(x * boy, y * boy, boy, boy);
+            if (!ince) return;
+            hedef.fillStyle = css(renk);
+            hedef.fillRect(x * boy, y * boy, boy - ince, boy - ince);
         }
 
+        // Ekranda en son çizilen an. PNG de aynı anla çizilir.
+        let cizilenAn = null;
         function lambalariCiz() {
-            lambaPikselleri(model, alt, model.parti.acik ? (partide() ? performance.now() : 0) : null, boya);
+            cizilenAn = model.parti.acik ? (partide() ? performance.now() : 0) : null;
+            lambaPikselleri(model, alt, cizilenAn, (x, y, renk) => boya(kalem, x, y, renk, kare, cizgi));
         }
+
+        function pngIndir() {
+            const boy = 16;
+            const ince = cizgi ? 1 : 0;
+            const resim = document.createElement('canvas');
+            resim.width = model.en * boy;
+            resim.height = model.boy * boy;
+            const hedef = resim.getContext('2d');
+            alt.forEach((satir, y) => satir.forEach((renk, x) => boya(hedef, x, y, renk, boy, ince)));
+            lambaPikselleri(model, alt, cizilenAn, (x, y, renk) => boya(hedef, x, y, renk, boy, ince));
+
+            const t = new Date();
+            const saat = [t.getFullYear(), t.getMonth() + 1, t.getDate(), t.getHours(), t.getMinutes(), t.getSeconds()]
+                .map((n) => String(n).padStart(2, '0')).join('-');
+            resim.toBlob((blob) => {
+                const bag = document.createElement('a');
+                bag.href = URL.createObjectURL(blob);
+                bag.download = `kedi-${saat}.png`;
+                bag.click();
+                setTimeout(() => URL.revokeObjectURL(bag.href), 10000);
+            }, 'image/png');
+        }
+        document.getElementById('indir').addEventListener('click', pngIndir);
 
         function ciz() {
             const oran = window.devicePixelRatio || 1;
-            kare = Math.max(1, Math.floor(Math.min(innerWidth / model.en, innerHeight / model.boy) * oran));
+            const ekran = document.documentElement;
+            kare = Math.max(1, Math.floor(Math.min(ekran.clientWidth / model.en, ekran.clientHeight / model.boy) * oran));
             cizgi = kare >= 5 ? Math.max(1, Math.round(kare / 14)) : 0;
             tuval.width = model.en * kare;
             tuval.height = model.boy * kare;
             tuval.style.width = `${tuval.width / oran}px`;
             tuval.style.height = `${tuval.height / oran}px`;
-            alt.forEach((satir, y) => satir.forEach((renk, x) => boya(x, y, renk)));
+            alt.forEach((satir, y) => satir.forEach((renk, x) => boya(kalem, x, y, renk, kare, cizgi)));
             lambalariCiz();
         }
 
