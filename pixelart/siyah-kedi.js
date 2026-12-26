@@ -7,6 +7,8 @@
 //                            parti.sure: bir rengin kalma süresi (milisaniye), küçüldükçe hızlanır
 //   Süsler ................. sus: true olan parçalar ve lambalar "Süsleri çıkar" ile gizlenir,
 //                            sade: true olan parça yalnız o zaman çizilir
+//   Karanlık oda ........... gece.oda rengi, gece.menzil lambanın kaç piksel öteyi aydınlattığı
+//   Kedinin huyu ........... davranis.js: göz kırpma, uyuma, bakma ve sevilme süreleri
 //   Kedinin rengi .......... tuy.k kontur, tuy.o tüy, tuy.a kulak içi ve kuyruk ucu
 //   Göz rengi .............. goz (k üst halka, t halka, s alt halka, u/i göz bebeği, p parlama)
 //   Şekil .................. satirlar: her harf bir piksel, harfin rengi o parçanın renkler listesinde, nokta boş
@@ -26,6 +28,21 @@ export default {
   boy: 93,
 
   parti: { acik: true, sure: 1200 },
+
+  // Hareket eden yerler. Kulak: seğiren bölge. kuyrukKok / yildizKok: bu satırın üstü sallanır.
+  hareket: {
+    kulakSol: { x: [30, 42], y: [15, 20] },
+    kulakSag: { x: [54, 67], y: [15, 20] },
+    kuyrukKok: 62,
+    yildizKok: 22,
+    yuz: [48, 36],
+  },
+
+  // Tıklanan yerler: x, y, en, boy
+  dokunma: { sev: [27, 15, 42, 69], kuyruk: [70, 48, 20, 26], yildiz: [42, 1, 13, 14] },
+
+  // Işık kapalıyken odanın rengi (kırmızı, yeşil, mavi çarpanı) ve lambanın kaç piksel öteyi aydınlattığı
+  gece: { oda: [0.2, 0.22, 0.36], menzil: 13 },
 
   lambaRenkleri: {
     kirmizi: { acik: ["#f1704a", "#f1704a", "#a13828", "#6d1f11", "#42211a"], kapali: ["#7d432f", "#6d1f11", "#5f1f1c"] },

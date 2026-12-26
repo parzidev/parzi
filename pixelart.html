@@ -8,10 +8,20 @@
     <meta name="description" content="Işıklara dolanmış siyah bir kedi, 91 x 93 piksel.">
     <title>Kedi - Parzi</title>
     <link rel="canonical" href="https://parzi.dev/pixelart.html">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://parzi.dev/pixelart.html">
+    <meta property="og:title" content="Kedi">
+    <meta property="og:description" content="Işıklara dolanmış siyah bir kedi, 91 x 93 piksel.">
+    <meta property="og:image" content="https://parzi.dev/pixelart/kart.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Karanlık odada renkli ışıklara dolanmış siyah pikselli kedi">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="images/code-white.png" type="image/png">
     <style>
         html, body { height: 100%; margin: 0; overflow: hidden; }
-        body { display: grid; place-content: center; background: #e4ceb2; }
+        body { display: grid; place-content: center; background: #e4ceb2; transition: background-color .4s steps(8); }
+        .gece body { background: #2e2d40; }
         #sahne { position: relative; line-height: 0; }
         canvas { display: block; image-rendering: pixelated; }
         #sahne button {
@@ -21,14 +31,20 @@
         #dugmeler {
             position: fixed; display: flex; flex-direction: column; gap: 8px; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
         }
-        @media (orientation: portrait) { #dugmeler { flex-direction: row; } }
         #dugmeler button {
             min-height: 44px; padding: 0 12px; border: 0; border-radius: 0; cursor: pointer;
             background: #1c1920; color: #fcf8fc; font: 600 14px/1 ui-monospace, Menlo, Consolas, monospace;
         }
+        @media (orientation: portrait) {
+            #dugmeler { flex-flow: row wrap; justify-content: center; left: 12px; right: 12px; }
+            #dugmeler button { padding: 0 10px; font-size: 13px; }
+        }
         #dugmeler button:hover { background: #312c32; }
         #dugmeler button:active { background: #060507; }
         #dugmeler button:focus-visible { outline: 2px solid #1c1920; outline-offset: 2px; }
+        .gece #dugmeler button { background: #e4ceb2; color: #1c1920; }
+        .gece #dugmeler button:hover { background: #fcf8fc; }
+        .gece #dugmeler button:focus-visible { outline-color: #fcf8fc; }
         #sahne button:focus-visible { outline: 2px solid #fcf8fc; outline-offset: 2px; }
     </style>
 </head>
@@ -38,6 +54,7 @@
         <canvas role="img" aria-label="Işıklara dolanmış, başında yıldız olan siyah pikselli kedi"></canvas>
     </main>
     <div id="dugmeler">
+        <button id="isik" type="button">Işığı kapat</button>
         <button id="sus" type="button">Süsleri çıkar</button>
         <button id="indir" type="button">PNG indir</button>
     </div>
@@ -45,52 +62,96 @@
 
     <script type="module">
         // Kedi, renkler ve lambalar bu dosyada. Başka bir model için yolu değiştir.
-        import model from './pixelart/siyah-kedi.js?v=20261226-sade';
-        import { altResim, lambaPikselleri } from './pixelart/ciz.js?v=20261226-sade';
+        import model from './pixelart/siyah-kedi.js?v=20261226-canli';
+        import { hazirla, kareCiz } from './pixelart/ciz.js?v=20261226-canli';
+        import { kediHuyu } from './pixelart/davranis.js?v=20261226-canli';
 
         const sahne = document.getElementById('sahne');
         const tuval = sahne.querySelector('canvas');
         const kalem = tuval.getContext('2d');
         const css = (renk) => `rgb(${renk.join(',')})`;
+        const hazir = hazirla(model);
+        const huy = kediHuyu(model);
+        const azHareket = matchMedia('(prefers-reduced-motion: reduce)');
+
+        let suslu = true;
+        let geceMi = false;
+        let gece = 0;
+        let geceAni = -Infinity;
+        let boyut = 1;
+        let cizgi = 0;
+        let ekrandaki = []; // en son çizilen kare; PNG de bundan çıkar
 
         // Pikselin kenar çizgisi: koyu renkte biraz açık, açık renkte biraz koyu.
         const kenar = (renk) => {
             const parlak = renk[0] * 0.3 + renk[1] * 0.59 + renk[2] * 0.11;
-            return renk.map((v) => Math.round(parlak < 70 ? v + 20 : v * 0.9));
+            const ek = 20 - gece * 10;
+            return renk.map((v) => Math.round(parlak < 70 ? v + ek : v * 0.9));
         };
 
-        let suslu = true;
-        let alt = altResim(model, suslu);
-        const azHareket = matchMedia('(prefers-reduced-motion: reduce)');
-        const partide = () => model.parti.acik && !azHareket.matches;
-        let kare = 1;
-        let cizgi = 0;
-
-        function boya(hedef, x, y, renk, boy, ince) {
+        function boya(hedef, yer, renk, boy, ince) {
+            const x = yer % model.en * boy;
+            const y = Math.floor(yer / model.en) * boy;
             hedef.fillStyle = css(ince ? kenar(renk) : renk);
-            hedef.fillRect(x * boy, y * boy, boy, boy);
+            hedef.fillRect(x, y, boy, boy);
             if (!ince) return;
             hedef.fillStyle = css(renk);
-            hedef.fillRect(x * boy, y * boy, boy - ince, boy - ince);
+            hedef.fillRect(x, y, boy - ince, boy - ince);
         }
 
-        // Ekranda en son çizilen an. PNG de aynı anla çizilir.
-        let cizilenAn = null;
-        function lambalariCiz() {
-            if (!suslu) return;
-            cizilenAn = model.parti.acik ? (partide() ? performance.now() : 0) : null;
-            lambaPikselleri(model, alt, cizilenAn, (x, y, renk) => boya(kalem, x, y, renk, kare, cizgi));
+        function ciz(hepsi = false) {
+            const an = performance.now();
+            const sakin = azHareket.matches;
+            const huyu = huy.durum(an);
+            const kare = kareCiz(hazir, {
+                ...(sakin ? { goz: huyu.goz === 'mutlu' ? 'mutlu' : 'acik' } : huyu),
+                suslu,
+                gece,
+                an: model.parti.acik ? (sakin ? 0 : an) : null,
+            });
+            kare.forEach((renk, yer) => {
+                const eski = ekrandaki[yer];
+                if (!hepsi && eski && eski[0] === renk[0] && eski[1] === renk[1] && eski[2] === renk[2]) return;
+                boya(kalem, yer, renk, boyut, cizgi);
+            });
+            ekrandaki = kare;
+        }
+
+        function yerlestir() {
+            const oran = window.devicePixelRatio || 1;
+            const ekran = document.documentElement;
+            boyut = Math.max(1, Math.floor(Math.min(ekran.clientWidth / model.en, ekran.clientHeight / model.boy) * oran));
+            cizgi = boyut >= 5 ? Math.max(1, Math.round(boyut / 14)) : 0;
+            tuval.width = model.en * boyut;
+            tuval.height = model.boy * boyut;
+            tuval.style.width = `${tuval.width / oran}px`;
+            tuval.style.height = `${tuval.height / oran}px`;
+            ciz(true);
+        }
+
+        // Saniyede en çok 20 kare yeter; sekme gizliyken tarayıcı kendisi durdurur.
+        let son = 0;
+        function dongu(an) {
+            if (an - son >= 50) {
+                son = an;
+                const hedef = geceMi ? 1 : 0;
+                const degisiyor = gece !== hedef;
+                if (degisiyor) {
+                    const yol = azHareket.matches ? 1 : Math.min(1, Math.ceil((performance.now() - geceAni) / 50) / 8);
+                    gece = geceMi ? yol : 1 - yol;
+                }
+                ciz(degisiyor);
+            }
+            requestAnimationFrame(dongu);
         }
 
         function pngIndir() {
             const boy = 16;
-            const ince = cizgi ? 1 : 0;
             const resim = document.createElement('canvas');
             resim.width = model.en * boy;
             resim.height = model.boy * boy;
             const hedef = resim.getContext('2d');
-            alt.forEach((satir, y) => satir.forEach((renk, x) => boya(hedef, x, y, renk, boy, ince)));
-            if (suslu) lambaPikselleri(model, alt, cizilenAn, (x, y, renk) => boya(hedef, x, y, renk, boy, ince));
+            ekrandaki.forEach((renk, yer) => boya(hedef, yer, renk, boy, cizgi ? 1 : 0));
 
             const t = new Date();
             const saat = [t.getFullYear(), t.getMonth() + 1, t.getDate(), t.getHours(), t.getMinutes(), t.getSeconds()]
@@ -103,61 +164,66 @@
                 setTimeout(() => URL.revokeObjectURL(bag.href), 10000);
             }, 'image/png');
         }
-        document.getElementById('indir').addEventListener('click', pngIndir);
 
-        function ciz() {
-            const oran = window.devicePixelRatio || 1;
-            const ekran = document.documentElement;
-            kare = Math.max(1, Math.floor(Math.min(ekran.clientWidth / model.en, ekran.clientHeight / model.boy) * oran));
-            cizgi = kare >= 5 ? Math.max(1, Math.round(kare / 14)) : 0;
-            tuval.width = model.en * kare;
-            tuval.height = model.boy * kare;
-            tuval.style.width = `${tuval.width / oran}px`;
-            tuval.style.height = `${tuval.height / oran}px`;
-            alt.forEach((satir, y) => satir.forEach((renk, x) => boya(kalem, x, y, renk, kare, cizgi)));
-            lambalariCiz();
+        // Resmin üstünde görünmez düğmeler: x, y, en, boy piksel olarak.
+        function dokunulur(ad, x, y, en, boy, tikla) {
+            const dugme = document.createElement('button');
+            dugme.type = 'button';
+            dugme.setAttribute('aria-label', ad);
+            dugme.style.left = `${x / model.en * 100}%`;
+            dugme.style.top = `${y / model.boy * 100}%`;
+            dugme.style.width = `${en / model.en * 100}%`;
+            dugme.style.height = `${boy / model.boy * 100}%`;
+            dugme.addEventListener('click', () => { tikla(dugme); ciz(); });
+            sahne.append(dugme);
+            return dugme;
         }
 
-        // Saniyede en çok 20 kare yeter; sekme gizliyken tarayıcı kendisi durdurur.
-        let son = 0;
-        function dongu(an) {
-            if (partide() && an - son >= 50) {
-                son = an;
-                lambalariCiz();
-            }
-            requestAnimationFrame(dongu);
+        const { sev, yildiz, kuyruk } = model.dokunma;
+        dokunulur('Kediyi sev', ...sev, () => huy.sev(performance.now()));
+        dokunulur('Kuyruğuna dokun', ...kuyruk, () => huy.kuyrugaDokun(performance.now()));
+        const susler = [dokunulur('Yıldıza dokun', ...yildiz, () => huy.yildizaDokun(performance.now()))];
+
+        for (const lamba of model.lambalar) {
+            const en = Math.max(...lamba.satirlar.map((satir) => satir.length));
+            const dugme = dokunulur(`Lamba ${lamba.no}, ${lamba.ad}`, lamba.x, lamba.y, en, lamba.satirlar.length, (d) => {
+                lamba.isik = lamba.isik > 0 ? 0 : 1;
+                d.setAttribute('aria-pressed', String(lamba.isik > 0));
+            });
+            dugme.setAttribute('aria-pressed', String(lamba.isik > 0));
+            susler.push(dugme);
         }
+
+        const isikDugmesi = document.getElementById('isik');
+        isikDugmesi.addEventListener('click', () => {
+            geceMi = !geceMi;
+            geceAni = performance.now();
+            isikDugmesi.textContent = geceMi ? 'Işığı aç' : 'Işığı kapat';
+            document.documentElement.classList.toggle('gece', geceMi);
+            document.querySelector('meta[name="theme-color"]').content = geceMi ? '#2e2d40' : '#e4ceb2';
+        });
 
         const susDugmesi = document.getElementById('sus');
         susDugmesi.addEventListener('click', () => {
             suslu = !suslu;
-            alt = altResim(model, suslu);
             susDugmesi.textContent = suslu ? 'Süsleri çıkar' : 'Süsleri tak';
             tuval.setAttribute('aria-label', suslu ? 'Işıklara dolanmış, başında yıldız olan siyah pikselli kedi' : 'Siyah pikselli kedi');
-            sahne.querySelectorAll('button').forEach((dugme) => { dugme.hidden = !suslu; });
+            susler.forEach((dugme) => { dugme.hidden = !suslu; });
             ciz();
         });
 
-        for (const lamba of model.lambalar) {
-            const dugme = document.createElement('button');
-            const en = Math.max(...lamba.satirlar.map((satir) => satir.length));
-            dugme.type = 'button';
-            dugme.setAttribute('aria-label', `Lamba ${lamba.no}, ${lamba.ad}`);
-            dugme.setAttribute('aria-pressed', String(lamba.isik > 0));
-            dugme.style.left = `${lamba.x / model.en * 100}%`;
-            dugme.style.top = `${lamba.y / model.boy * 100}%`;
-            dugme.style.width = `${en / model.en * 100}%`;
-            dugme.style.height = `${lamba.satirlar.length / model.boy * 100}%`;
-            dugme.addEventListener('click', () => {
-                lamba.isik = lamba.isik > 0 ? 0 : 1;
-                dugme.setAttribute('aria-pressed', String(lamba.isik > 0));
-                lambalariCiz();
-            });
-            sahne.append(dugme);
-        }
+        document.getElementById('indir').addEventListener('click', pngIndir);
 
-        addEventListener('resize', ciz);
-        ciz();
+        addEventListener('pointermove', (olay) => {
+            const kutu = tuval.getBoundingClientRect();
+            huy.bak((olay.clientX - kutu.left) / kutu.width * model.en, (olay.clientY - kutu.top) / kutu.height * model.boy, performance.now());
+        }, { passive: true });
+        addEventListener('pointerdown', () => huy.ilgi(performance.now()), { passive: true });
+        addEventListener('keydown', () => huy.ilgi(performance.now()));
+        addEventListener('resize', yerlestir);
+
+        huy.basla(performance.now());
+        yerlestir();
         requestAnimationFrame(dongu);
     </script>
 </body>
