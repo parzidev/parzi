@@ -159,20 +159,16 @@ const spotifyModule = (function () {
 
     function updateArtwork(data, videoId) {
         const image = document.querySelector('.itunes-art');
-        const badge = document.querySelector('.itunes-link');
-        if (!image || !badge) return;
-        const store = videoId && safeUrl(data.apple_track_url, ['music.apple.com', 'itunes.apple.com']);
-        const src = store && /^https:\/\/is\d+(?:-ssl)?\.mzstatic\.com\/image\//.test(data.apple_artwork_url)
+        if (!image) return;
+        const src = videoId && /^https:\/\/is\d+(?:-ssl)?\.mzstatic\.com\/image\//.test(data.apple_artwork_url)
             ? data.apple_artwork_url : '';
-        if (src && image.getAttribute('src') === src && badge.getAttribute('href') === store) return;
-        image.hidden = badge.hidden = true;
+        if (src && image.getAttribute('src') === src) return;
+        image.hidden = true;
         image.onload = null;
         image.removeAttribute('src');
-        badge.removeAttribute('href');
         if (!src) return;
-        badge.href = store;
         image.onload = () => {
-            if (image.getAttribute('src') === src && image.naturalWidth) image.hidden = badge.hidden = false;
+            if (image.getAttribute('src') === src && image.naturalWidth) image.hidden = false;
         };
         image.src = src;
     }
