@@ -330,7 +330,7 @@
     error = false;
     loading = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = new URL('./decisions-data.js?v=20261226b', document.baseURI).href;
+      script.src = new URL('./decisions-data.js?v=20261226d', document.baseURI).href;
       script.onload = () => {
         if (!Array.isArray(window.PLATEUP_DECISIONS) || !window.PLATEUP_DECISIONS.length) {
           script.remove();
