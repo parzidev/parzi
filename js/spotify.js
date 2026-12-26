@@ -18,6 +18,34 @@ const spotifyModule = (function () {
     let refreshPending = false;
     let pollDelay = 5000;
     let progressAnimationFrame = null;
+    // The API only says "not playing", so the page keeps the last song to show it as paused.
+    const PAUSE_NOTICE_MS = 15000;
+    const PAUSE_KEEP_MS = 5 * 60 * 1000;
+    let lastTrack = null;
+    function withPause(data, now) {
+        if (data.is_playing) {
+            lastTrack = { data, seenAt: now, delay: pollDelay, pausedAt: 0 };
+            return data;
+        }
+        if (!lastTrack) return data;
+        if (!lastTrack.pausedAt) {
+            const duration = Number(lastTrack.data.duration?.ms) || 0;
+            const elapsed = Math.min(now - lastTrack.seenAt, lastTrack.delay);
+            const position = (Number(lastTrack.data.progress?.ms) || 0) + elapsed * (lastTrack.data.playback_rate || 1);
+            // A song that ran out, or was last seen too long ago, was not paused here.
+            if (!duration || position >= duration - 2000 || now - lastTrack.seenAt > PAUSE_NOTICE_MS) {
+                lastTrack = null;
+                return data;
+            }
+            lastTrack.pausedAt = now;
+            lastTrack.data = { ...lastTrack.data, is_paused: true, progress: { ms: position } };
+        }
+        if (now - lastTrack.pausedAt > PAUSE_KEEP_MS) {
+            lastTrack = null;
+            return data;
+        }
+        return lastTrack.data;
+    }
     function platform(data) {
         return data.source === 'youtube_music' ? 'YouTube Music' : data.source === 'youtube' ? 'YouTube' : 'Spotify';
     }
@@ -137,7 +165,7 @@ const spotifyModule = (function () {
             };
 
             // Spotify kartını güncelle
-            updateSpotifyCard(data, requestedAt);
+            updateSpotifyCard(withPause(data, requestedAt), requestedAt);
 
         } catch (error) {
             if (!document.hidden) {
@@ -195,7 +223,7 @@ const spotifyModule = (function () {
         if (data.is_playing) {
             spotifyCard.classList.add('is-playing');
             spotifyCard.setAttribute('data-source', isYoutube ? data.source : 'spotify');
-            spotifyStatus.textContent = 'Playing';
+            spotifyStatus.textContent = data.is_paused ? 'Paused' : 'Playing';
             syncSmoothProgress(data, requestedAt);
 
             // Albüm kapağını güncelle
@@ -308,7 +336,7 @@ const spotifyModule = (function () {
         }
 
         progressState = {
-            isPlaying: true,
+            isPlaying: !data.is_paused,
             baseProgressMs: progressMs,
             durationMs: durationMs,
             playbackRate: Number.isFinite(data.playback_rate) && data.playback_rate > 0 ? data.playback_rate : 1,
@@ -316,7 +344,8 @@ const spotifyModule = (function () {
             lastRenderedSecond: -1
         };
 
-        startSmoothProgress();
+        if (data.is_paused) stopSmoothProgress();
+        else startSmoothProgress();
         renderSmoothProgress();
     }
 
@@ -363,7 +392,7 @@ const spotifyModule = (function () {
 
         const currentSecond = Math.floor(currentProgressMs / 1000);
         if (currentSecond !== progressState.lastRenderedSecond) {
-            lastPlayed.textContent = `${formatTime(currentProgressMs)} / ${formatTime(progressState.durationMs)}`;
+            lastPlayed.textContent = `${formatTime(currentProgressMs)} / ${formatTime(progressState.durationMs)}${progressState.isPlaying ? '' : ' · Paused'}`;
             progressState.lastRenderedSecond = currentSecond;
         }
 
