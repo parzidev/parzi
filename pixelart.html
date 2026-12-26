@@ -30,8 +30,8 @@
 
     <script type="module">
         // Kedi, renkler ve lambalar bu dosyada. Başka bir model için yolu değiştir.
-        import model from './pixelart/siyah-kedi.js?v=20261226';
-        import { pikseller } from './pixelart/ciz.js?v=20261226';
+        import model from './pixelart/siyah-kedi.js?v=20261226-parti';
+        import { altResim, lambaPikselleri } from './pixelart/ciz.js?v=20261226-parti';
 
         const sahne = document.getElementById('sahne');
         const tuval = sahne.querySelector('canvas');
@@ -44,21 +44,44 @@
             return renk.map((v) => Math.round(parlak < 70 ? v + 20 : v * 0.9));
         };
 
+        const alt = altResim(model);
+        const azHareket = matchMedia('(prefers-reduced-motion: reduce)');
+        const partide = () => model.parti.acik && !azHareket.matches;
+        let kare = 1;
+        let cizgi = 0;
+
+        function boya(x, y, renk) {
+            kalem.fillStyle = css(cizgi ? kenar(renk) : renk);
+            kalem.fillRect(x * kare, y * kare, kare, kare);
+            if (!cizgi) return;
+            kalem.fillStyle = css(renk);
+            kalem.fillRect(x * kare, y * kare, kare - cizgi, kare - cizgi);
+        }
+
+        function lambalariCiz() {
+            lambaPikselleri(model, alt, model.parti.acik ? (partide() ? performance.now() : 0) : null, boya);
+        }
+
         function ciz() {
             const oran = window.devicePixelRatio || 1;
-            const kare = Math.max(1, Math.floor(Math.min(innerWidth / model.en, innerHeight / model.boy) * oran));
-            const cizgi = kare >= 5 ? Math.max(1, Math.round(kare / 14)) : 0;
+            kare = Math.max(1, Math.floor(Math.min(innerWidth / model.en, innerHeight / model.boy) * oran));
+            cizgi = kare >= 5 ? Math.max(1, Math.round(kare / 14)) : 0;
             tuval.width = model.en * kare;
             tuval.height = model.boy * kare;
             tuval.style.width = `${tuval.width / oran}px`;
             tuval.style.height = `${tuval.height / oran}px`;
+            alt.forEach((satir, y) => satir.forEach((renk, x) => boya(x, y, renk)));
+            lambalariCiz();
+        }
 
-            pikseller(model).forEach((satir, y) => satir.forEach((renk, x) => {
-                kalem.fillStyle = css(cizgi ? kenar(renk) : renk);
-                kalem.fillRect(x * kare, y * kare, kare, kare);
-                kalem.fillStyle = css(renk);
-                kalem.fillRect(x * kare, y * kare, kare - cizgi, kare - cizgi);
-            }));
+        // Saniyede en çok 20 kare yeter; sekme gizliyken tarayıcı kendisi durdurur.
+        let son = 0;
+        function dongu(an) {
+            if (partide() && an - son >= 50) {
+                son = an;
+                lambalariCiz();
+            }
+            requestAnimationFrame(dongu);
         }
 
         for (const lamba of model.lambalar) {
@@ -74,13 +97,14 @@
             dugme.addEventListener('click', () => {
                 lamba.isik = lamba.isik > 0 ? 0 : 1;
                 dugme.setAttribute('aria-pressed', String(lamba.isik > 0));
-                ciz();
+                lambalariCiz();
             });
             sahne.append(dugme);
         }
 
         addEventListener('resize', ciz);
         ciz();
+        requestAnimationFrame(dongu);
     </script>
 </body>
 
