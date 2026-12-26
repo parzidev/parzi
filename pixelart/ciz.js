@@ -18,33 +18,22 @@ export function altResim(model) {
   return kare;
 }
 
-// Parti ışığında renkler lambadan lambaya kayar, parlaklık da dalga gibi geçer.
+// Parti ışığında her lamba sıradaki renge kendi anında, ara ton olmadan geçer.
 // an: geçen milisaniye. null ise her lamba kendi renginde durur.
-function hal(model, lamba, sira, an) {
-  if (an === null) return { once: lamba.renk, sonra: lamba.renk, gecis: 0, isik: lamba.isik };
+function lambaRengi(model, lamba, sira, an) {
+  if (an === null) return lamba.renk;
   const renkler = Object.keys(model.lambaRenkleri);
-  const adim = an / model.parti.sure;
-  const tam = Math.floor(adim);
-  const renk = (n) => renkler[(((n - sira) % renkler.length) + renkler.length) % renkler.length];
-  return {
-    once: renk(tam),
-    sonra: renk(tam + 1),
-    gecis: Math.max(0, (adim - tam - 0.6) / 0.4),
-    isik: lamba.isik * (0.775 + 0.225 * Math.cos((adim - sira) * Math.PI / 2)),
-  };
+  const kayma = (sira * 0.37) % 1;
+  return renkler[(Math.floor(an / model.parti.sure + kayma) + sira * 2) % renkler.length];
 }
 
 export function lambaPikselleri(model, alt, an, is) {
   model.lambalar.forEach((lamba, sira) => {
-    const { once, sonra, gecis, isik } = hal(model, lamba, sira, an);
-    const a = model.lambaRenkleri[once];
-    const b = model.lambaRenkleri[sonra];
-    const ton = (tur, i) => karistir(say(a[tur][i]), say(b[tur][i]), gecis);
-    const yanik = a.acik.map((_, i) => ton('acik', i));
-    const sonuk = a.kapali.map((_, i) => ton('kapali', i));
+    const { acik, kapali } = model.lambaRenkleri[lambaRengi(model, lamba, sira, an)];
     gez(lamba, (x, y, harf) => {
       const seviye = harf - 1;
-      is(x, y, karistir(sonuk[seviye] ?? alt[y][x], yanik[seviye], isik));
+      const sonuk = seviye < 3 ? say(kapali[seviye]) : alt[y][x];
+      is(x, y, karistir(sonuk, say(acik[seviye]), lamba.isik));
     });
   });
 }

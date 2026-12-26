@@ -23,7 +23,7 @@ export default {
   en: 91,
   boy: 93,
 
-  parti: { acik: true, sure: 700 },
+  parti: { acik: true, sure: 1200 },
 
   lambaRenkleri: {
     kirmizi: { acik: ["#f1704a", "#f1704a", "#a13828", "#6d1f11", "#42211a"], kapali: ["#7d432f", "#6d1f11", "#5f1f1c"] },
@@ -35,22 +35,22 @@ export default {
 
   lambalar: [
     { no: 1, ad: "boyun sol", renk: 'kirmizi', isik: 1, x: 29, y: 48, satirlar: ["22", ".2"] },
-    { no: 2, ad: "boyun sağ", renk: 'kirmizi', isik: 1, x: 54, y: 48, satirlar: ["..5", ".5355", "531235", "532135", ".5555"] },
+    { no: 2, ad: "boyun sağ", renk: 'kirmizi', isik: 1, x: 54, y: 48, satirlar: [".555", "54445", "53135", "53135", "54445", ".555"] },
     { no: 3, ad: "omuz sağ", renk: 'sari', isik: 1, x: 66, y: 48, satirlar: ["22", "2"] },
     { no: 4, ad: "göğüs üst sağ", renk: 'yesil', isik: 1, x: 58, y: 51, satirlar: ["..55", ".4444", "531135", "531135", "54334", ".5555"] },
-    { no: 5, ad: "göğüs üst sol", renk: 'sari', isik: 1, x: 42, y: 52, satirlar: ["..55", ".5335", "532235", "532135", ".5555"] },
+    { no: 5, ad: "göğüs üst sol", renk: 'sari', isik: 1, x: 42, y: 52, satirlar: [".555", "54445", "53135", "53135", "54445", ".555"] },
     { no: 6, ad: "göğüs üst orta", renk: 'mavi', isik: 1, x: 51, y: 54, satirlar: [".555", "54445", "53135", "53135", "5434"] },
     { no: 7, ad: "karın sol", renk: 'kirmizi', isik: 1, x: 30, y: 59, satirlar: [".5555", "544445", "531135", "531135", "543345", ".5555"] },
-    { no: 8, ad: "karın sol orta", renk: 'yesil', isik: 1, x: 39, y: 60, satirlar: [".5555", "522125", "532225", ".5225", "..55"] },
+    { no: 8, ad: "karın sol orta", renk: 'yesil', isik: 1, x: 40, y: 59, satirlar: [".555", "54445", "53135", "53135", "54445", ".555"] },
     { no: 9, ad: "karın orta", renk: 'sari', isik: 1, x: 45, y: 61, satirlar: [".5555", "544445", "531135", "531135", "543345", ".5555"] },
-    { no: 10, ad: "karın sağ orta", renk: 'kirmizi', isik: 1, x: 52, y: 58, satirlar: ["...5", ".5335", "532135", "531235", ".5555"] },
+    { no: 10, ad: "karın sağ orta", renk: 'kirmizi', isik: 1, x: 52, y: 58, satirlar: [".555", "54445", "53135", "53135", "54445", ".555"] },
     { no: 11, ad: "karın sağ", renk: 'yesil', isik: 1, x: 62, y: 59, satirlar: [".555", "53345", "53135", "53135", "54445", ".555"] },
     { no: 12, ad: "yan sağ", renk: 'mavi', isik: 1, x: 69, y: 62, satirlar: ["22", "22"] },
     { no: 13, ad: "yan sol", renk: 'yesil', isik: 1, x: 24, y: 67, satirlar: [".22", "21", ".22"] },
     { no: 14, ad: "bacak sağ", renk: 'turuncu', isik: 1, x: 58, y: 67, satirlar: [".5555", "544445", "541135", "541135", "543345", ".5555"] },
     { no: 15, ad: "bacak orta", renk: 'mavi', isik: 1, x: 51, y: 70, satirlar: [".555", "54445", "53135", "53135", "54345", ".555"] },
-    { no: 16, ad: "pati sol", renk: 'kirmizi', isik: 1, x: 34, y: 74, satirlar: [".555", "53235", "53235", ".535", "..5"] },
-    { no: 17, ad: "bacak sol", renk: 'yesil', isik: 1, x: 41, y: 73, satirlar: [".5555", "531235", "522235", ".5335", "..55"] },
+    { no: 16, ad: "pati sol", renk: 'kirmizi', isik: 1, x: 34, y: 73, satirlar: [".555", "54445", "53135", "53135", "54445", ".555"] },
+    { no: 17, ad: "bacak sol", renk: 'yesil', isik: 1, x: 41, y: 72, satirlar: [".555", "54445", "53135", "53135", "54445", ".555"] },
     { no: 18, ad: "sarkan ip 1", renk: 'turuncu', isik: 1, x: 20, y: 75, satirlar: [".2", "222", ".2"] },
     { no: 19, ad: "sarkan ip 2", renk: 'yesil', isik: 1, x: 20, y: 80, satirlar: [".2", "212", ".2"] },
     { no: 20, ad: "sarkan ip 3", renk: 'sari', isik: 1, x: 13, y: 81, satirlar: [".22", "222", ".22"] },
