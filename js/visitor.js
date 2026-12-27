@@ -65,6 +65,13 @@ document.addEventListener('DOMContentLoaded', () => {
         browserElement.textContent = detectBrowser();
     }
 
+    const gpuElement = document.getElementById('visitor-gpu');
+    const gpu = gpuElement && detectGraphics();
+    if (gpu) {
+        gpuElement.textContent = gpu;
+        gpuElement.closest('div').hidden = false;
+    }
+
     if (deviceElement) {
         deviceElement.textContent = detectDeviceType();
     }
@@ -227,6 +234,24 @@ document.addEventListener('DOMContentLoaded', () => {
         if (/Trident/i.test(userAgent)) return 'Internet Explorer';
 
         return 'Unknown';
+    }
+
+    // "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)" -> "Apple M4"
+    function detectGraphics() {
+        try {
+            const gl = document.createElement('canvas').getContext('webgl');
+            if (!gl) return '';
+            const info = gl.getExtension('WEBGL_debug_renderer_info');
+            const given = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+            // Firefox names a card from the same family instead of the real one.
+            const full = given.replace(/,? or similar$/i, '');
+            gl.getExtension('WEBGL_lose_context')?.loseContext();
+            const angle = full.match(/^ANGLE \([^,]+,\s*(?:ANGLE Metal Renderer:\s*)?(.+?)(?:,[^,]*)?\)$/);
+            const name = (angle ? angle[1] : full)
+                .replace(/\s*\(0x[0-9a-f]+\).*$/i, '').replace(/\s+(Direct3D\d*|OpenGL|Vulkan)\b.*$/i, '')
+                .replace(/\((R|TM)\)/gi, '').replace(/\s+/g, ' ').trim();
+            return /webkit webgl|^mozilla$/i.test(name) ? '' : name && full !== given ? `${name} or similar` : name;
+        } catch { return ''; }
     }
 
     function detectDeviceType() {

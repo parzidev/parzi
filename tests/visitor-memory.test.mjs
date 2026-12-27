@@ -54,7 +54,7 @@ test('offline and unavailable storage do not imply returning familiarity', async
     await result.doc('click', { isTrusted: true });
 });
 
-test('IP change, charging and tab return use actual events; BFCache does not add visits', async () => {
+test('IP change and charging use actual events, tab return is left to crow-notices; BFCache does not add visits', async () => {
     const store = storage();
     store.setItem('parzi:visitor-memory:ip', '192.0.2.1');
     const result = await page({ store });
@@ -73,7 +73,7 @@ test('IP change, charging and tab return use actual events; BFCache does not add
     result.document.hidden = false;
     await result.doc('visibilitychange');
     await result.advance(15000);
-    assert.ok(result.messages.some(message => message.text.includes('came back')));
+    assert.equal(result.messages.length, 3);
     await result.win('pageshow', { persisted: true });
     assert.equal(result.calls.filter(call => call.method === 'POST').length, 1);
     assert.equal(result.calls.filter(call => call.method === 'GET').length, 2);

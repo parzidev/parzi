@@ -103,3 +103,20 @@ test('three distinct GitHub-first visits predict the next choice and a heard pre
     page.click('instagram');
     assert.equal(page.messages.at(-1), 'oh. photos today. my mistake.');
 });
+test('every social link gets its own line, heard again after leaving the page', () => {
+    const link = name => ({ anchor: { classList: { contains: key => key === name } } });
+    for (const [name, words] of [['mail', /mail|write/], ['spotify', /playlists|listens|spotify/], ['discord', /hi|discord/], ['twitter', /twitter|tweets/]]) {
+        const p = make();
+        assert.equal(p.click(name, link(name)), false);
+        assert.equal(p.messages.length, 1);
+        assert.match(p.messages[0], words);
+        // Mail opens beside the page, so there is no way back to greet.
+        assert.equal(Boolean(p.state().pending), name !== 'mail');
+        p.click(name, link(name));
+        assert.equal(p.messages.length, 1, 'a second click straight away stays quiet');
+    }
+    for (const name of ['linkedin', 'github']) {
+        const p = make(); p.click(name);
+        assert.equal(p.messages.length, 1);
+    }
+});

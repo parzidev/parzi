@@ -9,6 +9,12 @@ document.addEventListener('DOMContentLoaded', () => {
         'instagram-linkedin': ['checking whether i have a job?', 'ah. the version of me that says ‘regards’.', 'same person. better posture.'],
         'linkedin-instagram': ['right. tie’s off.', 'looking for a second opinion?', 'the photos don’t say ‘regards’.'],
         'instagram-github': ['photos, then source code. thorough.', 'checking what holds the pictures up?', 'same person. more brackets.'],
+        mailClick: ['writing him a mail? say hi from me.', 'a mail? he reads those. eventually.', 'going to write? start with hello. works every time.'],
+        spotifyClick: ['checking his playlists? don’t judge.', 'going to see what he listens to? it gets loud.', 'spotify, then. skip nothing.'],
+        discordClick: ['going to say hi? he’s nicer in chat.', 'discord? tell him the crow sent you.'],
+        twitterClick: ['twitter? bring a helmet.', 'going to see what he tweets? not much.'],
+        linkedinClick: ['linkedin? are you hiring?', 'off to see him in a tie?'],
+        githubClick: ['going to read the code? wipe your feet.', 'the code, then. mind the brackets.'],
         instagramHold: ['back again? send the follow request this time.', 'the follow button works. just saying.', 'you could knock this time. there’s a button for it.'],
         githubHold: ['again? here, i’ll hold it open.', 'third look. take your time.', 'still looking? i’ll get the door.']
     };
@@ -81,6 +87,16 @@ document.addEventListener('DOMContentLoaded', () => {
             state.firstInstagramStreak = 0;
             state.lastSocialAt = Date.now();
             save();
+            const name = ['mail', 'spotify', 'discord', 'twitter'].find(key => anchor.classList?.contains(key));
+            if (!name || Date.now() - lastAsideAt < 12000) return;
+            const text = pick(lines[name + 'Click']);
+            aside(text, anchor);
+            lastAsideAt = Date.now();
+            // A mail link leaves the page open. The others are heard again on the way back.
+            if (name !== 'mail' && event.type === 'click' && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+                state.pending = { text, at: Date.now() };
+                save();
+            }
             return;
         }
         const normal = event.type === 'click' && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && !anchor.download && (!anchor.target || anchor.target === '_self' || anchor.target === '_blank');
@@ -127,6 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         }
+        pool ||= lines[platform + 'Click'];
         save();
         if (!pool || (!correctPrediction && !lines[`${previous}-${platform}`] && Date.now() - lastAsideAt < 12000)) return;
         const text = correctPrediction ? 'oh. photos today. my mistake.' : pick(pool);

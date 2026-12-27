@@ -226,6 +226,7 @@ img { display: block; max-width: 100%; }
 .social-links a:hover::before, .social-links a:focus-visible::before { opacity: 1; }
 .personal-list { display: grid; gap: 7px; font-size: 13px; }
 .personal-list > div { display: grid; grid-template-columns: 79px minmax(0, 1fr); gap: 14px; align-items: start; }
+.personal-list > div[hidden] { display: none; }
 .personal-list dt { color: var(--muted-text); }
 .personal-list dd { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .profile-details { grid-column: 1 / -1; grid-row: 3; border-top: 1px solid var(--panel-border); padding-top: 20px; gap: 10px; }

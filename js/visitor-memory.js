@@ -79,7 +79,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let resolveIdentity;
     const identityReady = new Promise(resolve => { resolveIdentity = resolve; });
     let instagramActivated = false;
-    let hiddenAt = null;
     const seenMessages = new Set();
     const set = (id, value, title = '') => {
         const element = document.getElementById(id);
@@ -266,10 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     window.addEventListener('parzi:visitor-charging', () => say('charging', 'You plugged in your device.', 4));
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden) hiddenAt = performance.now();
-        else {
-            if (hiddenAt !== null && performance.now() - hiddenAt > 15000) say('tab-return', 'You came back to this tab.', 2);
-            hiddenAt = null;
+        if (!document.hidden) {
             set('visitor-clock', '—');
             void request().catch(() => {});
         }
