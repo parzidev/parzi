@@ -8,9 +8,9 @@
 <meta name="description" content="Game Test Windows ve macOS indirmeleri, 15 Aralık 2026 geliştirme notları, 123 eşya, karakterler, silahlar, bosslar ve taretler.">
 <link rel="canonical" href="https://parzi.dev/roguelike/">
 <link rel="stylesheet" href="style.css?v=dec14downloads">
-<script defer src="catalog.js?v=20261215a"></script>
-<script defer src="systems.js?v=20261215a"></script>
-<script defer src="app.js?v=20261214d"></script>
+<script defer src="catalog.js?v=20261227a"></script>
+<script defer src="systems.js?v=20261227a"></script>
+<script defer src="app.js?v=20261227a"></script>
 <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=roguelike"></script>
 </head>
 <body>
@@ -18,7 +18,7 @@
 <main id="baslangic">
 <section class="intro">
   <div class="intro-copy">
-    <div class="eyebrow">GELİŞTİRME NOTLARI <span>·</span> 15 ARALIK 2026</div>
+    <div class="eyebrow">GELİŞTİRME NOTLARI <span>·</span> 27 ARALIK 2026</div>
     <h1>Yama<br><em>Notları</em><span class="period">.</span></h1>
     <a class="intro-link" href="#guncel">Güncel notları incele</a>
   </div>
@@ -35,7 +35,14 @@
   </nav>
 </section>
 <section id="guncel" class="section">
-  <div class="section-head"><div><div class="eyebrow">15 ARALIK 2026 · GELİŞTİRME SÜRÜMÜ</div><h2>İlk rün seçimi, Barışçı ve taret kararları<span class="dot">.</span></h2><p>İlk dükkânda bir rün açabilirsin. Barışçı ile süre dolana kadar altı normal düşmanı canlı tutarsan miniboss çekilir. İngiliz Anahtarı’nı birleştirmeden önce sıradaki dalgayı ve yeni taretin nasıl saldıracağını görebilirsin.</p><a class="intro-link" href="#ilk-run">15 Aralık yama notları →</a></div></div>
+  <div class="section-head"><div><div class="eyebrow">27 ARALIK 2026 · GELİŞTİRME SÜRÜMÜ</div><h2>Rün ağacı baştan kuruldu<span class="dot">.</span></h2><p>Koşu boyunca dört kez yol ayrımına gelirsin ve seçmediğin taraf kapanır. Tohum’u Adım’la birleştirirsen bütün silahlarını verip bir filiz ordusu alırsın. Bahçe’yle birleştirirsen silahların kalır ama yalnız dururken ateş ederler. Koşu bitince gitmediğin yolları ve o yollardaki en iyi dalganı görürsün.</p><a class="intro-link" href="#yol-agaci">27 Aralık yama notları →</a></div></div>
+  <div class="game-screens">
+    <a href="media/run-agaci.png"><img src="media/run-agaci.png" width="1080" height="640" loading="lazy" alt="Üçüncü dalgadan sonra Tohum kökünden Silahsız Ordu veya Kök Sal seçimi"></a>
+    <a href="media/silahsiz-ordu.png"><img src="media/silahsiz-ordu.png" width="1080" height="640" loading="lazy" alt="Silahsız Ordu yolunda iki dev filiz ve küçük filizlerle 12. dalga"></a>
+  </div>
+</section>
+<section id="ilk-run-secimi" class="section">
+  <div class="section-head"><div><div class="eyebrow">15 ARALIK 2026</div><h2>İlk rün seçimi, Barışçı ve taret kararları<span class="dot">.</span></h2><p>İlk dükkânda bir rün açabilirsin. Barışçı ile süre dolana kadar altı normal düşmanı canlı tutarsan miniboss çekilir. İngiliz Anahtarı’nı birleştirmeden önce sıradaki dalgayı ve yeni taretin nasıl saldıracağını görebilirsin.</p><a class="intro-link" href="#ilk-run">15 Aralık yama notları →</a></div></div>
   <div class="game-screens">
     <a href="media/barisci.png"><img src="media/barisci.png" width="1080" height="640" loading="lazy" alt="Barışçı ile üçüncü dalgada altı normal düşmanı canlı tutma hedefi"></a>
     <a href="media/lazer-karari.png"><img src="media/lazer-karari.png" width="1080" height="640" loading="lazy" alt="Dükkânda patlama ve deliş örnekleriyle iki lazeri birleştirme önizlemesi"></a>
@@ -114,6 +121,64 @@
 <section id="gecmis" class="history">
   <div class="eyebrow">GÜNCELLEME GEÇMİŞİ</div>
   <h2>Yama notları<span class="dot">.</span></h2>
+  <article class="history-row" id="yol-agaci"><time datetime="2026-12-27">27 ARALIK 2026</time><div><h3>Rün ağacı baştan kuruldu</h3>
+    <p>Altı kök artık bir halkada duruyor: Adım, Tohum, Bahçe, Hasat, Yankı, Can ve yeniden Adım. Koşu boyunca dört kez yol ayrımına gelirsin. Seçtiğin taraf öbür tarafı o koşu için kapatır. Dört ayrımdan 48 farklı yol çıkar.</p>
+    <h4>Dört ayrım</h4>
+    <ul>
+      <li><strong>Kök:</strong> İlk dükkân. Bedeli 1 puan, 1 mühür avans. Kapanan: Komşu olmayan üç kök.</li>
+      <li><strong>Kesişim:</strong> 3. dalgadaki minibosstan sonra, rün seviyesi 3. Bedeli 2 puan, 3 mühür. Kapanan: Diğer komşu kök ve onun kesişimi.</li>
+      <li><strong>Ana rün:</strong> 6. dalgadaki minibosstan sonra, rün seviyesi 5. Bedeli 2 puan, 3 mühür. Kapanan: Kökün diğer ana rünü ve ustalığı.</li>
+      <li><strong>Son biçim:</strong> 10. dalgadaki ana bosstan sonra, rün seviyesi 7. Bedeli 2 puan, 3 mühür. Kapanan: Ustalık ile kesişimin son biçiminden almadığın.</li>
+    </ul>
+    <ul>
+      <li>Kesişim komşu kökü, ana rün ve son biçim ise gereken küçük rünü yanında getirir. Bu bedele hepsi dahil. Kesişimin son biçimini seçersen ana rünün söner.</li>
+      <li>Rün seviyen geride kaldıysa 3, 6 ve 10. dalgaların sonunda 3, 5 ve 7’ye tamamlanır. Bir ayrım açıkken puanını ve mührünü ona yetmeyecek kadar azaltan küçük rünler kilitlenir.</li>
+      <li>Her koşuda iki komşundan biri rastgele bereketli olur. O komşuyla birleşirsen ilk küçük rünü bedelsiz gelir.</li>
+      <li>Son biçimden sonra ortadaki <strong>Kök Gücü</strong> açılır. 1 puan ve 2 mühre rün hasarını %10 artırır, tekrar alınabilir.</li>
+    </ul>
+    <h4>Altı kesişim</h4>
+    <ul>
+      <li><strong>Silahsız Ordu</strong>: Adım + Tohum. Kaybettiğin: Bütün silahların gider, dükkânda silah çıkmaz. Kazandığın: Silah kademelerinin toplamı kadar kalıcı filiz, en az 3 en çok 8. İki dalgada bir +1, en çok 12. İzler en çok 6 geçici filiz doğurur. Filizler saldırı hızının yarısını kullanır. Son biçimi <strong>Dev Filiz</strong>: Her beş kalıcı filiz, önce bossa saldıran 7 kat güçlü bir deve dönüşür.</li>
+      <li><strong>Kök Sal</strong>: Tohum + Bahçe. Kaybettiğin: Hız −%30. Yürürken silahlar ve taretler susar. Kazandığın: 0,4 sn durunca eksik her %1 hız +%3 saldırı hızı verir, en çok +%180. Bahçeler bu hızın yarısını alır. Her 3 sn duruş bir darbeyi engeller. Son biçimi <strong>Geri Tepme</strong>: Engellenen darbe 180 yarıçapa 5 kat rün hasarı verir ve 1,5 sn kökler.</li>
+      <li><strong>Altın Bahçe</strong>: Bahçe + Hasat. Kaybettiğin: Bahçe dışında malzeme toplanmaz. Yerde kalanın yarısı devreder. Kazandığın: Bahçedeki malzeme kendiliğinden toplanır, bahçeyi büyütür ve 0,8 sn sonra orada vurur. Her yığın bahçe hasarını koşu boyunca %0,2 artırır, en çok +%300. Son biçimi <strong>Göçen Bahçe</strong>: Topladığın malzeme bir tohum verir. Bahçeden çıkıp 150 birim yürüyünce iki kat güçlü, 6 sn’lik yeni bahçe açılır.</li>
+      <li><strong>Çifte ya da Hiç</strong>: Hasat + Yankı. Kaybettiğin: Dükkân eşyaları yalnız bahisle alınır. %50 ihtimalle para gider. Kazandığın: Kazanırsan eşyayı ve bir üst kademeden göreceğin üç eşyadan birini alırsın. Yankılar 3 sn’de bir yazı tura atar: üç kat ya da hiç. Son biçimi <strong>Kasa</strong>: Kaybettiğin bahisler birikir. Kazandığın bahis, kasadan bedeli kadarını geri verir.</li>
+      <li><strong>Kan Motoru</strong>: Yankı + Can. Kaybettiğin: Silahlar yarı hızda atar. Dururken saniyede 2 can yanar, 1 can kalır. Kazandığın: Can kaybı bütün silahları anında ateşler, en sık 0,5 sn’de bir. Bu atışlarla her üç öldürme 1 can verir. Son biçimi <strong>Taşan Yankı</strong>: Bu atışlar ve can dalgaları 0,8 sn sonra tekrarlanır.</li>
+      <li><strong>Kan İzi</strong>: Can + Adım. Kaybettiğin: Azami can yarıya iner. Kazandığın: İzler 2 sn fazla kalır ve iki kat hasar verir. İz vuruşu başına en çok 3 can çekersin. En az bir saniyelik izine geri basarsan iz tükenir ve 2 can verir. Son biçimi <strong>Taşan İz</strong>: İzler iki kat sık düşer, vuruş başına en çok 6 can çeker. Can dalgası son dört izden de çıkar.</li>
+    </ul>
+    <ul>
+      <li>Örnek: Tohum ile başladın. 3. dalgadan sonra Adım’la birleşirsen silahlarını verip hiç durmayan bir orduyla oynarsın. Bahçe’yle birleşirsen silahların kalır ama ateş etmek için durman gerekir.</li>
+      <li>Boğa’nın silahı olmadığı için Silahsız Ordu’ya 6 filizle başlar. Bu yolda hasar aldığında kendi patlaması çalışmaz. Kan Motoru’nda ise can kaybı, yarı güçte tek bir patlama başlatır.</li>
+      <li>Kan İzi, Cam Tohum veya Kuru Kök taşırken alınamaz. Kan İzi’ni seçtikten sonra bu iki eşya karşına çıkmaz.</li>
+      <li>Bahis yalnız malzeme ödediğin dükkân eşyaları için geçerli. Ücretsiz tekliflerde ve Emanet’le alınan eşyada bahis yoktur. İblis bahsi azami canıyla öder.</li>
+      <li>Yankı kökünün artık bir bedeli var: doğrudan saldırı hasarın %30 azalır. Yankının gücü azalmadan önceki hasardan hesaplanır.</li>
+    </ul>
+    <h4>Yan yol</h4>
+    <ul>
+      <li>8. dalgadan sonra bir tane yan yol seçersin. Bedelsizdir ve değiştirilemez. Kahramanın kendi yolu, Kurtarış, Dövme, Yük ve Delici Dal burada. Kahraman yolları artık belirli bir kök istemiyor.</li>
+      <li>Eskiden ayrı alınan hazırlık rünleri yan yolun içine katıldı. Örneğin “Onuncu deneme”, başarısız yükseltmenin verdiği ücretsiz yenilemeyi de içerir.</li>
+      <li>Silahsız Ordu’daysan Dövme ve Delici Dal kapanır. Boğa’da ve Dunpy’de Dövme, Boğa’da Delici Dal zaten bulunmaz.</li>
+    </ul>
+    <h4>Gitmediğin yollar</h4>
+    <ul>
+      <li>Koşu bitince kapattığın kesişim, ana rün ve son biçim listelenir. Her birinde o yolla ulaştığın en iyi dalga yazar. Hiç gitmediysen “denemedin” görürsün.</li>
+      <li><strong>Oradan dene</strong> aynı karakterle yeni koşu başlatır ve o yolu ağaçta işaretler. Seçimlerini yine kendin yaparsın.</li>
+      <li>Kayıtlar karakter, tehlike seviyesi ve yol başına tutulur. Bu sürümden önceki koşular listeye girmez.</li>
+    </ul>
+    <h4>Ağaç ve dükkân ekranı</h4>
+    <ul>
+      <li>Ağacın tamamı tek ekrana sığıyor. Kapanan dallar soluk kalır, üzerlerine gelince ne kaçırdığını okuyabilirsin. Bir rünün kartında ne kaybettiğin kırmızıyla, hangi yolları kapattığı altında yazar.</li>
+      <li>Dükkândaki RÜN AĞACI düğmesi sırada bekleyen seçimi gösterir: Kesişim, Ana Rün, Son Biçim veya Yan Yol.</li>
+    </ul>
+    <h4>Çıkanlar</h4>
+    <ul>
+      <li>Yürüyen İz, Silahsız Ordu’nun içine; Hasat Yankısı, Altın Bahçe’nin içine katıldı. İki uzak kök isteyen eski birleşimler kaldırıldı.</li>
+    </ul>
+    <h4>Ölçüm</h4>
+    <ul>
+      <li>Yollar oyunun kendi savaşında botlarla denendi. 20. dalgada, Tehlike 2’de ve III. kademe silahlarla rünsüz bot iki bossu ortalama 22 saniyede yendi. Kesişimlerde bu süre 3–18 saniye arasında değişti. Kan İzi ve Göçen Bahçe en yavaş, Yankı’lı yollar ve Silahsız Ordu en hızlı olanlar.</li>
+      <li>Ölçüm dalga başına az sayıda denemeyle ve boss saldırılarından kaçmayan botlarla yapıldı. Yolların gücünü karşılaştırır, zorluğu göstermez.</li>
+    </ul>
+  </div></article>
   <article class="history-row" id="ilk-run"><time datetime="2026-12-15">15 ARALIK 2026</time><div><h3>İlk rün seçimi, Barışçı ve taret kararları</h3>
     <h4>İlk iki dükkânda rün seçimi</h4>
     <ul>
