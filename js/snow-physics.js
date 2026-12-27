@@ -1,6 +1,39 @@
 // Coordinates are CSS pixels; the ledge is y=0 and positive y points upward.
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const MAX_BALLS = 12;
+const SIDES = 28;
+
+// Uneven snow around a new ball, as a fraction of its radius.
+function clump(seed) {
+  const phase = n => { const v = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return (v - Math.floor(v)) * Math.PI * 2; };
+  const lumps = [[2, .075], [3, .045], [4, .018], [5, .008]].map(([k, size]) => [k, size, phase(k)]);
+  return Float32Array.from({ length: SIDES }, (_, i) =>
+    lumps.reduce((sum, [k, size, shift]) => sum + size * Math.cos(k * i / SIDES * Math.PI * 2 + shift), 0));
+}
+
+// Rolling presses the side touching the ground, and the ball turns a little sideways
+// too, so short strokes reach every side in the end. Fresh snow sticks unevenly again.
+function pack(ball, turn, growth) {
+  const steps = Math.min(240, Math.ceil(Math.abs(turn) / .25));
+  for (let s = 0; s < steps; s++) {
+    const contact = Math.PI / 2 - ball.roll - turn * (s + .5) / steps;
+    for (let i = 0; i < SIDES; i++) {
+      const away = i / SIDES * Math.PI * 2 - contact;
+      const d = Math.atan2(Math.sin(away), Math.cos(away)) / .6;
+      ball.loose[i] *= Math.exp(-Math.abs(turn) / steps * (.04 + .45 * Math.exp(-d * d)));
+    }
+  }
+  for (let i = 0; i < SIDES; i++) ball.loose[i] = Math.min(1, ball.loose[i] + growth * .5);
+  ball.roll += turn;
+}
+
+// Two stacked balls share a flat face, sized by the smaller one. Returns how far
+// that face is from the centre of the first ball, in its own radii.
+export function flatten(r, other) {
+  const half = .66 * Math.min(r, other) / r;
+  return Math.min(1, Math.sqrt(1.06 - half * half));
+}
+export const sink = (r, other) => r * (1 - flatten(r, other)) + other * (1 - flatten(other, r));
 
 export function createSnow(initialWidth) {
   let nextId = 1;
@@ -15,7 +48,9 @@ export function createSnow(initialWidth) {
   const byId = id => world.balls.find(ball => ball.id === id);
   const children = ball => world.balls.filter(other => other.supportId === ball.id);
   const radiusLimit = () => Math.max(0.5, Math.min(30, world.width / 2, (world.ceiling - 31) / 2));
-  const stackY = (ball, other) => other.y + other.r + ball.r - 0.5;
+  const touchY = (ball, other) => other.y + other.r + ball.r - 0.5;
+  // The weight presses the snow together as soon as it lands.
+  const stackY = (ball, other) => touchY(ball, other) - sink(ball.r, other.r);
   const fits = (ball, other) => {
     // A dragged lower ball cannot be supported by one of its own descendants.
     const visited = new Set([ball.id]);
@@ -80,7 +115,8 @@ export function createSnow(initialWidth) {
     }
     if (world.balls.length >= MAX_BALLS) return null;
     r = Math.min(r, radiusLimit());
-    const ball = { id: nextId++, x: clamp(x, r, world.width - r), y: 0, r, vx: 0, vy: 0, held: true, supportId: null, grounded: false };
+    const ball = { id: nextId++, x: clamp(x, r, world.width - r), y: 0, r, vx: 0, vy: 0, held: true, supportId: null, grounded: false,
+      roll: 0, rolling: false, rough: clump(nextId + x), loose: new Float32Array(SIDES).fill(1) };
     ball.y = floor(ball);
     world.balls.push(ball);
     return ball;
@@ -94,7 +130,9 @@ export function createSnow(initialWidth) {
     let ball = candidates[0];
     const existing = !!ball;
     if (!ball && (y < -16 || y > depth(x) + 24)) return false;
-    gesture = { ball, x, y, startX: x, startY: y, offsetX: ball ? ball.x - x : 0, offsetY: ball ? ball.y - y : 0, distance: 0, lifted: existing, existing, vx: 0, vy: 0, idle: 0, originalSupport: ball?.supportId ?? null, rollX: x };
+    // A ball on its own can go back to rolling; one in a figure is lifted out.
+    const lifted = existing && !(ball.grounded && !children(ball).length);
+    gesture = { ball, x, y, startX: x, startY: y, offsetX: ball ? ball.x - x : 0, offsetY: ball ? ball.y - y : 0, distance: 0, lifted, existing, vx: 0, vy: 0, idle: 0, originalSupport: ball?.supportId ?? null, rollX: x };
     // A snow press stays empty until actual horizontal rolling collects snow.
     // Existing figures stay connected until the gesture becomes a drag.
     if (ball) ball.vx = ball.vy = 0;
@@ -127,15 +165,17 @@ export function createSnow(initialWidth) {
     ball.held = true;
     ball.supportId = null;
     ball.grounded = false;
-    if (!g.lifted && y - g.startY > 22) g.lifted = true;
+    if (!g.lifted && y - g.startY > (g.existing ? 10 : 22)) g.lifted = true;
+    ball.rolling = !g.lifted;
     if (!g.lifted) {
       let area = 0;
       const travel = x - g.rollX;
       const steps = Math.min(1000, Math.ceil(Math.abs(travel)));
       for (let i = 1; i <= steps; i++) area += dig(g.rollX + travel * i / steps, 2, 2.8);
       g.rollX = x;
+      const before = ball.r;
       ball.r = Math.min(radiusLimit(), Math.sqrt(ball.r * ball.r + area * 1.35 / Math.PI));
-      ball.roll = (ball.roll || 0) + travel / ball.r;
+      pack(ball, travel / ball.r, Math.max(0, ball.r / before - 1));
       ball.x = clamp(x + g.offsetX, ball.r, world.width - ball.r);
       ball.y = floor(ball);
     } else {
@@ -188,14 +228,14 @@ export function createSnow(initialWidth) {
         }
       }
     }
-    ball.held = false;
+    ball.held = ball.rolling = false;
     ball.vx = g.lifted && g.distance >= 7 && g.idle < 0.14 ? g.vx * 0.78 : 0;
     ball.vy = g.lifted && g.distance >= 7 && g.idle < 0.14 ? g.vy * 0.78 : 0;
     if (g.distance >= 7 && g.lifted && Math.abs(ball.vx) < 300 && ball.vy <= 120) {
       const target = world.balls.filter(other => other !== ball && !other.held &&
         (other.grounded || other.supportId) && !children(other).length &&
         Math.abs(ball.x - other.x) < Math.max(14, (ball.r + other.r) * 0.52) &&
-        ball.y >= stackY(ball, other) - 14 && ball.y <= stackY(ball, other) + 16)
+        ball.y >= touchY(ball, other) - 14 && ball.y <= touchY(ball, other) + 16)
         .sort((a, b) => b.y - a.y)[0];
       if (target) {
         if (fits(ball, target)) attach(ball, target);
@@ -239,7 +279,7 @@ export function createSnow(initialWidth) {
         const supports = world.balls.filter(other => other !== ball && !other.held && (other.grounded || other.supportId) && other.y < oldY && !children(other).some(child => child !== ball))
           .sort((a, b) => b.y - a.y);
         for (const other of supports) {
-          const top = other.y + other.r + ball.r - 0.5;
+          const top = touchY(ball, other);
           if (Math.abs(ball.x - other.x) < Math.max(14, (ball.r + other.r) * 0.52) && oldY >= top - 14 && ball.y <= top + 0.5 && Math.abs(ball.vx) < 300) {
             if (fits(ball, other)) attach(ball, other);
             else slideOff(ball, other);
@@ -249,6 +289,7 @@ export function createSnow(initialWidth) {
       }
       if (!ball.supportId && ball.y <= floor(ball)) {
         ball.y = floor(ball);
+        ball.roll += ball.vx * dt / ball.r;
         ball.vy = ball.vy < -100 ? -ball.vy * 0.2 : 0;
         ball.vx *= Math.exp(-8 * dt);
         if (Math.abs(ball.vx) < 2) ball.vx = 0;

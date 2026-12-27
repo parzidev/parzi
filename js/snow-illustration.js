@@ -1,3 +1,5 @@
+import { flatten, sink as pressDepth } from './snow-physics.js?v=20261227-press3';
+
 // The origin is at the left end of the ledge, with the snow above it.
 export function drawSnowbank(ctx, { width, heights, balls }, dark) {
     // Round off the edges of a rolled track without refilling the hollow.
@@ -48,25 +50,51 @@ export function drawSnowbank(ctx, { width, heights, balls }, dark) {
     ctx.restore();
 }
 
-// A soft, slightly lopsided handful of snow. The same ball keeps its shape in flight.
+// How far the snow reaches from the centre in one direction, in radii.
+function reach(ball, angle, upper, lower) {
+    const { rough, loose, roll } = ball;
+    const sides = rough.length;
+    const at = (((angle - roll) / (Math.PI * 2) * sides) % sides + sides) % sides;
+    const i = Math.floor(at), j = (i + 1) % sides;
+    let lump = rough[i] * loose[i] * (1 - at + i) + rough[j] * loose[j] * (at - i);
+    const facing = direction => Math.cos(angle - direction);
+    if (!lower && (ball.grounded || ball.rolling)) {
+        // Sit in the ground without a gap or a deep dent.
+        lump += (.06 - lump) * Math.exp((facing(Math.PI / 2) - 1) / .16);
+    }
+    let far = 1 + lump;
+    // Where two balls meet, the snow flattens and swells a little around the joint.
+    for (const [other, direction, tuck] of [[upper, -Math.PI / 2, .07], [lower, Math.PI / 2, 0]]) {
+        const front = other ? facing(direction) : 0;
+        if (front <= 0) continue;
+        const edge = (Math.acos(Math.min(1, front)) - .75) / .32;
+        const swell = .05 * Math.exp(-edge * edge);
+        far += (1 + swell - far) * Math.min(1, Math.exp((front - 1) / .3) * 1.35);
+        far = Math.min(far, (flatten(ball.r, other.r) + tuck) / front);
+    }
+    return far;
+}
+
+// The outline stays uneven until enough rolling has packed it round.
 function mound(ctx, ball, upper, lower, dark) {
-    const { r, id } = ball;
-    const lean = Math.sin(id * 2.4) * .14;
-    const w = 1 + .045 * Math.cos(id * 3.6);
-    const top = upper ? 1 + .24 * Math.min(1, upper.r / r) : .99;
-    const base = lower ? 1 + .19 * Math.min(1, lower.r / r) : ball.grounded ? 1.13 : 1;
-    const spread = ball.grounded ? 1.06 : 1;
+    const { r } = ball;
     ctx.save();
     ctx.translate(ball.x, -ball.y);
-    const width = ball.grounded ? 1.18 : lower ? 1.09 : 1;
-    ctx.scale(r * width, r);
-    if (!lower && !upper && !ball.grounded) ctx.rotate(ball.roll || 0);
+    ctx.scale(r, r);
+    const points = Array.from({ length: 36 }, (_, i) => {
+        const angle = i / 18 * Math.PI;
+        const far = reach(ball, angle, upper, lower);
+        return [Math.cos(angle) * far, Math.sin(angle) * far];
+    });
     ctx.beginPath();
-    ctx.moveTo(lean, -top);
-    ctx.bezierCurveTo(.65 + lean, -top, w + lean, -.53, w, .07);
-    ctx.bezierCurveTo(w - lean, .72, .64 * spread, base, -.03, base);
-    ctx.bezierCurveTo(-.68 * spread, base, -spread - lean, .74, -spread, .12);
-    ctx.bezierCurveTo(-spread, -.48, -.57 + lean, -top, lean, -top);
+    points.forEach(([x, y], i) => {
+        const [nextX, nextY] = points[(i + 1) % points.length];
+        if (!i) {
+            const [lastX, lastY] = points[points.length - 1];
+            ctx.moveTo((lastX + x) / 2, (lastY + y) / 2);
+        }
+        ctx.quadraticCurveTo(x, y, (x + nextX) / 2, (y + nextY) / 2);
+    });
     ctx.closePath();
     const tint = ctx.createLinearGradient(-.4, -.95, .4, 1);
     tint.addColorStop(0, dark ? '#f5f6fa' : '#fff');
@@ -87,19 +115,20 @@ const smooth = n => {
 function twigs(ctx, ball, dark, join) {
     const { r, x, y, id } = ball;
     ctx.strokeStyle = dark ? '#adb0ad' : '#868984';
-    ctx.lineWidth = Math.max(1.25, r * .092);
+    ctx.lineWidth = Math.max(1.1, r * .07);
     for (const side of [-1, 1]) {
-        const reach = join?.side === side ? join.amount : 0;
-        const restX = x + side * r * 1.42;
+        const joined = join?.side === side ? join.amount : 0;
+        const startX = x + side * r * (reach(ball, side < 0 ? Math.PI : 0) - .1);
+        const restX = x + side * r * 1.58;
         const restY = -y - r * (.37 + .12 * Math.sin(id + side));
-        const endX = reach ? restX + (join.x - restX) * reach : restX;
-        const endY = reach ? restY + (join.y - restY) * reach : restY;
+        const endX = joined ? restX + (join.x - restX) * joined : restX;
+        const endY = joined ? restY + (join.y - restY) * joined : restY;
         const bendX = x + (endX - x) * .8;
         const bendY = -y + r * .06;
         ctx.beginPath();
-        ctx.moveTo(x + side * r * .83, -y + r * .08);
+        ctx.moveTo(startX, -y + r * .08);
         ctx.quadraticCurveTo(bendX, bendY, endX, endY);
-        ctx.moveTo(.0625 * (x + side * r * .83) + .375 * bendX + .5625 * endX,
+        ctx.moveTo(.0625 * startX + .375 * bendX + .5625 * endX,
             .0625 * (-y + r * .08) + .375 * bendY + .5625 * endY);
         ctx.lineTo(endX - side * r * .17, endY - r * .07);
         ctx.stroke();
@@ -107,30 +136,30 @@ function twigs(ctx, ball, dark, join) {
 }
 
 function scarf(ctx, body, head, time, reduced, wind) {
-    const r = Math.min(body.r * 1.07, head.r * 1.18);
+    const r = Math.min(body.r * .9, head.r * .96);
     const strength = Math.min(1, Math.abs(wind) / 10);
     const phase = time * (2.3 + strength) + body.id;
     const ripple = reduced ? 0 : strength * (.17 * Math.sin(phase) + .05 * Math.sin(phase * 2.3));
     const pull = strength * .93 + ripple;
     const drop = 1.05 - pull * .37;
     ctx.save();
-    ctx.translate(head.x, -body.y - body.r + .2);
+    ctx.translate(head.x, -body.y - body.r * flatten(body.r, head.r));
     ctx.rotate(.07 * Math.sin(head.id * 2));
     ctx.scale(wind < 0 ? -r : r, r);
     ctx.fillStyle = '#e48e56';
     ctx.beginPath();
-    ctx.moveTo(.23, .05);
-    ctx.bezierCurveTo(.34, .52, .38 + pull * .44, drop - .22, .35 + pull, drop);
-    ctx.quadraticCurveTo(.57 + pull, drop, .78 + pull * .87, drop - .08 - pull * .23);
-    ctx.bezierCurveTo(.79 + pull * .4, drop - .41, .64, .32, .59, .02);
+    ctx.moveTo(.26, .05);
+    ctx.bezierCurveTo(.34, .5, .36 + pull * .44, drop - .22, .34 + pull, drop);
+    ctx.quadraticCurveTo(.48 + pull, drop + .02, .64 + pull * .92, drop - .06 - pull * .18);
+    ctx.bezierCurveTo(.66 + pull * .4, drop - .41, .58, .32, .54, .02);
     ctx.fill();
     ctx.fillStyle = '#efa16c';
     ctx.beginPath();
-    ctx.moveTo(-.85, -.16);
-    ctx.quadraticCurveTo(0, .02, .81, -.16);
-    ctx.bezierCurveTo(.95, -.18, .91, .22, .75, .26);
-    ctx.quadraticCurveTo(.01, .42, -.77, .24);
-    ctx.bezierCurveTo(-.96, .2, -.95, -.17, -.85, -.16);
+    ctx.moveTo(-.7, -.18);
+    ctx.quadraticCurveTo(0, .02, .7, -.18);
+    ctx.bezierCurveTo(.82, -.18, .82, .1, .7, .12);
+    ctx.quadraticCurveTo(0, .32, -.7, .12);
+    ctx.bezierCurveTo(-.82, .1, -.82, -.18, -.7, -.18);
     ctx.fill();
     ctx.restore();
 }
@@ -141,7 +170,7 @@ function powder(ctx, head, amount, dark) {
     if (!amount) return;
     const r = head.r;
     ctx.save();
-    ctx.translate(head.x + Math.sin(head.id * 2.4) * r * .14, -head.y - r * .99);
+    ctx.translate(head.x, -head.y - r * (reach(head, -Math.PI / 2) - .01));
     ctx.scale(r * Math.sqrt(amount), r * amount);
     ctx.fillStyle = dark ? '#fff' : '#f9fcff';
     ctx.shadowColor = dark ? '#d9e0ec' : '#9faec1';
@@ -166,12 +195,13 @@ export function drawThaw(ctx, scene, x, ground, options) {
     ctx.save();
     ctx.translate(x, -ground);
     const sink = smooth((t - .67) / .31);
-    let floor = 0;
+    let floor = 0, below = 0;
     const remaining = stack.map((ball, i) => {
         const level = i / (stack.length - 1);
         const loss = smooth((t - level * .19) / (.82 + level * .12));
         const r = ball.r * (1 - .87 * loss);
-        const y = floor + r;
+        const y = floor + r - (i ? pressDepth(r, below) : 0);
+        below = r;
         floor = y + r - .5 - r * .32 * loss;
         return { ...ball, x: 0, y, r };
     });
@@ -246,12 +276,12 @@ export function drawSnowballs(ctx, balls, { dark, time, wind = 0, pointer, reduc
             lookX += (dx / distance - lookX) * glance;
             lookY += (dy / distance - lookY) * glance;
         }
-        const fx = x + lookX * r * .18 + Math.sin(ball.id * 2.4) * r * .06;
+        const fx = x + lookX * r * .18;
         const fy = -y + lookY * r * .1;
-        ctx.fillStyle = '#73767c';
+        ctx.fillStyle = '#4b4f57';
         for (const side of [-1, 1]) {
             ctx.beginPath();
-            ctx.arc(fx + side * r * .285, fy - r * .16, Math.max(.8, r * .062), 0, Math.PI * 2);
+            ctx.arc(fx + side * r * .285, fy - r * .16, Math.max(.85, r * .068), 0, Math.PI * 2);
             ctx.fill();
         }
         if (ball.carrotTaken) continue;

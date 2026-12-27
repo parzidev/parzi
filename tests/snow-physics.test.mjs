@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../js/snow-physics.js', import.meta.url), 'utf8');
-const { createSnow } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const { createSnow, sink } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 const advance = (snow, seconds) => {
   for (let t = 0; t < seconds; t += 1 / 60) snow.step(1 / 60);
 };
@@ -134,7 +134,7 @@ test('top can be carried away and returned without changing other balls', () => 
 
 test('six manually stacked balls rise beyond the old scene; actual page ceiling still rejects overflow', () => {
   const snow = createSnow(2800);
-  snow.ceiling = 400;
+  snow.ceiling = 340;
   const balls = Array.from({ length: 7 }, (_, i) => roll(snow, 50 + i * 350, 250));
   for (let i = 1; i < 6; i++) {
     place(snow, balls[i], balls[i - 1]);
@@ -213,7 +213,7 @@ test('cancel and resize keep rolled balls bounded', () => {
 });
 
 
-test('slow fall attaches at geometric contact instead of floating half a pixel above support', () => {
+test('slow fall presses the balls together the moment they touch, with no easing', () => {
   const snow = createSnow(1200);
   snow.ceiling = 196;
   snow.heights.fill(5.8);
@@ -223,9 +223,18 @@ test('slow fall attaches at geometric contact instead of floating half a pixel a
   const top = fixture(3, 161, 25.675);
   top.grounded = false;
   snow.balls.push(base, middle, top);
-  advance(snow, 2);
+  const gap = () => top.y - middle.y - middle.r - top.r;
+  while (!top.supportId) {
+    assert.ok(gap() > -0.5);
+    snow.step(1 / 120);
+  }
   assert.equal(top.supportId, middle.id);
-  assert.ok(Math.abs(top.y - middle.y - middle.r - top.r + 0.5) < 0.01);
+  const depth = sink(top.r, middle.r);
+  assert.ok(depth > top.r * .3 && depth < top.r * .6, `pressed ${depth}`);
+  assert.ok(Math.abs(gap() + 0.5 + depth) < 0.01);
+  // The ground refills under the figure, but the joint itself no longer moves.
+  advance(snow, 1);
+  assert.ok(Math.abs(gap() + 0.5 + depth) < 0.01);
   assert.ok(top.y + top.r <= snow.ceiling - 4);
   tap(snow, top.x, top.y);
   assert.equal(snow.balls.length, 0);
@@ -249,4 +258,52 @@ test('only tapping one of exactly two figures passes its partner to the melt ani
   tap(snow, first[1].x, first[1].y);
   assert.deepEqual(melts, [[second, 150]]);
   assert.deepEqual(snow.balls, [loose]);
+});
+
+const lumpiness = ball => {
+  const shape = [...ball.rough].map((lump, i) => lump * ball.loose[i]);
+  return Math.max(...shape) - Math.min(...shape);
+};
+const swipe = (snow, from, to) => {
+  const steps = Math.ceil(Math.abs(to - from) / 6);
+  for (let i = 1; i <= steps; i++) snow.move(from + (to - from) * i / steps, 8, 1 / 60);
+};
+
+test('a short roll stays lumpy; working it back and forth packs it round', () => {
+  const snow = createSnow(500);
+  snow.down(120, 8);
+  swipe(snow, 120, 200);
+  const ball = snow.active;
+  const first = lumpiness(ball);
+  assert.ok(first > .15, `lumpiness ${first}`);
+  let previous = first;
+  for (let i = 0; i < 4; i++) {
+    swipe(snow, 200, 120);
+    swipe(snow, 120, 200);
+    assert.ok(lumpiness(ball) < previous);
+    previous = lumpiness(ball);
+  }
+  assert.ok(previous < first * .35, `${first} -> ${previous}`);
+  snow.up();
+  advance(snow, 5);
+  assert.equal(lumpiness(ball), previous);
+});
+
+test('a resting ball can be rolled again, while a lift or a stacked ball is carried as it is', () => {
+  const snow = createSnow(700);
+  const base = roll(snow, 90), head = roll(snow, 400, 50);
+  const before = lumpiness(head);
+  assert.equal(snow.down(head.x, head.y), true);
+  const x = head.x, y = head.y, turned = head.roll;
+  for (let i = 1; i <= 20; i++) snow.move(x - i * 5, y, 1 / 60);
+  assert.ok(head.rolling && head.roll < turned);
+  snow.up();
+  advance(snow, 0.5);
+  assert.ok(!head.rolling && head.grounded);
+  assert.ok(lumpiness(head) < before);
+  const shape = [...head.loose], radius = head.r;
+  place(snow, head, base);
+  assert.equal(head.supportId, base.id);
+  assert.deepEqual([...head.loose], shape);
+  assert.equal(head.r, radius);
 });

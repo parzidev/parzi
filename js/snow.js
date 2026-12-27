@@ -1,5 +1,5 @@
-import { createSnow } from './snow-physics.js?v=20261224-drift';
-import { drawSnowbank, drawSnowballs, drawThaw } from './snow-illustration.js?v=20261224-drift';
+import { createSnow } from './snow-physics.js?v=20261227-press3';
+import { drawSnowbank, drawSnowballs, drawThaw } from './snow-illustration.js?v=20261227-press3';
 import { createCoupleObserver } from './snow-couple.js?v=20261224-four';
 
 // The bank stays in the ferry scene. The balls can rise into the page above it.
