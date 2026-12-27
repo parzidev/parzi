@@ -34,7 +34,7 @@
         frame.title = 'Galata';
         frame.tabIndex = -1;
         frame.setAttribute('aria-hidden', 'true');
-        frame.src = 'galata.html?edge&nastenka&v=20261213-n3';
+        frame.src = 'galata.html?edge&nastenka&v=20261228-masonry4';
         const tower = frame;
         frame.addEventListener('load', () => {
             if (!active || frame !== tower) return;

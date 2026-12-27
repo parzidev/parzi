@@ -31,6 +31,8 @@
   // irradiance uses the mapped surface normal, so mortar and seams catch light.
   function architecturalLighting(group) {
     const night = { value: 0 };
+    const skyFill = { value: 0 };
+    const skyDirection = { value: new THREE.Vector3(0, 1, 0) };
     const materials = new Set();
     group.traverse(object => {
       if (!object.isMesh || /galleryPane|galleryGlass/.test(object.name)) return;
@@ -45,6 +47,25 @@
         material.onBeforeCompile = function (shader, renderer) {
           compile.call(this, shader, renderer);
           shader.uniforms.galataNight = night;
+          if (material.name === 'stone') {
+            shader.uniforms.galataSkyFill = skyFill;
+            shader.uniforms.galataSkyDirection = skyDirection;
+            shader.fragmentShader = 'uniform float galataSkyFill;\nuniform vec3 galataSkyDirection;\n' + shader.fragmentShader;
+            shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', `
+              #include <lights_fragment_begin>
+              #if defined(RE_IndirectDiffuse) && NUM_HEMI_LIGHTS > 0
+                // Broad sky irradiance follows the mapped normal, including the
+                // surface hook's micro relief. It never depends on colour or AO.
+                vec3 galataSkyView = transformDirection(galataSkyDirection, viewMatrix);
+                float galataSkyWeight = 0.5 + 0.5 * dot(geometry.normal, galataSkyView);
+                irradiance += hemisphereLights[0].skyColor * galataSkyWeight * galataSkyFill
+                  #ifndef PHYSICALLY_CORRECT_LIGHTS
+                    * PI
+                  #endif
+                  ;
+              #endif
+            `);
+          }
           shader.vertexShader = 'varying vec3 galataPosition;\n' + shader.vertexShader;
           shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `
             #include <project_vertex>
@@ -54,55 +75,81 @@
             #endif
             galataPosition = (modelMatrix * galataLocal).xyz;
           `);
-          shader.fragmentShader = 'uniform float galataNight;\nvarying vec3 galataPosition;\n' + shader.fragmentShader;
+          shader.fragmentShader = `
+            uniform float galataNight;
+            varying vec3 galataPosition;
+            // Two adjacent fixtures overlap without a continuous glowing ring.
+            // Units follow the model; a finite source radius softens near-field falloff.
+            float galataFixture(vec3 point, vec3 surfaceNormal, float angle,
+              float radius, float height, float aimRadius, float aimHeight, float reach) {
+              vec3 radial = vec3(sin(angle), 0.0, cos(angle));
+              vec3 source = radial * radius + vec3(0.0, height, 0.0);
+              vec3 toLight = source - point;
+              float distanceSquared = dot(toLight, toLight);
+              vec3 lightDirection = toLight * inversesqrt(max(distanceSquared, 0.01));
+              vec3 beamDirection = normalize(radial * (aimRadius - radius) + vec3(0.0, aimHeight - height, 0.0));
+              // Only the six low fixtures have a larger diffuser. Upper lamps
+              // retain their existing cone and finite-source falloff.
+              float lowFixture = 1.0 - step(1.0, height);
+              float beam = smoothstep(mix(0.60, 0.54, lowFixture),
+                0.96, dot(-lightDirection, beamDirection));
+              float rangeFade = 1.0 - smoothstep(reach * 0.72, reach, sqrt(distanceSquared));
+              return max(dot(surfaceNormal, lightDirection), 0.0) * beam * rangeFade /
+                (distanceSquared + mix(2.25, 12.0, lowFixture));
+            }
+            float galataFixtureRing(vec3 point, vec3 surfaceNormal, float count, float offset,
+              float radius, float height, float aimRadius, float aimHeight, float reach) {
+              float spacing = 6.28318530718 / count;
+              float angle = 0.0;
+              if (dot(point.xz, point.xz) > 0.0001) angle = atan(point.x, point.z);
+              float first = floor((angle - offset) / spacing) * spacing + offset;
+              return galataFixture(point, surfaceNormal, first, radius, height, aimRadius, aimHeight, reach) +
+                galataFixture(point, surfaceNormal, first + spacing, radius, height, aimRadius, aimHeight, reach);
+            }
+          ` + shader.fragmentShader;
           shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', `
             #include <aomap_fragment>
-            float galataY = galataPosition.y;
-            float galataRadius = length(galataPosition.xz);
-            vec2 galataRadial = galataPosition.xz / max(galataRadius, 0.01);
-            vec3 galataNormal = inverseTransformDirection(normal, viewMatrix);
-            float galataAngle = atan(galataPosition.x, galataPosition.z);
-            // Recesses and the balcony soffit retain ambient contact shadows.
-            float galataFacade = galataY > 40.15 ? 7.18 : 8.25;
-            float galataRecess = smoothstep(0.10, 0.78, galataFacade - galataRadius) *
-              (1.0 - smoothstep(44.85, 45.45, galataY));
-            float galataSoffit = smoothstep(38.6, 39.7, galataY) *
-              (1.0 - smoothstep(40.0, 40.2, galataY)) *
-              (1.0 - smoothstep(8.25, 8.95, galataRadius));
-            reflectedLight.indirectDiffuse *= (1.0 - 0.48 * galataRecess) * (1.0 - 0.38 * galataSoffit);
-            // Six ground washes, fourteen arcade uplights, and four roof lamps.
-            // Scallops spread with height as each real fixture's beam would.
-            float galataScallop = pow(0.5 + 0.5 * cos(galataAngle * 6.0), 3.0);
-            float galataSpread = smoothstep(1.0, 21.0, galataY);
-            float galataShaft = (0.22 + 0.78 * mix(galataScallop, 0.78, galataSpread)) *
-              exp(-max(galataY - 3.0, 0.0) / 18.0) * (1.0 - smoothstep(31.0, 33.0, galataY));
-            float galataArcade = pow(0.5 + 0.5 * cos((galataAngle - 0.07) * 14.0), 2.0) *
-              smoothstep(32.4, 33.2, galataY) * (1.0 - smoothstep(38.3, 40.0, galataY));
-            float galataRoom = smoothstep(40.15, 40.55, galataY) *
-              (1.0 - smoothstep(44.8, 45.25, galataY));
-            float galataEave = smoothstep(43.9, 44.65, galataY) *
-              (1.0 - smoothstep(45.3, 45.65, galataY));
-            // Roof and crown are outside the cylindrical wall's recess field.
-            // Broad overlaps avoid hard vertical or horizontal beam boundaries.
-            float galataCone = (0.30 + 0.70 * pow(0.5 + 0.5 * cos(galataAngle * 4.0), 1.6)) *
-              smoothstep(45.3, 46.0, galataY) * (1.0 - smoothstep(56.0, 60.35, galataY));
-            float galataCrown = smoothstep(59.5, 60.25, galataY);
-            float galataGraze = max(0.0, dot(galataNormal, normalize(vec3(galataRadial.x * 0.30, -0.954, galataRadial.y * 0.30))));
-            float galataRoofGraze = max(0.0, dot(galataNormal, normalize(vec3(galataRadial.x * 0.90, -0.436, galataRadial.y * 0.90))));
-            float galataWash = (galataShaft * 3.5 + galataArcade * 2.7 + galataRoom * 1.65) * galataGraze;
-            galataWash += galataEave * 1.0 * max(galataGraze, max(0.0, -galataNormal.y) * 0.65);
-            galataWash += galataCone * 2.65 * galataRoofGraze;
-            galataWash += galataCrown * 0.95 * (0.45 + 0.55 * galataRoofGraze);
-            galataWash *= 1.0 - 0.82 * galataRecess;
-            reflectedLight.directDiffuse += (material.diffuseColor + material.specularColor * 0.28) *
-              vec3(1.0, 0.72, 0.40) * galataWash * galataNight;
+            if (galataNight > 0.001) {
+              float galataY = galataPosition.y;
+              // The PBR normal already includes the material's normal map.
+              vec3 galataNormal = inverseTransformDirection(normal, viewMatrix);
+              // These are light footprints only. Occlusion comes from the model's
+              // geometry and existing shadow map, never a radius/height AO mask.
+              float galataIrradiance = 0.0;
+              if (galataY < 33.0) {
+                galataIrradiance += galataFixtureRing(galataPosition, galataNormal,
+                  6.0, 0.0, 11.3, 0.8, 8.25, 13.0, 36.0) * 210.0 *
+                  (1.0 - smoothstep(30.5, 33.0, galataY));
+              }
+              if (galataY > 32.3 && galataY < 40.0) {
+                // Gallery openings sit at integer bays; uplights face the piers between them.
+                galataIrradiance += galataFixtureRing(galataPosition, galataNormal,
+                  14.0, 0.22439947526, 9.25, 32.5, 8.2, 36.5, 9.0) * 34.0 *
+                  smoothstep(32.3, 33.0, galataY) * (1.0 - smoothstep(39.0, 40.0, galataY));
+              }
+              if (galataY > 40.15 && galataY < 45.25) {
+                // A softer balcony-level wash reaches the upper room's stonework.
+                galataIrradiance += galataFixtureRing(galataPosition, galataNormal,
+                  14.0, 0.0, 9.0, 39.9, 7.2, 42.5, 8.0) * 9.0 *
+                  smoothstep(40.15, 40.55, galataY) * (1.0 - smoothstep(44.8, 45.25, galataY));
+              }
+              if (galataY > 44.8) {
+                galataIrradiance += galataFixtureRing(galataPosition, galataNormal,
+                  4.0, 0.0, 9.5, 44.5, 4.7, 52.0, 24.0) * 90.0 *
+                  smoothstep(44.8, 45.6, galataY);
+              }
+              // Diffuse Lambert response preserves stone colour and metal roughness;
+              // no emissive paint or artificial specular lift is added to the facade.
+              reflectedLight.directDiffuse += material.diffuseColor * 0.31830988618 *
+                vec3(1.0, 0.80, 0.58) * galataIrradiance * galataNight;
+            }
           `);
         };
-        material.customProgramCacheKey = () => previousKey + ':galata-uplight-v1';
+        material.customProgramCacheKey = () => previousKey + ':galata-uplight-v3-sky:' + (material.name === 'stone' ? 'stone' : 'standard');
         material.needsUpdate = true;
       }
     });
-    return night;
+    return { night, skyFill, skyDirection };
   }
 
   // The isolated White Nights scene gives each gallery opening its own lamp.
@@ -148,6 +195,7 @@
   }
 
   const edge = document.documentElement.classList.contains('edge');
+  const compact = edge || Math.min(window.innerWidth, window.innerHeight) < 600;
   const nastenka = edge && new URLSearchParams(location.search).has('nastenka');
   const container = document.getElementById('scene');
   const error = document.getElementById('error');
@@ -196,7 +244,7 @@
       : edge ? new THREE.Fog(0xe9e6df, 130, 320) : new THREE.Fog(0xe9e6dd, 410, 950);
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, edge ? 500 : 1800);
     const target = new THREE.Vector3(0, edge ? 31 : 28, 0);
-    const model = window.createGalataModel(() => render());
+    const model = window.createGalataModel(() => render(), compact);
     const nightPanes = nastenka ? separateNightPanes(model) : null;
     const towerBird = edge ? null : window.createGalataBird?.(model, render);
     const windows = window.createGalataWindows(model, edge, render);
@@ -229,7 +277,10 @@
         main.style.setProperty('--dusk', dusk);
         main.classList.toggle('is-dusk', dusk > .55);
       }
-      uplighting.value = 1 - THREE.MathUtils.smoothstep(sun.y, -.08, .035);
+      uplighting.night.value = 1 - THREE.MathUtils.smoothstep(sun.y, -.08, .035);
+      uplighting.skyFill.value = cutaway || nastenka ? 0 :
+        .55 * THREE.MathUtils.smoothstep(sun.y, -.16, -.08);
+      uplighting.skyDirection.value.set(-sun.x * .65, 1, -sun.z * .65).normalize();
       windows.setLight(minutes / 60, sun);
       sky.intensity = THREE.MathUtils.lerp(.13, .53, daylight);
       sky.color.setHex(0xaab8cc).lerp(new THREE.Color(0xdce7ee), daylight);
@@ -275,9 +326,12 @@
     light.target.position.set(0, 29, 0);
     scene.add(light.target);
     light.castShadow = true;
-    const shadowSize = edge || window.innerWidth < 600 ? 1024 : 2048;
+    const shadowSize = compact ? 1024 : 2048;
     light.shadow.mapSize.set(shadowSize, shadowSize);
-    Object.assign(light.shadow.camera, { left: -35, right: 35, top: 36, bottom: -36, near: 90, far: 205 });
+    // The light's horizontal axis stays perpendicular to the solar azimuth.
+    // A 26 m span covers every tower/terrace caster with margin at all hours,
+    // while preserving the full vertical shadow reach and the existing map budget.
+    Object.assign(light.shadow.camera, { left: -13, right: 13, top: 36, bottom: -36, near: 90, far: 205 });
     light.shadow.camera.updateProjectionMatrix();
     light.shadow.bias = -0.00012;
     light.shadow.normalBias = .018;
@@ -1176,7 +1230,7 @@
     if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(container);
     if (nastenka) {
       setSceneTime(0);
-      uplighting.value = .13;
+      uplighting.night.value = .13;
       sky.intensity = .15;
       sky.color.setHex(0x9ba9c2);
       model.group.traverse(mesh => {
