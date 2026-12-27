@@ -43,7 +43,7 @@ body {
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
 }
-/* Two offset RGB washes, with the type above the light. */
+/* Cross the two beams behind the type and let their light add up. */
 @media screen and (forced-colors: none) {
     html[data-party], html[data-party] .galata-preview iframe { color-scheme: light; }
     html[data-party] body {
@@ -56,7 +56,7 @@ body {
         isolation: isolate;
         color: var(--text-color);
         background-color: #ff3191;
-        animation: party-light 3.2s linear infinite;
+        animation: party-light 3s linear infinite;
     }
     html[data-party] body::before, html[data-party] body::after {
         content: "";
@@ -64,7 +64,7 @@ body {
         inset: 0;
         pointer-events: none;
         background-color: #00ecff;
-        animation: party-light 3.2s linear -1.2s infinite;
+        animation: party-light 3s linear -1.125s infinite;
     }
     html[data-party] body::before {
         z-index: -1;
@@ -75,7 +75,36 @@ body {
         z-index: 2147483646;
         mix-blend-mode: multiply;
         opacity: .14;
-        animation-delay: -.4s;
+        animation-delay: -.375s;
+    }
+    html[data-party] .page-container::before,
+    html[data-party] .page-container::after {
+        content: "";
+        position: fixed;
+        z-index: -1;
+        pointer-events: none;
+        width: 100vmax;
+        height: 155vmax;
+        top: -12vh;
+        left: calc(18% - 50vmax);
+        transform-origin: 50% 0;
+        transform: rotate(-23deg);
+        background:
+            radial-gradient(ellipse 12% 13% at 50% 9%, #fff 0%, #ffff97a6 28%, transparent 100%),
+            conic-gradient(from 150deg at 50% 0, transparent, #ffde003d 12deg,
+                #fff12eaa 22deg, #fffcc3cc 27deg, #ffda0077 32deg, transparent 49deg);
+        mix-blend-mode: screen;
+        animation: party-sweep 3s ease-in-out infinite;
+    }
+    html[data-party] .page-container::after {
+        left: calc(82% - 50vmax);
+        transform: rotate(23deg);
+        background:
+            radial-gradient(ellipse 12% 13% at 50% 9%, #fff 0%, #7cffffaa 28%, transparent 100%),
+            conic-gradient(from 158deg at 50% 0, transparent, #00eaff45 9deg,
+                #00faffaa 18deg, #c2ffffcb 23deg, #00faff77 28deg, transparent 44deg);
+        animation-name: party-return;
+        animation-delay: -.375s;
     }
     html[data-party][data-theme="dark"] #bosphorus {
         --text-color: #f5f5f5;
@@ -83,8 +112,21 @@ body {
     }
     html[data-party][data-theme="dark"] #bosphorus > canvas:first-child { filter: invert(1); }
     @media (prefers-reduced-motion: reduce) {
-        html[data-party] body, html[data-party] body::before, html[data-party] body::after { animation: none; }
+        html[data-party] body, html[data-party] body::before, html[data-party] body::after,
+        html[data-party] .page-container::before, html[data-party] .page-container::after { animation: none; }
     }
+}
+@keyframes party-sweep {
+    0%, 100% { transform: rotate(17deg); opacity: .65; }
+    25% { transform: rotate(-26deg); opacity: 1; }
+    50% { transform: rotate(-54deg); opacity: .7; }
+    75% { transform: rotate(29deg); opacity: 1; }
+}
+@keyframes party-return {
+    0%, 100% { transform: rotate(-17deg); opacity: .65; }
+    25% { transform: rotate(26deg); opacity: 1; }
+    50% { transform: rotate(54deg); opacity: .7; }
+    75% { transform: rotate(-29deg); opacity: 1; }
 }
 @keyframes party-light {
     0%, 9%, 100% { background-color: #ff3191; }
