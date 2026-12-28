@@ -1,7 +1,6 @@
 (() => {
   'use strict';
-  // His own list first, then the ones picked from it to watch next.
-  const own = window.films.length, films = [...window.films, ...window.nextFilms], root = document.documentElement;
+  const films = window.films, root = document.documentElement;
   const el = id => document.getElementById(id);
   const image = (film, size) => `https://image.tmdb.org/t/p/${size}/${film.still}`;
   const page = film => `https://www.themoviedb.org/${film.type}/${film.id}`;
@@ -85,23 +84,15 @@
   const scenes = films.map((film, i) => ({
     id: film.id, title: film.title, src: image(film, 'w1280'), thumb: image(film, 'w300'), url: page(film),
     position: framing[film.id] || film.at, thumbPosition: film.at,
-    alt: `${film.title} (${film.year})`, subtitle: i === start && i < own ? line : film.title,
-    count: i < own ? `${String(i + 1).padStart(2, '0')} / ${own}` : `next ${String(i - own + 1).padStart(2, '0')} / ${films.length - own}`, part: i === own, label: `${film.title}, ${film.year}`,
-    duration: i === start && i < own || film.title.length > 23 ? 9 : film.title.length > 13 ? 7 : 5.5
+    alt: `${film.title} (${film.year})`, subtitle: i === start ? line : film.title, label: `${film.title}, ${film.year}`,
+    duration: i === start || film.title.length > 23 ? 9 : film.title.length > 13 ? 7 : 5.5
   }));
   window.mountPlayer(scenes, start);
 
   const credits = el('credits'), cast = el('cast'), projected = cast.firstElementChild;
   const shots = el('strip').children;
-  const hover = matchMedia('(hover: hover)'), links = [];
+  const hover = matchMedia('(hover: hover)');
   films.forEach((film, i) => {
-    if (i === own) {
-      const heading = document.createElement('h2');
-      heading.id = 'next-films';
-      heading.tabIndex = -1;
-      heading.textContent = 'next';
-      credits.append(heading);
-    }
     const link = document.createElement('a'), year = document.createElement('small'), title = document.createElement('span');
     link.href = page(film);
     link.dataset.film = i;
@@ -110,13 +101,12 @@
     link.setAttribute('aria-label', `${film.title}, ${year.textContent}`);
     link.append(year, title);
     credits.append(link);
-    links.push(link);
   });
 
   let shown = -1, pending, timer, queued = false;
   function project(i) {
     if (i === shown) return;
-    links[shown]?.classList.remove('lit');
+    credits.children[shown]?.classList.remove('lit');
     shown = i;
     clearTimeout(timer);
     if (pending) {
@@ -135,7 +125,7 @@
       projected.src = source;
       cast.classList.add('on');
     }
-    links[i].classList.add('lit');
+    credits.children[i].classList.add('lit');
     if (frame.complete && frame.naturalWidth && frame.src === scene.src) return show(frame.src);
     if (thumb?.complete && thumb.naturalWidth) show(thumb.src);
     // Wait for scrolling to settle before fetching another full projection.
@@ -179,9 +169,6 @@
     }
     if (first.top >= middle) return project(0);
     if (last.bottom <= middle) return project(films.length - 1);
-    // The second list opens on its own first film while its heading passes.
-    const heading = el('next-films').getBoundingClientRect().top;
-    if (heading < innerHeight * .75 && links[own].getBoundingClientRect().top > middle) return project(own);
     const centered = document.elementFromPoint(innerWidth / 2, middle)?.closest('[data-film]');
     if (centered) project(+centered.dataset.film);
   }

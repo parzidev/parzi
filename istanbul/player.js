@@ -110,13 +110,13 @@
       el.subtitle.replaceChildren(document.createTextNode(value.slice(0, split + 2)), second);
     }
 
-    function identify(scene) {
+    function identify(scene, target) {
       subtitle(scene.subtitle);
       el.current.textContent = scene.label;
       el.current.href = el.screen.href = scene.url;
       el.current.setAttribute('aria-label', scene.label);
       el.screen.setAttribute('aria-label', scene.subtitle === scene.title ? scene.label : `${scene.label}. ${scene.subtitle}`);
-      el.count.textContent = scene.count;
+      el.count.textContent = `${String(target + 1).padStart(2, '0')} / ${list.length}`;
     }
 
     async function render(announce = false) {
@@ -125,7 +125,7 @@
       loading = true;
       sync();
       // The initial deep link and subtitle are usable even on a slow connection.
-      if (shown < 0) identify(scene);
+      if (shown < 0) identify(scene, target);
       const ready = load(scene.src, 'high');
       reveal();
       prune();
@@ -133,7 +133,7 @@
       if (disposed || ticket !== request) return;
       if (!prepared && scene.thumb && scene.thumb !== scene.src) prepared = await load(scene.thumb);
       if (disposed || ticket !== request) return;
-      if (shown >= 0) identify(scene);
+      if (shown >= 0) identify(scene, target);
       shown = target;
       lastProgress = '';
       offset = 0;
@@ -150,7 +150,7 @@
         else shot.removeAttribute('aria-current');
       });
       progress();
-      if (announce) el.announcement.textContent = `${scene.count}, ${scene.title}`;
+      if (announce) el.announcement.textContent = `${target + 1} of ${list.length}, ${scene.title}`;
       loading = false;
       document.dispatchEvent(new CustomEvent('scenechange', { detail: { index: target, scene, image: prepared, loaded: Boolean(prepared) } }));
       sync();
@@ -197,7 +197,6 @@
         shot.tabIndex = n === index ? 0 : -1;
         shot.dataset.scene = scene.id;
         shot.title = scene.label;
-        shot.classList.toggle('starts-part', Boolean(scene.part));
         shot.setAttribute('aria-label', `${n + 1}, ${scene.label}`);
         image.alt = '';
         image.decoding = 'async';
