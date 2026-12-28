@@ -64,18 +64,9 @@ const spotifyModule = (function () {
             return /^[A-Za-z0-9_-]{11}$/.test(id || '') ? id : '';
         } catch (_) { return ''; }
     }
-    // YouTube may resolve a Nightcore upload to the original track's title.
-    const danceVideos = new Set([
-        '6-8E4Nirh9s', '-mh0vism1c4', '1TzYnfcxNNE', 'ekM0yEJjnO4', 'u9zVhsyV8qc',
-        '3SJJrnafioI', 'cmlCuzn_mqI', 'oa79GczkcPs', '8QG7CEuUqMc', '0GEX_sVwUn4',
-        '1yyTxvzeGuw', 'sBNZcSp4pxY', 'VEj0cuqVJ-I', 'Njfyq8E8CC4', 'ZQKdayVotaI',
-        'ZWyOcsIT-x0', 'Dtd7WgVC7fE', 'eQHMnoOCejk', 'VeWJWOVEOR0', 'baBVGXfOBXA',
-        'k9uwrzKc6SA'
-    ]);
-
     function partyTrack(data, videoId) {
         if (!data.is_playing || data.is_paused) return false;
-        if (danceVideos.has(videoId)) return true;
+        if (videoId && typeof data.party_mix === 'boolean') return data.party_mix;
         const name = [data.artists, data.track_name].join(' ').normalize('NFKC')
             .toLowerCase().replace(/[^a-z0-9]+/g, ' ');
         if (/\b(slowed|acoustic|piano|lullaby|lo fi|tutorial|reaction)\b/.test(name)) return false;
