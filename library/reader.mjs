@@ -18,10 +18,14 @@ setTheme(read('galata:reader-theme'));
 $('theme').onchange = event => { setTheme(event.target.value); write('galata:reader-theme',event.target.value); };
 function status(message, error = false) { $('status').textContent = message; $('status').classList.toggle('error',error); }
 function keyOf(id, lang) { return `${String(id).padStart(2,'0')}-${lang}`; }
+const editionLabels = new Map([
+ ['tr','Turkish PDF'], ['en','English PDF'],
+ ['tr-comic','Turkish · Graphic novel'], ['en-alt','English · Alternate edition']
+]);
 function selection() {
  const params = new URLSearchParams(location.hash.slice(1));
  const id = Number(params.get('id')), lang = params.get('lang') || 'tr';
- if (!Number.isInteger(id) || id < 1 || id > 999 || !['tr','en'].includes(lang)) return null;
+ if (!Number.isInteger(id) || id < 1 || id > 999 || !editionLabels.has(lang)) return null;
  const book = (window.GalataCatalog || []).find(book => Number(book.id) === id);
  return {id,lang,key:keyOf(id,lang),title:book?.en || book?.title || `Book ${id}`};
 }
@@ -122,7 +126,7 @@ async function open(data, info, isSaved) {
  ++generation; rendering?.cancel(); textRendering?.cancel();
  $('viewport').scrollTo(0,0);
  pdf?.destroy(); pdf = null; bytes = data; edition = info; saved = isSaved; zoom = 1;
- $('title').textContent = info.title; $('edition').textContent = info.lang === 'tr' ? 'TURKISH PDF' : 'ENGLISH PDF';
+ $('title').textContent = info.title; $('edition').textContent = editionLabels.get(info.lang).toUpperCase();
  document.title = `${info.title} · Galata`; updateControls(); status('Opening PDF…');
  try {
   const asset = path => new URL(`./vendor/pdfjs/${path}/`,import.meta.url).href;
@@ -141,7 +145,7 @@ async function route() {
  pdf?.destroy(); pdf = null; bytes = null; saved = false; updateControls();
  $('canvas').width = 0; $('canvas').height = 0; $('paper').style.height = '0px'; $('text-layer').replaceChildren();
  edition = info;
- $('title').textContent = info.title; $('edition').textContent = info.lang === 'tr' ? 'TURKISH PDF' : 'ENGLISH PDF';
+ $('title').textContent = info.title; $('edition').textContent = editionLabels.get(info.lang).toUpperCase();
  status('Opening book…');
  try { const record = await stored('get',info.key); if (token !== routeGeneration) return; if (record) { await open(new Uint8Array(await record.blob.arrayBuffer()),{...info,title:displayTitle(record)},true); return; } } catch { /* Reading from the server remains available when device storage is unavailable. */ }
  if (token !== routeGeneration) return;
@@ -173,7 +177,7 @@ async function showSaved() {
    const row = document.createElement('div'); row.className = 'saved-row';
    const button = document.createElement('button'); button.className = 'saved-open';
    const title = document.createElement('strong'); title.textContent = displayTitle(record);
-   const detail = document.createElement('small'); detail.textContent = `${record.lang === 'tr' ? 'Turkish PDF' : 'English PDF'} · page ${read(`galata:page:${record.key}`) || record.page || 1}`;
+   const detail = document.createElement('small'); detail.textContent = `${editionLabels.get(record.lang)} · page ${read(`galata:page:${record.key}`) || record.page || 1}`;
    button.append(title,detail); button.onclick = async () => {
     const hash = `id=${String(record.id).padStart(2,'0')}&lang=${record.lang}`;
     history.replaceState(null,'',`#${hash}`); ++routeGeneration;

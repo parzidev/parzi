@@ -72,7 +72,7 @@ test('a direct link to a new server book opens the matching edition without alte
   }
   const dialog = element(), document = {body:element(), createElement:type => type==='dialog' ? dialog : element()};
   const host = {GalataCatalog:catalog,GalataBindings:{jacket:element},addEventListener:(key,fn)=>listeners[key]=fn};
-  const files = ['28-tr.pdf','02-en.pdf','01-tr.pdf','01-en.pdf'].map(name => ({type:'file',name,size:1000}));
+  const files = ['28-tr.pdf','11-tr.pdf','11-tr-comic.pdf','15-en.pdf','15-en-alt.pdf','02-en.pdf','01-tr.pdf','01-en.pdf'].map(name => ({type:'file',name,size:1000}));
   files.push({type:'file',name:'09-en.pdf',size:0},{type:'directory',name:'09-tr.pdf',size:1000});
   const fetch = async url => ({ok:true,json:async () => url.endsWith('catalog.json')
     ? [extra,extra,{...extra,id:1},{...extra,id:15},{...extra,id:27},{...extra,id:1000}] : files});
@@ -96,7 +96,8 @@ test('a direct link to a new server book opens the matching edition without alte
   assert.deepEqual(rows(),[['Turkish','Read']]);
   for (const [id,expected] of [
     ['09',[]], ['03',[]], ['02',[['English','Read']]], ['01',[['Turkish','Read'],['English','Read']]],
-    ['15',[]], ['27',[]], ['28',[['Turkish','Read']]]
+    ['11',[['Turkish','Read'],['Turkish · Graphic novel','Read']]],
+    ['15',[['English','Read'],['English · Alternate edition','Read']]], ['27',[]], ['28',[['Turkish','Read']]]
   ]) {
     location.hash='#library/'+id;
     await listeners.hashchange();

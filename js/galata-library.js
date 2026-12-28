@@ -154,11 +154,14 @@
   function editions() {
     const list = $('.editions');
     list.replaceChildren();
-    for (const lang of ['tr','en']) {
+    for (const [lang, label] of [
+      ['tr','Turkish'], ['tr-comic','Turkish · Graphic novel'],
+      ['en','English'], ['en-alt','English · Alternate edition']
+    ]) {
       if (!files || !files.has(pad(current.id) + '-' + lang + '.pdf')) continue;
       const row = document.createElement('div');
       const name = document.createElement('span');
-      name.textContent = lang === 'tr' ? 'Turkish' : 'English';
+      name.textContent = label;
       const read = button('Read', () => openReader(lang));
       read.setAttribute('aria-label', name.textContent + ' · Read');
       row.append(name, read);
