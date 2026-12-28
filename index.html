@@ -1,75 +1,322 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#95c9cf">
-  <meta name="description" content="Parzi Dinç, software engineer in Istanbul. Apps, services, experiments and films.">
-  <title>parzi, istanbul</title>
-  <link rel="canonical" href="https://parzi.dev/">
-  <link rel="icon" href="/images/code-white.png" type="image/png">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="parzi">
-  <meta property="og:url" content="https://parzi.dev/">
-  <meta property="og:title" content="parzi, istanbul">
-  <meta property="og:description" content="Software engineer in Istanbul. Apps, services, experiments and films.">
-  <meta property="og:image" content="https://parzi.dev/istanbul/card.jpg">
-  <meta property="og:image:type" content="image/jpeg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="A crow over the Bosphorus at night, with Galata Tower, a ferry and an open-air cinema">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="parzi, istanbul">
-  <meta name="twitter:image" content="https://parzi.dev/istanbul/card.jpg">
-  <link rel="preload" as="image" href="/images/crow-flight-32.png">
-  <link rel="preconnect" href="https://image.tmdb.org">
-  <link rel="stylesheet" href="istanbul/home.css?v=ff344c68">
-  <link rel="stylesheet" href="istanbul/panels.css?v=c10d38d0">
-  <script defer src="istanbul/work.js?v=11658e1b"></script>
-  <script defer src="istanbul/films.js?v=a21ae36c"></script>
-  <script defer src="istanbul/mood.js?v=0e70558d"></script>
-  <script defer src="istanbul/weather.js?v=e4400b82"></script>
-  <script defer src="istanbul/panels.js?v=67fba9ab"></script>
-  <script defer src="istanbul/city.js?v=772ab8e9"></script>
-  <script defer src="istanbul/sea.js?v=b70621fa"></script>
-  <script defer src="istanbul/flight.js?v=4db01cd3"></script>
-  <script defer src="istanbul/home.js?v=bc0729c5"></script>
-  <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=parzi"></script>
-  <script defer src="https://log.parzi.dev/tracker.js?v=20260717"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <meta id="theme-color-meta" name="theme-color" content="#f2f3f4">
+    <meta name="description"
+        content="Parzi's personal software engineering profile, live status, music, GitHub activity, and experiments.">
+    <title>Parzi - Software Engineer</title>
+    <link rel="canonical" href="https://parzi.dev/">
+    <link rel="icon" href="images/code-white.png" type="image/png">
+    <link rel="shortcut icon" href="images/code-white.png" type="image/png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Parzi">
+    <meta property="og:url" content="https://parzi.dev/">
+    <meta property="og:title" content="Parzi - Software Engineer">
+    <meta property="og:description"
+        content="Personal profile, live status, music, GitHub activity, and small experiments.">
+    <meta property="og:image" content="https://parzi.dev/images/profile-card-2026-11.png?v=20261128">
+    <meta property="og:image:secure_url" content="https://parzi.dev/images/profile-card-2026-11.png?v=20261128">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Parzi software engineer profile card">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Parzi - Software Engineer">
+    <meta name="twitter:description"
+        content="Personal profile, live status, music, GitHub activity, and small experiments.">
+    <meta name="twitter:image" content="https://parzi.dev/images/profile-card-2026-11.png?v=20261128">
+    <script src="js/theme.js?v=20261213-light"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <link rel="stylesheet" href="css/anatomy.css?v=20261215-inspect">
+    <link rel="stylesheet" href="css/style.css?v=20261227-gpu">
+    <link rel="stylesheet" href="css/bosphorus.css?v=20261225-shore">
+    <link rel="stylesheet" href="css/inertia.css?v=20261213-room3">
+    <link rel="stylesheet" href="css/retro.css?v=20261226-sources">
+    <link rel="stylesheet" href="css/nastenka.css?v=20261213-secrets4">
+    <link rel="stylesheet" href="css/secrets.css?v=20261213-sketch2">
+
 </head>
+
 <body>
-  <main id="istanbul" aria-label="Istanbul">
-    <div id="landscape" aria-hidden="true">
-      <canvas id="sky"></canvas><canvas id="hills"></canvas><canvas id="city"></canvas>
-      <canvas id="water"></canvas><canvas id="island"></canvas>
+    <div class="page-container">
+        <header class="site-header">
+            <nav aria-label="Site"><a class="site-address" href="/">parzi.dev</a></nav>
+            <div class="theme-switch" role="group" aria-label="Color theme">
+                <button id="theme-light" type="button" data-theme-option="light" aria-pressed="true">Light</button>
+                <span class="theme-divider" aria-hidden="true">/</span>
+                <button id="theme-toggle" type="button" data-theme-option="dark" aria-pressed="false">Dark</button>
+                <span id="theme-toggle-label" class="sr-only">Light</span>
+            </div>
+            <a class="lily-petal" href="lily.html" aria-label="Zambak sayfasını aç" data-swarm-late></a>
+        </header>
+
+        <main>
+            <section class="people" aria-label="Parzi and you">
+                <article class="profile-section" aria-labelledby="profile-heading">
+                    <div class="profile-image">
+                        <svg viewBox="0 0 448 630" width="200" height="280" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Parzi portresi">
+                            <image id="weather-portrait" href="images/hava/parcali-bulutlu-aksam.webp" width="448" height="630" preserveAspectRatio="xMidYMid slice" />
+                        </svg>
+                    </div>
+                    <div class="profile-content">
+                        <h1 id="profile-heading" class="name">parzi<span id="xd-text" class="xd-text hidden">xd</span></h1>
+                        <p class="title">Software engineer</p>
+                        <button type="button" class="profile-location" lang="en" aria-label="Istanbul, read the next city note" aria-controls="istanbul-note">Istanbul</button>
+                        <p id="istanbul-note" class="city-note" lang="en" role="status"></p>
+                    </div>
+                    <nav class="social-links" aria-label="Social profiles and contact">
+                        <a href="https://github.com/parzidev" class="github" aria-label="GitHub: @parzidev" data-tooltip="@parzidev">GitHub</a>
+                        <a href="https://www.linkedin.com/in/parzi" class="linkedin" aria-label="LinkedIn: parzi" data-tooltip="parzi">LinkedIn</a>
+                        <a href="mailto:me@parzi.dev" class="mail" aria-label="Email: me@parzi.dev" data-tooltip="me@parzi.dev">Mail</a>
+                        <a href="https://open.spotify.com/user/31stgqfrikmgl3jhingnah3qoz2y" class="spotify" aria-label="Spotify profile" data-tooltip="Parzi">Spotify</a>
+                        <a href="https://discord.com/users/1013951210035875882" class="discord" aria-label="Discord: parzi" data-tooltip="parzidev">Discord</a>
+                        <a href="https://www.twitter.com/parzidev" class="twitter" aria-label="Twitter: @parzidev" data-tooltip="@parzidev">Twitter</a>
+                        <a href="https://www.instagram.com/parzi.dev" class="instagram" aria-label="Instagram: @parzi.dev" data-tooltip="@parzi.dev">Instagram</a>
+                    </nav>
+                    <dl class="personal-list profile-details">
+                        <div><dt>Name</dt><dd>Parzi Dinç</dd></div>
+                        <div><dt>Age</dt><dd id="live-age"></dd></div>
+                        <div><dt>Languages</dt><dd>Turkish, English</dd></div>
+                        <div><dt>Tech</dt><dd>Python, JavaScript, Swift</dd></div>
+                        <div><dt>Focus</dt><dd>Backend · APIs · Web scraping · Data analysis · <a href="ml/" aria-label="ML — a crow learns to land">ML</a></dd></div>
+                    </dl>
+                </article>
+
+                <aside class="visitor-section" aria-labelledby="visitor-heading">
+                    <h2 id="visitor-heading" class="visitor-heading">you</h2>
+                    <dl class="personal-list visitor-details">
+                        <div>
+                            <dt>IP</dt>
+                            <dd class="ip-value">
+                                <button id="visitor-ip" class="copyable loading-value loading-value--ip" type="button" aria-label="Copy IP address" title="Click to copy">Loading...</button>
+                                <span class="copy-tooltip" role="status">Copied</span>
+                            </dd>
+                        </div>
+                        <div><dt>Location</dt><dd><span id="visitor-location" class="loading-value loading-value--medium">Loading...</span></dd></div>
+                        <div><dt>ISP</dt><dd><span id="visitor-isp" class="loading-value loading-value--long">Loading...</span></dd></div>
+                        <div><dt>OS</dt><dd><span id="visitor-os" class="loading-value loading-value--short">Loading...</span></dd></div>
+                        <div><dt>Battery</dt><dd><span id="visitor-battery" class="loading-value loading-value--short">Loading...</span></dd></div>
+                        <div id="visitor-phone-hold-row" class="phone-hold-row"><dt>Phone</dt><dd><span id="visitor-posture">—</span></dd></div>
+                        <div class="phone-hold-row"><dt>Tilt</dt><dd><span id="visitor-tilt">—</span></dd></div>
+                        <div class="phone-hold-row"><dt>Compass</dt><dd><span id="visitor-facing">—</span></dd></div>
+                        <div><dt>Browser</dt><dd><span id="visitor-browser" class="loading-value loading-value--short">Loading...</span></dd></div>
+                        <div hidden><dt>GPU</dt><dd><span id="visitor-gpu"></span></dd></div>
+                        <div><dt>Clock</dt><dd id="visitor-clock">—</dd></div>
+                    </dl>
+                    <div class="agent-parking" aria-hidden="true"></div>
+                </aside>
+            </section>
+
+            <section class="time-card" aria-label="Local time and weather at home">
+                <div class="time-weather-container">
+                    <time class="time" id="current-time" aria-label="İstanbul time"></time>
+                    <div class="weather-readout">
+                        <p class="location">İstanbul</p>
+                        <p class="weather-info"><span id="weather-description" role="img" class="loading-value loading-value--medium">Loading...</span></p>
+                    </div>
+                </div>
+                <div id="bosphorus" data-swarm-late></div>
+            </section>
+
+            <section class="profile-education" aria-labelledby="education-heading">
+                <h2 id="education-heading">Education</h2>
+                <ul class="university-list">
+                    <li>
+                        <strong>Kastamonu University</strong>
+                        <span class="program">Computer Programming</span>
+                        <span class="year">2020</span>
+                    </li>
+                    <li>
+                        <strong>İstinye University</strong>
+                        <span class="program">Software Engineering</span>
+                        <span class="year">2024</span>
+                    </li>
+                    <li>
+                        <strong>Anadolu University</strong>
+                        <span class="program">Management Information System</span>
+                        <span class="year">xd</span>
+                    </li>
+                </ul>
+                <div class="education-extra">
+                    <h3>High school &amp; courses</h3>
+                    <ul>
+                        <li><strong>Burhaniye Anadolu Lisesi</strong> · 2017</li>
+                        <li><strong>Speed reading</strong> · 1200 WPM</li>
+                        <li><strong>Touch typing</strong> · EN 127 WPM / TR 132 WPM</li>
+                    </ul>
+                </div>
+            </section>
+
+
+            <div class="now-section">
+                <div class="now-music">
+                    <img class="itunes-art" width="100" height="100" alt="" referrerpolicy="no-referrer" hidden>
+                    <div>
+                        <section class="spotify-card" aria-labelledby="spotify-heading">
+                            <div class="album-cover-placeholder" aria-label="Album cover unavailable"></div>
+                            <div class="song-info">
+                                <h2 id="spotify-heading" class="section-label spotify-header">Spotify / YouTube</h2>
+                                <p class="song-title">Loading track…</p>
+                                <p class="song-artist">—</p>
+                                <p class="song-album"></p>
+                                <p class="spotify-status">Loading</p>
+                                <div class="playback-progress">
+                                    <div class="progress-container"><div class="progress-bar"></div></div>
+                                    <p class="last-played">—</p>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <section class="sleep-section" aria-labelledby="sleep-heading">
+                    <h2 id="sleep-heading" class="section-label">Sleep</h2>
+                    <div class="sleep-content">
+                        <span id="sleep-status" class="loading-value loading-value--long">Loading...</span>
+                        <div id="sleep-details"></div>
+                    </div>
+                </section>
+
+                <section class="fitbit-card" aria-labelledby="steps-heading">
+                    <h2 id="steps-heading" class="sr-only">Today's steps</h2>
+                    <div class="step-progress" aria-label="Daily step progress">
+                        <div class="step-circle">
+                            <span class="step-count">—</span>
+                            <span class="step-label">steps</span>
+                        </div>
+                    </div>
+                    <div class="fitbit-info">
+                        <p class="fitbit-status">Loading</p>
+                        <p class="fitbit-goal">Goal <span class="fitbit-goal-value">10,000</span></p>
+                        <p class="fitbit-date">—</p>
+                    </div>
+                </section>
+            </div>
+
+
+
+            <div class="activity-composition" id="galata">
+                <div class="activity-data">
+                    <section class="server-card" aria-labelledby="server-heading">
+                        <div class="server-header">
+                            <h2 id="server-heading" class="section-label">Server</h2>
+                            <span id="server-status-dot" class="server-status">Loading</span>
+                        </div>
+                        <dl class="server-body">
+                            <div class="server-stat"><dt class="server-stat-label">CPU</dt><dd class="server-bar-bg" aria-hidden="true"><div class="server-bar" id="server-cpu-bar"></div></dd><dd class="server-stat-value loading-value loading-value--short" id="server-cpu">-</dd></div>
+                            <div class="server-stat"><dt class="server-stat-label">RAM</dt><dd class="server-bar-bg" aria-hidden="true"><div class="server-bar" id="server-ram-bar"></div></dd><dd class="server-stat-value loading-value loading-value--long" id="server-ram">-</dd></div>
+                            <div class="server-stat"><dt class="server-stat-label">Disk</dt><dd class="server-bar-bg" aria-hidden="true"><div class="server-bar" id="server-disk-bar"></div></dd><dd class="server-stat-value loading-value loading-value--long" id="server-disk">-</dd></div>
+                            <div class="server-stat server-stat--plain"><dt class="server-stat-label">Uptime</dt><dd class="server-stat-value loading-value loading-value--medium" id="server-uptime">-</dd></div>
+                            <div class="server-stat server-stat--plain"><dt class="server-stat-label">Network</dt><dd class="server-stat-value loading-value loading-value--long" id="server-network">-</dd></div>
+                        </dl>
+                    </section>
+
+                    <section class="github-card" aria-labelledby="github-heading">
+                        <div class="github-calendar-head">
+                            <h2 id="github-heading" class="section-label"><a href="https://github.com/parzidev" target="_blank" rel="noopener noreferrer">GitHub / parzidev</a></h2>
+                            <p id="github-activity-range">—</p>
+                        </div>
+                        <div class="calendar" id="github-calendar"><p class="github-calendar-message">Loading activity…</p></div>
+                        <div class="github-stats">
+                            <p><span id="github-total-contributions">—</span> contributions</p>
+                            <p><span id="stars-count">—</span> stars</p>
+                        </div>
+                    </section>
+                </div>
+                <div class="galata-preview">
+                    <iframe src="galata.html?edge&amp;v=20261228-masonry4" title="Galata Kulesi" loading="lazy"></iframe>
+                    <a class="galata-detail-link" href="galata.html">Explore Galata Tower</a>
+                </div>
+            </div>
+
+        </main>
     </div>
-    <div id="openair" aria-hidden="true"><img alt=""></div>
-    <header class="mast">
-      <div class="signature">
-        <h1><button id="profile" aria-label="about Parzi Dinç">parzi</button></h1>
-        <p>software engineer</p>
-      </div>
-      <button id="list" aria-haspopup="dialog" aria-keyshortcuts="L" aria-label="open list">
-        <svg width="23" height="18" viewBox="0 0 23 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 2h23M0 9h23M0 16h23"/></svg>
-        list <kbd>L</kbd>
-      </button>
-    </header>
-    <a id="feature" hidden><img alt="" width="64" height="48"><span><strong></strong><small></small></span></a>
-    <nav class="landings" aria-label="Destinations">
-      <button data-stop="experiments"><span>experiments</span></button>
-      <a href="myfilms.html" data-stop="films"><span>my films</span></a>
-      <button data-stop="apps"><span>apps</span></button>
-      <button data-stop="services"><span>services</span></button>
-    </nav>
-    <canvas id="crow" aria-hidden="true"></canvas>
-    <canvas id="weather" aria-hidden="true"></canvas>
-    <div id="paper" aria-hidden="true"></div>
-    <footer class="coast">
-      <div class="help"><span class="keys">move or <span class="arrows">← ↑ ↓ →</span> fly <i></i> click or enter to land</span><span class="tap">drag to fly <i></i> tap to land</span></div>
-      <button id="here" aria-haspopup="dialog">istanbul <time id="clock"></time> <span id="degrees"></span><i></i><span id="steps">2,402 steps</span><i></i><span id="sleep">awake</span></button>
-    </footer>
-    <noscript>parzi dinç, software engineer in istanbul. <a href="myfilms.html">my films</a> <a href="https://github.com/parzidev">github</a> <a href="mailto:me@parzi.dev">mail</a> <a href="index-2026.html">the old site</a></noscript>
-  </main>
-  <dialog id="below" aria-labelledby="below-title"></dialog>
+    <script defer src="https://log.parzi.dev/__parzi/auto.js?ref=parzi"></script>
+
+<script
+    src="https://log.parzi.dev/tracker.js?v=20260717"
+    onerror="console.error('tracker.js yüklenemedi')">
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const socialLinks = {
+            linkedin: { platform: 'linkedin', account: 'parzi' },
+            github: { platform: 'github', account: '@parzidev' },
+            mail: { platform: 'email', account: 'me@parzi.dev' },
+            spotify: { platform: 'spotify', account: 'Parzi' },
+            discord: { platform: 'discord', account: 'parzidev' },
+            twitter: { platform: 'twitter', account: '@parzidev' },
+            instagram: { platform: 'instagram', account: '@parzi.dev' }
+        };
+
+        function trackSocialLink(link, properties, openMethod) {
+            if (!window.LogParzi) {
+                console.error('LogParzi bulunamadı');
+                return;
+            }
+
+            LogParzi.track('social_link_click', {
+                ...properties,
+                destination: link.href,
+                ...(openMethod ? { open_method: openMethod } : {})
+            });
+        }
+
+        Object.entries(socialLinks).forEach(([className, properties]) => {
+            const link = document.querySelector(`a.${className}`);
+
+            link?.addEventListener('click', function () {
+                const openMethod = className === 'instagram' ? 'normal' : null;
+                trackSocialLink(this, properties, openMethod);
+            });
+
+            if (className === 'instagram') {
+                link?.addEventListener('auxclick', function (event) {
+                    if (event.button === 1) {
+                        trackSocialLink(this, properties, 'middle_click');
+                    }
+                });
+            }
+        });
+    });
+</script>
+
+    <script src="js/anatomy.js?v=20261215-inspect" defer></script>
+    <script src="js/age.js"></script>
+    <script src="js/time.js?v=20261213-tour"></script>
+    <script src="js/bosphorus.js?v=20261227-press3" defer></script>
+    <script src="js/weather.js?v=20261225-shore"></script>
+    <script src="js/spotify.js?v=20261226-bright"></script>
+    <script src="js/fitbit.js?v=df7041003b39"></script>
+    <script src="js/server.js?v=20261226-uptime"></script>
+    <script src="js/github.js?v=20261208-summary"></script>
+    <script src="js/visitor.js?v=20261227-gpu2"></script>
+    <script src="js/blocksehir.js"></script>
+    <script src="js/ip.js?v=20261216-crow"></script>
+    <script src="js/main.js?v=20261216-crow"></script>
+    <script src="js/zzz.js?v=20261225-shore"></script>
+    <script src="js/raven-flight.js?v=20261207"></script>
+    <script src="js/raven-renderer.js?v=20261216-crow"></script>
+    <script src="js/wanderer.js?v=20261224-carrot"></script>
+    <script src="js/crow-observations.js?v=20261204-perch"></script>
+    <script src="js/social-crow.js?v=20261227-click"></script>
+    <script src="js/crow-notices.js?v=20261227-2"></script>
+    <script src="js/visitor-memory.js?v=20261227-notices"></script>
+    <script src="js/visitor-cursor.js?v=20261225-shore"></script>
+    <script src="js/swarm-rebuild.js?v=20261215-anatomy" defer></script>
+    <script src="js/room.js?v=20261213-room3" defer></script>
+    <script src="js/inertia.js?v=20261213-room2" defer></script>
+    <script src="js/retro.js?v=20261226-sources" defer></script>
+    <script src="js/nastenka.js?v=20261228-masonry4" defer></script>
+    <script src="js/secrets.js?v=20261213-room2" defer></script>
+    <!-- <script src="js/ai.js"></script> -->
+
 </body>
+
 </html>
