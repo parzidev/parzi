@@ -43,68 +43,43 @@ body {
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
 }
-/* Cross the two beams behind the type and let their light add up. */
+/* Stage lights stay behind the type. The portrait gets the same color cycle. */
 @media screen and (forced-colors: none) {
     html[data-party], html[data-party] .galata-preview iframe { color-scheme: light; }
     html[data-party] body {
         --page-bg: #fff;
         --panel-bg: #ffffff80;
-        --text-color: #10091a;
-        --muted-text: #241433;
-        --panel-border: #18083266;
-        --chart-color: #251339;
+        --text-color: #080512;
+        --muted-text: #170923;
+        --panel-border: #18083277;
+        --chart-color: #180932;
         isolation: isolate;
         color: var(--text-color);
-        background-color: #ff3191;
-        animation: party-light 3s linear infinite;
+        background-color: #ff2782;
     }
-    html[data-party] body::before, html[data-party] body::after {
-        content: "";
+    html[data-party] .party-rig {
+        display: block;
+        pointer-events: none;
         position: fixed;
         inset: 0;
-        pointer-events: none;
-        background-color: #00ecff;
-        animation: party-light 3s linear -1.125s infinite;
-    }
-    html[data-party] body::before {
+        width: 100%;
+        height: 100%;
         z-index: -1;
-        mask-image: radial-gradient(ellipse 82% 116% at 100% 6%, #000 15%, #000d 43%, transparent 93%),
-                    radial-gradient(ellipse 68% 80% at 14% 108%, #000 9%, transparent 95%);
+        background: radial-gradient(ellipse at 0 0, #ffef22, transparent 60%),
+                    radial-gradient(ellipse at 100% 100%, #00ffd5, transparent 70%), #ff4598;
     }
-    html[data-party] body::after {
-        z-index: 2147483646;
-        mix-blend-mode: multiply;
-        opacity: .14;
-        animation-delay: -.375s;
+    /* Blend the photo with the actual moving beams, including while scrolling. */
+    html[data-party] .profile-image svg {
+        mix-blend-mode: hard-light;
+        filter: brightness(1.42) contrast(1.27) saturate(1.24);
+        opacity: .92;
     }
-    html[data-party] .page-container::before,
-    html[data-party] .page-container::after {
-        content: "";
-        position: fixed;
-        z-index: -1;
-        pointer-events: none;
-        width: 100vmax;
-        height: 155vmax;
-        top: -12vh;
-        left: calc(18% - 50vmax);
-        transform-origin: 50% 0;
-        transform: rotate(-23deg);
-        background:
-            radial-gradient(ellipse 12% 13% at 50% 9%, #fff 0%, #ffff97a6 28%, transparent 100%),
-            conic-gradient(from 150deg at 50% 0, transparent, #ffde003d 12deg,
-                #fff12eaa 22deg, #fffcc3cc 27deg, #ffda0077 32deg, transparent 49deg);
-        mix-blend-mode: screen;
-        animation: party-sweep 3s ease-in-out infinite;
+    html[data-party] .galata-preview iframe {
+        filter: brightness(1.36) contrast(1.1) saturate(2.5) drop-shadow(0 0 9px #fff9);
+        mix-blend-mode: hard-light;
     }
-    html[data-party] .page-container::after {
-        left: calc(82% - 50vmax);
-        transform: rotate(23deg);
-        background:
-            radial-gradient(ellipse 12% 13% at 50% 9%, #fff 0%, #7cffffaa 28%, transparent 100%),
-            conic-gradient(from 158deg at 50% 0, transparent, #00eaff45 9deg,
-                #00faffaa 18deg, #c2ffffcb 23deg, #00faff77 28deg, transparent 44deg);
-        animation-name: party-return;
-        animation-delay: -.375s;
+    html[data-party] .wander-bot__crow {
+        filter: brightness(1.22) drop-shadow(-1.5px 0 1px #00fff2) drop-shadow(1.5px 0 1px #ff2185);
     }
     html[data-party][data-theme="dark"] #bosphorus {
         --text-color: #f5f5f5;
@@ -112,31 +87,9 @@ body {
     }
     html[data-party][data-theme="dark"] #bosphorus > canvas:first-child { filter: invert(1); }
     @media (prefers-reduced-motion: reduce) {
-        html[data-party] body, html[data-party] body::before, html[data-party] body::after,
-        html[data-party] .page-container::before, html[data-party] .page-container::after { animation: none; }
+        html[data-party] .party-rig { display: none; }
+        html[data-party] body { background: linear-gradient(115deg, #ffb516, #ff74af, #4bdeff, #45ffac); }
     }
-}
-@keyframes party-sweep {
-    0%, 100% { transform: rotate(17deg); opacity: .65; }
-    25% { transform: rotate(-26deg); opacity: 1; }
-    50% { transform: rotate(-54deg); opacity: .7; }
-    75% { transform: rotate(29deg); opacity: 1; }
-}
-@keyframes party-return {
-    0%, 100% { transform: rotate(-17deg); opacity: .65; }
-    25% { transform: rotate(26deg); opacity: 1; }
-    50% { transform: rotate(54deg); opacity: .7; }
-    75% { transform: rotate(-29deg); opacity: 1; }
-}
-@keyframes party-light {
-    0%, 9%, 100% { background-color: #ff3191; }
-    12.5%, 21.5% { background-color: #36aaff; }
-    25%, 34% { background-color: #bdff00; }
-    37.5%, 46.5% { background-color: #ff4824; }
-    50%, 59% { background-color: #cc65ff; }
-    62.5%, 71.5% { background-color: #00fff4; }
-    75%, 84% { background-color: #ffbf00; }
-    87.5%, 96.5% { background-color: #00ff67; }
 }
 
 button, a { -webkit-tap-highlight-color: transparent; }

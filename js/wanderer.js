@@ -1,6 +1,10 @@
 // Wandering crow
 (function () {
     let messages = [];
+    let partyMessages = [], partyDeck = [];
+    let partying = false, nextPartyLineAt = 0, lastPartyLine = '';
+    const partyRig = document.querySelector('.party-rig');
+    const inParty = () => !!document.documentElement?.hasAttribute?.('data-party');
     let transitionMessages = [];
     let perchMessages = [];
     let anatomyReplies = [];
@@ -20,6 +24,27 @@
     let observationsRead = 0;
     const interludes = new Set();
 
+    // Party speech belongs to this tab, never to the bird's shared window state.
+    function syncParty(now) {
+        const enabled = inParty();
+        if (partying === enabled) return;
+        partying = enabled;
+        activeSpeech = secretSpeech = null;
+        speechQueue.length = 0;
+        speechReadyAt = 0;
+        nextPartyLineAt = now + 800;
+    }
+
+    function speakParty(now) {
+        if (!partyMessages.length) return;
+        if (!partyDeck.length) partyDeck = [...partyMessages];
+        const choices = partyDeck.filter(line => line !== lastPartyLine);
+        lastPartyLine = getRandomMessage(choices.length ? choices : partyDeck);
+        partyDeck.splice(partyDeck.indexOf(lastPartyLine), 1);
+        startSpeech({ kind: 'party', text: lastPartyLine }, now);
+        nextPartyLineAt = now + randomBetween(11500, 16500);
+    }
+
     function validAnchor(anchor) {
         if (typeof anchor?.getBoundingClientRect !== 'function') return false;
         const rect = anchor.getBoundingClientRect();
@@ -27,6 +52,7 @@
     }
 
     function enqueueSpeech(message) {
+        if (inParty()) return null;
         const now = Date.now();
         if (typeof message.text !== 'string' || !message.text.trim() || message.text.length > 500) return null;
         for (const [text, at] of recentSpeech) if (now - at > 45000) recentSpeech.delete(text);
@@ -40,6 +66,7 @@
     }
 
     function startSpeech(item, now) {
+        if (inParty() !== (item.kind === 'party')) return;
         const index = speechQueue.indexOf(item);
         if (index >= 0) speechQueue.splice(index, 1);
         activeSpeech = { ...item, startedAt: now, until: now + Math.max(item.kind === 'visitor' ? 5000 : 3500, item.text.length * 85) };
@@ -61,6 +88,11 @@
             if (activeSpeech.kind === 'visitor' || activeSpeech.kind === 'social') observationsRead++;
             speechReadyAt = activeSpeech.until + 1200;
             activeSpeech = null;
+        }
+        if (partying) {
+            if (!activeSpeech && !document.hidden && !nazarEntryUntil && !nazar?.carrying
+                && consoleTrip?.kind !== 'sleep' && now >= nextPartyLineAt) speakParty(now);
+            return;
         }
         for (let i = speechQueue.length - 1; i >= 0; i--) {
             const item = speechQueue[i];
@@ -143,6 +175,7 @@
         detail.shown = activeSpeech?.text === detail.text && bubble.classList.contains('is-visible');
     });
     window.addEventListener('parzi:secret-crow', event => {
+        if (inParty()) return;
         const detail = event.detail;
         if (!Number.isSafeInteger(detail?.token)) return;
         if (detail.text === null) {
@@ -552,6 +585,7 @@
     };
     crow.wake = () => { if (consoleTrip?.kind === 'sleep') releaseConsole(); };
     Object.defineProperty(crow, 'thoughts', { get: () => {
+        if (inParty()) return activeSpeech?.kind === 'party' ? activeSpeech.text : partyMessages[0];
         if (consoleTrip?.kind === 'sleep') return 'five more minutes.';
         if (stolenLetter) return 'this letter is mine.';
         if (consoleTrip && !consoleTrip.arrived) return 'on my way.';
@@ -691,7 +725,7 @@
                         state.gesture = { kind: 'look-up', at: time };
                     }
                     if (state.gesture?.kind === 'look-up' && time - state.gesture.at > 1800) state.gesture = null;
-                    if (!state.perch.spoke && time - state.motionAt >= 3000 && time < state.perchUntil
+                    if (!partying && !state.perch.spoke && time - state.motionAt >= 3000 && time < state.perchUntil
                         && !document.hidden && !activeSpeech && !speechQueue.length
                         && time >= speechReadyAt && time >= state.messageUntil && perchMessages.length) {
                         const towerPool = state.perch.towerId && galataMessages.get(state.perch.kind);
@@ -782,7 +816,7 @@
     }
 
     function maybeSpeakWhileIdle(time) {
-        if (!messages.length || document.hidden || state.crossedGap || returnEvent ||
+        if (partying || !messages.length || document.hidden || state.crossedGap || returnEvent ||
             time < state.messageUntil || time < (state.nextMessageAt || 0)) return;
 
         if (state.motion === 'perched' || state.motion === 'landing') return;
@@ -1212,12 +1246,14 @@
         state.perch = null;
         state.motion = 'takeoff';
         state.motionAt = Date.now();
-        state.nextPerchAt = Date.now() + randomBetween(8000, 14000);
+        state.nextPerchAt = Date.now() + (partying ? randomBetween(3200, 5500) : randomBetween(8000, 14000));
         setRandomTarget();
     }
 
     function drawCrow() {
         const time = Date.now();
+        const danceBeat = partying && !reducedMotion.matches && !carrotTrip && !nazar?.carrying && !consoleTrip
+            ? partyRig?.beatAt?.(performance.now()) : undefined;
         bot.dataset.motion = state.motion || 'flight';
         if (raven) {
             const pose = `${state.motion}-${bot.dataset.direction}-${canvas.clientWidth}-${state.gesture?.kind || ''}`;
@@ -1226,7 +1262,7 @@
             if (raven.draw({
                 motion: state.motion, time, motionAt: state.motionAt,
                 direction: bot.dataset.direction, turn: state.turn, gesture: state.gesture,
-                bank: state.bank, vx: state.vx, vy: state.vy,
+                bank: state.bank, vx: state.vx, vy: state.vy, danceBeat,
                 distanceToPerch: state.motion === 'approach' && state.perch
                     ? distance(state.x, state.y, state.targetX, state.targetY) : undefined,
                 reducedMotion: reducedMotion.matches
@@ -1253,8 +1289,9 @@
             frame = elapsed < 45 ? 4 : Math.max(0, 3 - Math.floor((elapsed - 45) / 59));
             lift = [6, 3, 0, 0, 0][frame];
         } else if (state.motion === 'perched') {
-            // Rest between small changes in posture rather than pacing the atlas.
-            frame = [4, 4, 5, 4, 4, 6, 4, 7][Math.floor(elapsed / 1100) % 8];
+            frame = Number.isFinite(danceBeat)
+                ? [5, 4, 6, 4][Math.floor(danceBeat * 2) % 4]
+                : [4, 4, 5, 4, 4, 6, 4, 7][Math.floor(elapsed / 1100) % 8];
         } else {
             const remaining = state.motion === 'approach' && state.perch
                 ? distance(state.x, state.y, state.targetX, state.targetY) : Infinity;
@@ -1338,6 +1375,7 @@
     function renderBot() {
         const win = getCurrentWindowShape();
         const time = Date.now();
+        syncParty(time);
         const version = `${state.message}:${state.messageUntil}`;
         if (version !== ambientVersion) {
             ambientVersion = version;
@@ -1353,7 +1391,7 @@
         const onTower = !secretSpeech && state.perch?.towerId && state.perch.windowId === instanceId;
         const anchored = !carrotTrip && !consoleTrip && !heldLetter && !onTower && !nazar?.carrying && speech?.kind !== 'nazar';
         const anchor = anchored && speech?.anchor?.getBoundingClientRect();
-        const local = anchored && speech && speech.kind !== 'ambient';
+        const local = anchored && speech && speech.kind !== 'ambient' && speech.kind !== 'party';
         const localX = anchor ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, anchor.left + anchor.width / 2 - crowSize / 2)) : local ? Math.max(16, Math.min(window.innerWidth - crowSize - 16, state.x - win.x)) : state.x - win.x;
         const localY = anchor ? Math.max(Math.min(150, window.innerHeight - crowSize - 16), Math.min(window.innerHeight - crowSize - 16, anchor.bottom + 12)) : local ? Math.max(Math.min(160, window.innerHeight / 2), Math.min(window.innerHeight - crowSize - 16, state.y - win.y)) : state.y - win.y;
         const isVisible = localX > -crowSize && localY > -crowSize && localX < window.innerWidth && localY < window.innerHeight;
@@ -1422,7 +1460,7 @@
             if (bubble.textContent !== line) bubble.textContent = line;
             bubble.classList.add('is-visible');
             bubble.style.marginLeft = '0px';
-            bubble.classList.toggle('is-aside', speech.kind === 'nazar' && localY < 60);
+            bubble.classList.toggle('is-aside', (speech.kind === 'nazar' || speech.kind === 'party') && localY < 72);
             const bounds = bubble.getBoundingClientRect();
             const offset = bounds.left < 16 ? 16 - bounds.left : bounds.right > window.innerWidth - 16 ? window.innerWidth - 16 - bounds.right : 0;
             bubble.style.marginLeft = `${offset}px`;
@@ -1441,6 +1479,7 @@
             }
             const isMessage = value => typeof value === 'string' && value.trim().length > 0;
             messages = data.messages.filter(isMessage);
+            partyMessages = Array.isArray(data.partyMessages) ? data.partyMessages.filter(isMessage) : [];
             anatomyReplies = Array.isArray(data.anatomyReplies) ? data.anatomyReplies.filter(isMessage) : [];
             transitionMessages = data.transitionMessages.filter(isMessage);
             eventMessages = Object.fromEntries(Object.entries(data.events || {}).filter(([, value]) => isMessage(value)));
@@ -1476,6 +1515,7 @@
     }
 
     function showMessage(message) {
+        if (inParty()) return;
         state.message = message;
         state.messageUntil = Date.now() + Math.max(3000, message.length * 85);
         state.nextMessageAt = state.messageUntil + randomBetween(9000, 15000);
@@ -1779,6 +1819,12 @@
         if (consoleTrip?.kind === 'sleep') { crow.wake(); return; }
         state = readState() || state;
         const now = Date.now();
+        syncParty(now);
+        if (partying) {
+            speakParty(now);
+            renderBot();
+            return;
+        }
         const repeat = now - state?.lastClickAt;
         let message;
         if (state?.perch?.towerId && state.motion === 'perched') {

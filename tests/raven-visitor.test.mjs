@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../js/wanderer.js', import.meta.url), 'utf8');
 const flightSource = await readFile(new URL('../js/raven-flight.js', import.meta.url), 'utf8');
-const { galataMessages, anatomyReplies } = JSON.parse(await readFile(new URL('../data/crow-messages.json', import.meta.url), 'utf8'));
+const { galataMessages, anatomyReplies, partyMessages } = JSON.parse(await readFile(new URL('../data/crow-messages.json', import.meta.url), 'utf8'));
 function setup({ blocked = false, mobile = false, reduced = false, loaded = false, remote = false, rendererFailure = false, beakRenderer = false, imagesReady = false, tower = null, flight = false, initialNow = 100000, perches = {}, random = Math.random, ink = null } = {}) {
     let now = initialNow;
     let frame;
@@ -46,7 +46,7 @@ function setup({ blocked = false, mobile = false, reduced = false, loaded = fals
     if (rendererFailure) window.RavenRenderer = class { constructor() { throw Error('no GPU'); } static turnToward() { return null; } };
     const storage = new Map();
     if (remote) storage.set('wanderBotState', JSON.stringify({ x: 3000, y: 3000, targetX: 3000, targetY: 3000, updatedAt: now, ownerId: 'other', windowId: 'other', message: '', messageUntil: 0 }));
-    const data = { messages: ['old greeting'], transitionMessages: [], perchMessages: ['ordinary perch'], galataMessages, anatomyReplies, events: { towerStep: 'took the stairs. last two, anyway.', towerClick: 'yes, galata. found somewhere to sit.', towerAgain: 'you can turn the tower. i’m keeping this spot.' } };
+    const data = { messages: ['old greeting'], transitionMessages: [], perchMessages: ['ordinary perch'], galataMessages, anatomyReplies, partyMessages, events: { towerStep: 'took the stairs. last two, anyway.', towerClick: 'yes, galata. found somewhere to sit.', towerAgain: 'you can turn the tower. i’m keeping this spot.' } };
     class Clock extends Date { static now() { return now; } }
     const context = { document, window, CustomEvent: class { constructor(type, { detail }) { this.type = type; this.detail = detail; } }, Date: Clock, Image: class { complete = imagesReady; naturalWidth = imagesReady ? 1800 : 0; naturalHeight = 900; }, console,
         Math: Object.assign(Object.create(Math), { random }),
@@ -81,6 +81,43 @@ for (const options of [{}, { mobile: true, reduced: true }, { blocked: true }, {
         assert.ok(![...app.storage.values()].some(value => value.includes('You visited')));
     });
 }
+
+test('party takes over the bubble, clicks and thoughts until the lights go out', async () => {
+    const app = setup();
+    let lights = false;
+    app.document.documentElement = { hasAttribute: key => key === 'data-party' && lights };
+    await app.ready();
+    app.send('normal', 5);
+    app.send('queued', 3);
+    app.step(2400);
+    assert.equal(app.bubble.textContent, 'normal');
+    lights = true;
+    app.step();
+    assert.ok(!app.bubble.classList.contains('is-visible'));
+    app.step(850);
+    const heard = [app.bubble.textContent];
+    app.send('visitor', 5);
+    app.window.dispatchEvent({ type: 'parzi:secret-crow', detail: { token: 1, text: 'secret' } });
+    app.window.dispatchEvent({ type: 'parzi:social-aside', detail: { anchor: { getBoundingClientRect: () => ({ left: 30, top: 20, bottom: 70, right: 80 }) }, text: 'social', hold: true } });
+    app.step(100);
+    assert.equal(app.bubble.textContent, heard[0]);
+    for (let i = 1; i < partyMessages.length; i++) {
+        app.bot.dispatchEvent({ type: 'click', preventDefault() {}, stopPropagation() {} });
+        heard.push(app.bubble.textContent);
+        assert.equal(app.window.crow.thoughts, heard.at(-1));
+    }
+    assert.deepEqual(new Set(heard), new Set(partyMessages));
+    assert.ok(![...app.storage.values()].some(value => heard.some(line => value.includes(line))));
+    app.step(17000);
+    assert.ok(partyMessages.includes(app.bubble.textContent));
+    assert.notEqual(app.bubble.textContent, heard.at(-1));
+    lights = false;
+    app.step();
+    assert.ok(!app.bubble.classList.contains('is-visible'));
+    app.send('back to normal', 1);
+    app.step();
+    assert.equal(app.bubble.textContent, 'back to normal');
+});
 
 test('priority, deduplication, hidden state and expiration', async () => {
     const app = setup();

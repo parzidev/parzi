@@ -83,6 +83,19 @@ test('talons stay anchored while perched and while the body absorbs touchdown', 
     assert.ok(contact.compression > 0.04);
 });
 
+test('party nods and opens wings on the rebound without moving the talons', () => {
+    const renderer = recorder();
+    const input = { motion: 'perched', time: 2200, motionAt: 0 };
+    const dip = Renderer.samplePose({ ...input, danceBeat: 0 });
+    const rebound = Renderer.samplePose({ ...input, danceBeat: 0.5 });
+    assert.ok(dip.head < rebound.head && dip.compression > rebound.compression && dip.wing < rebound.wing);
+    const feet = beat => renderer.draw({ ...input, danceBeat: beat }).filter(frame => [6, 7].includes(frame.mesh[0]));
+    assert.deepEqual(feet(0), feet(0.5));
+    for (const override of [{ reducedMotion: true }, { motion: 'landing' }, { gesture: { kind: 'sleep', at: 0 } }]) {
+        assert.deepEqual(Renderer.samplePose({ ...input, ...override, danceBeat: 1 }), Renderer.samplePose({ ...input, ...override }));
+    }
+});
+
 test('reduced motion freezes autonomous pose and suppresses explicit gestures', () => {
     for (const motion of ['perched', 'flight', 'approach', 'landing', 'takeoff']) {
         const input = { motion, reducedMotion: true, motionAt: 0, gesture: { kind: 'tap-window', at: 0 } };

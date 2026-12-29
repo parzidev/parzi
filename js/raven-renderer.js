@@ -57,7 +57,7 @@
 
         // Pure choreography; transition ages use the controller's existing timings.
         static samplePose({ motion = 'perched', time = 0, motionAt = 0, flightAt = motionAt,
-            vx = 0, vy = 0, distanceToPerch, gesture, facing = 0, reducedMotion = false } = {}) {
+            vx = 0, vy = 0, distanceToPerch, gesture, facing = 0, danceBeat, reducedMotion = false } = {}) {
             const smooth = value => { const x = Math.max(0, Math.min(1, value)); return x * x * (3 - 2 * x); };
             const age = Math.max(0, (time - motionAt) / 1000);
             const airborne = ['flight', 'approach', 'takeoff'].includes(motion);
@@ -94,7 +94,8 @@
             const explicit = reach || look || watching || peck || sleep || pick;
             // A single grooming phrase fits even the shortest ordinary perch.
             // The landing timestamp selects alternate visits, never individual frames.
-            const groomEligible = motion === 'perched' && Math.floor(motionAt / 1000) % 2 === 0;
+            const dancing = Number.isFinite(danceBeat) && !explicit && !reducedMotion;
+            const groomEligible = !dancing && motion === 'perched' && Math.floor(motionAt / 1000) % 2 === 0;
             const gesturePriority = gesture && gesture.at >= motionAt && gestureAge >= 0
                 ? 1 - smooth(gestureAge / 0.16) : 1;
             const groom = groomEligible ? smooth((age - 0.85) / 0.65)
@@ -119,6 +120,22 @@
                 wing: airborne ? 0.22 : 0, recovery: 0, tuck: airborne ? 1 : 0,
                 pitch: airborne ? -0.3 : 0, lift: airborne ? 0.3 : 0,
                 head: sleep ? -0.55 : airborne ? 0.19 : 0, headYaw: sleep ? -nearSide * 2.24 : 0, tail: airborne ? 0.12 : 0, breath: 0, compression: 0, groomWing: sleep ? 1 : 0, nearSide };
+            if (dancing && (motion === 'perched' || motion === 'flight')) {
+                const phase = Math.PI * danceBeat;
+                const down = (0.5 + 0.5 * Math.cos(phase * 2)) ** 2;
+                const sway = Math.sin(phase);
+                if (motion === 'perched') {
+                    // The feet stay planted. Head leads the dip, wings lift on the rebound.
+                    pose.head = 0.09 - 0.46 * down;
+                    pose.headYaw = 0.32 * sway;
+                    pose.compression = 0.045 * down;
+                    pose.wing = 0.06 + 0.33 * (1 - down) * (0.65 + 0.35 * Math.cos(phase / 2));
+                    pose.tail = 0.19 * Math.sin(phase * 2 - 0.5);
+                } else {
+                    pose.head -= 0.16 * down;
+                    pose.tail += 0.12 * sway;
+                }
+            }
             return pose;
         }
 
@@ -295,6 +312,7 @@
             vx = 0,
             vy = 0,
             gesture,
+            danceBeat,
             distanceToPerch,
             reducedMotion = false,
         } = {}) {
@@ -311,7 +329,7 @@
                 this.flightAt = motionAt;
             this.previousMotion = motion;
             const pose = RavenRenderer.samplePose({ motion, time, motionAt, flightAt: this.flightAt,
-                vx, vy, gesture, facing, distanceToPerch, reducedMotion });
+                vx, vy, gesture, facing, danceBeat, distanceToPerch, reducedMotion });
             const { flight, wing } = pose;
             const roll = reducedMotion || !Number.isFinite(bank) ? 0 : Math.max(-1, Math.min(1, bank / 13));
             const width = this.canvas.clientWidth || 72,
