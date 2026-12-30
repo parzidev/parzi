@@ -29,7 +29,7 @@
     const query = normalize(search.value.trim());
     const selected = data.items.filter((item, index) => {
       const category = normalize(item.category);
-      const matchesFilter = filter === 'all' || (filter === 'latest' ? item.id >= 119 : filter === 'cursed' ? item.curse > 0 : filter === 'normal' ? !item.curse : category === normalize(filter));
+      const matchesFilter = filter === 'all' || (filter === 'latest' ? item.id >= 123 : filter === 'cursed' ? item.curse > 0 : filter === 'normal' ? !item.curse : category === normalize(filter));
       return matchesFilter && normalize(item.name + ' ' + item.desc).includes(query);
     });
     itemGrid.replaceChildren();
@@ -67,6 +67,20 @@
     chooseFilter('latest');
   });
   renderItems();
+  const small = (grid, list) => {
+    for (const entry of list || []) {
+      const card = el('article', 'item'), content = el('div');
+      content.append(el('h3', '', entry.name), el('p', '', entry.desc));
+      const meta = entry.kind ? entry.kind.toLocaleUpperCase('tr-TR') : entry.pair || (entry.wave ? entry.wave + '. DALGADAN İTİBAREN' : '');
+      if (meta) content.append(el('p', 'meta', meta));
+      card.append(picture(entry.icon, ''), content);
+      document.querySelector(grid).append(card);
+    }
+  };
+  small('#stone-grid', data.stones);
+  small('#meeting-grid', data.meetings);
+  small('#pest-grid', data.pests);
+  small('#trophy-grid', data.trophies);
   for (const hero of data.heroes) {
     const card = el('article', 'hero'), content = el('div');
     content.append(el('h3', '', hero.name), el('p', '', hero.desc));

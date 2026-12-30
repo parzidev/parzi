@@ -122,7 +122,23 @@ window.ROGUELIKE_CATALOG = {
     {"id":119,"name":"Patlak Mısır","desc":"Patlamayla ölen normal düşman, aynı güçle 70 menzilli bir patlama daha yaratır.","icon":"media/item-119.webp?v=20261209items","tier":4,"price":90,"limit":1,"curse":0,"category":"özel"},
     {"id":120,"name":"Kurtlu Çekirdek","desc":"Mermi, kalan delişlerini aynı hedefte 0,18 sn arayla ek vuruşa çevirir; deliş hasar kaybı korunur.","icon":"media/item-120.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":0,"category":"silah"},
     {"id":121,"name":"Yabani Ot","desc":"En kalabalık iki silah ailesini bire bir eşler; eşleşen silahlar iki ailenin setine de sayılır.","icon":"media/item-121.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":0,"category":"silah"},
-    {"id":122,"name":"Çürük Kök","desc":"Can yenilenmen seni yaralar ve kaybettiğin canın beş katı hasarla çevrene diken saçar.","icon":"media/item-122.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":0,"category":"can"}
+    {"id":122,"name":"Çürük Kök","desc":"Can yenilenmen seni yaralar ve kaybettiğin canın beş katı hasarla çevrene diken saçar.","icon":"media/item-122.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":0,"category":"can"},
+    {"id":123,"name":"Bumerang","desc":"Her 5. zincir bir de tersten çalışır.","icon":"media/item-123.webp?v=20261230c","tier":3,"price":52,"limit":1,"curse":0,"category":"zincir"},
+    {"id":124,"name":"Horoz Düdüğü","desc":"Son taş zincir başında 1 kez fazladan çalışır.","icon":"media/item-124.webp?v=20261230c","tier":4,"price":96,"limit":1,"curse":0,"category":"zincir"},
+    {"id":125,"name":"Sarmaşık Çemberi","desc":"Uçlar kavuşursa ilk taş 1 kez daha çalışır.","icon":"media/item-125.webp?v=20261230c","tier":2,"price":30,"limit":1,"curse":0,"category":"zincir"},
+    {"id":126,"name":"Filiz Köpüğü","desc":"Her boş yuva solundaki taşı %40 güçle tekrarlar.","icon":"media/item-126.webp?v=20261230c","tier":3,"price":48,"limit":1,"curse":0,"category":"zincir"},
+    {"id":127,"name":"Filiz Para","desc":"12. adımdan sonra her 6 adımda 1 malzeme düşer.","icon":"media/item-127.webp?v=20261230c","tier":2,"price":30,"limit":1,"curse":0,"category":"zincir"},
+    {"id":128,"name":"Can Suluğu","desc":"Azami can 1 ise her can yerine 8 malzeme öde.","icon":"media/item-128.webp?v=20261230c","tier":2,"price":34,"limit":1,"curse":0,"category":"zincir"},
+    {"id":129,"name":"Kor Gübresi","desc":"Her beslemede kalıcı +%4 hasar.","icon":"media/item-129.webp?v=20261230c","tier":2,"price":36,"limit":1,"curse":0,"category":"zincir"},
+    {"id":130,"name":"Şimşek Camı","desc":"Silah kritiği en eski zincire +1 güç adımı verir.","icon":"media/item-130.webp?v=20261230c","tier":2,"price":32,"limit":1,"curse":0,"category":"zincir"},
+    {"id":131,"name":"İkiz Kiraz","desc":"Aynı zincirde taşın 2. çalışması %50 daha güçlü.","icon":"media/item-131.webp?v=20261230c","tier":2,"price":36,"limit":1,"curse":0,"category":"zincir"},
+    {"id":132,"name":"Tahta Kilit","desc":"Silahlar susar. Her silah zincire %20 güç katar.","icon":"media/item-132.webp?v=20261230c","tier":4,"price":90,"limit":1,"curse":0,"category":"zincir"},
+    {"id":133,"name":"Kan Pili","desc":"Taş can yakarsa sonraki zincir 2 kat güçlü.","icon":"media/item-133.webp?v=20261230c","tier":3,"price":50,"limit":1,"curse":0,"category":"zincir"},
+    {"id":134,"name":"İlk Demet","desc":"Dalga başında her 50 hasada 1 zincir, en çok 10.","icon":"media/item-134.webp?v=20261230c","tier":3,"price":48,"limit":1,"curse":0,"category":"zincir"},
+    {"id":135,"name":"Çifte Ok","desc":"Kavuşum ve onu tamamlayan taş 2 kat güçlü.","icon":"media/item-135.webp?v=20261230c","tier":3,"price":54,"limit":1,"curse":0,"category":"zincir"},
+    {"id":136,"name":"Zincir Şapkası","desc":"4. adımdan itibaren zincir gücü 2 katına çıkar.","icon":"media/item-136.webp?v=20261230c","tier":4,"price":98,"limit":1,"curse":0,"category":"zincir"},
+    {"id":137,"name":"Kırık Yürek","desc":"Düşman darbesi zinciri koparır. Sonraki 2 kat güçlü.","icon":"media/item-137.webp?v=20261230c","tier":2,"price":32,"limit":1,"curse":0,"category":"zincir"},
+    {"id":138,"name":"Filiz Kupası","desc":"Boss varken ilk zincir avı en zayıf taşa +1 seviye verir.","icon":"media/item-138.webp?v=20261230c","tier":3,"price":46,"limit":1,"curse":0,"category":"zincir"}
   ],
   "heroes": [
     {"id":0,"name":"Gürültücü","desc":"+%30 hasar, +%50 düşman. Her dalga sonunda −3 hasat.","hp":10,"icon":"media/hero-0.webp?v=20261209","prime":"Hasat negatifken silahla öldürdüğün her üçüncü düşman 140 birimlik alanda patlar. Patlama 2 kat rün hasarıyla başlar. Sıfırın altındaki her 3 hasat için 1 kat artar, 8 katta durur."},
@@ -142,32 +158,404 @@ window.ROGUELIKE_CATALOG = {
     {"id":14,"name":"Kilerci Bal Kabağı","desc":"Her dalganın ilk normal kutusunu hemen alır veya dükkânda aynı kademeden iki eşyadan birini seçer. Kutu saklıyken yerden toplanan malzeme ve deneyimi −%25.","hp":10,"icon":"media/hero-14.webp?v=20261209","prime":"İlk sandığı sakladıktan sonra aynı dalgada 15 ayrı malzeme yığını toplarsan sandığın asıl eşyasını da alırsın. Dükkândaki seçim ve %25 toplama kesintisi sürer. Eşyanın kopya sınırı geçerliyse aşılmaz."}
   ],
   "weapons": [
-    {"id":0,"name":"Düz Tohum","desc":"Tek hedefe tohum atar.","family":"primitive","damage":12,"range":430,"cooldown":0.85,"icon":"media/weapon-0.webp"},
-    {"id":1,"name":"Saçma Tohum","desc":"Üç tohum saçar.","family":"primitive","damage":7,"range":300,"cooldown":1.15,"icon":"media/weapon-1.webp"},
-    {"id":2,"name":"Çapa","desc":"Hedefi işaretler ve spor bırakır.","family":"primitive","damage":17,"range":100,"cooldown":1,"icon":"media/weapon-2.webp"},
-    {"id":3,"name":"Diken","desc":"Birden çok hedefi deler; köklü hedefe ek hasar.","family":"precise","damage":24,"range":380,"cooldown":1.5,"icon":"media/weapon-3.webp"},
-    {"id":4,"name":"Bıçak","desc":"Hızlı vurur ve hedefi işaretler.","family":"precise","damage":6,"range":65,"cooldown":0.36,"icon":"media/weapon-4.webp"},
-    {"id":5,"name":"İtme Eli","desc":"Hedefi iter ve kökler.","family":"unarmed","damage":1,"range":95,"cooldown":0.65,"icon":"media/weapon-5.webp"},
-    {"id":6,"name":"İngiliz Anahtarı","desc":"El menzili 90, ilk taretin taban menzili 200. Her dalga kendi kademesinde bir taret kurar. I tohum, II alev, III lazer, IV patlayıcı. Aynı kademedeki iki anahtarı birleştirdiğinde bir üst kademeden tek taret kalır.","family":"tool","damage":12,"range":90,"cooldown":1,"icon":"media/weapon-6.webp"},
-    {"id":7,"name":"Tohum Yayı","desc":"Hızlı tohum iki hedefi deler.","family":"precise","damage":10,"range":560,"cooldown":0.62,"icon":"media/weapon-7.webp"},
-    {"id":8,"name":"Seken Kozalak","desc":"İsabetten sonra bir hedefe seker.","family":"primitive","damage":13,"range":440,"cooldown":1.05,"icon":"media/weapon-8.webp"},
-    {"id":9,"name":"Balkabağı Havanı","desc":"Yavaş mermi çarptığı yerde patlar.","family":"tool","damage":23,"range":360,"cooldown":1.85,"icon":"media/weapon-9.webp"},
-    {"id":10,"name":"Asma Kırbacı","desc":"Uzun ve geniş bir yayda vurur.","family":"primitive","damage":12,"range":160,"cooldown":1.05,"icon":"media/weapon-10.webp"},
-    {"id":11,"name":"Diken Mızrağı","desc":"Dar bir doğrultuda uzaktaki hedeflere saplanır.","family":"precise","damage":21,"range":190,"cooldown":1.2,"icon":"media/weapon-11.webp"},
-    {"id":12,"name":"Yaprak Yelpazesi","desc":"Geniş açıyla beş kısa menzilli yaprak saçar.","family":"primitive","damage":4,"range":220,"cooldown":1.05,"icon":"media/weapon-12.webp"},
-    {"id":13,"name":"Güneş Merceği","desc":"Düz ışın hedeflere anında ulaşır ve deler.","family":"tool","damage":16,"range":500,"cooldown":1.3,"icon":"media/weapon-13.webp"},
-    {"id":14,"name":"Mandalina Dilimi","desc":"Tek hedefe bir mandalina dilimi atar.","family":"primitive","damage":12,"range":430,"cooldown":0.85,"icon":"media/weapon-14.webp"}
+    {"id":0,"name":"Düz Tohum","desc":"Tek hedefe tohum atar.","family":"primitive","damage":12,"range":430,"cooldown":0.85,"icon":"media/weapon-0.webp?v=20261230c"},
+    {"id":1,"name":"Saçma Tohum","desc":"Üç tohum saçar.","family":"primitive","damage":7,"range":300,"cooldown":1.15,"icon":"media/weapon-1.webp?v=20261230c"},
+    {"id":2,"name":"Çapa","desc":"Hedefi işaretler ve spor bırakır.","family":"primitive","damage":17,"range":100,"cooldown":1,"icon":"media/weapon-2.webp?v=20261230c"},
+    {"id":3,"name":"Diken","desc":"Birden çok hedefi deler; köklü hedefe ek hasar.","family":"precise","damage":24,"range":380,"cooldown":1.5,"icon":"media/weapon-3.webp?v=20261230c"},
+    {"id":4,"name":"Bıçak","desc":"Hızlı vurur ve hedefi işaretler.","family":"precise","damage":6,"range":65,"cooldown":0.36,"icon":"media/weapon-4.webp?v=20261230c"},
+    {"id":5,"name":"İtme Eli","desc":"Hedefi iter ve kökler.","family":"unarmed","damage":1,"range":95,"cooldown":0.65,"icon":"media/weapon-5.webp?v=20261230c"},
+    {"id":6,"name":"İngiliz Anahtarı","desc":"El menzili 90, ilk taretin taban menzili 200. Her dalga kendi kademesinde bir taret kurar. I tohum, II alev, III lazer, IV patlayıcı. Aynı kademedeki iki anahtarı birleştirdiğinde bir üst kademeden tek taret kalır.","family":"tool","damage":12,"range":90,"cooldown":1,"icon":"media/weapon-6.webp?v=20261230c"},
+    {"id":7,"name":"Tohum Yayı","desc":"Hızlı tohum iki hedefi deler.","family":"precise","damage":10,"range":560,"cooldown":0.62,"icon":"media/weapon-7.webp?v=20261230c"},
+    {"id":8,"name":"Seken Kozalak","desc":"İsabetten sonra bir hedefe seker.","family":"primitive","damage":13,"range":440,"cooldown":1.05,"icon":"media/weapon-8.webp?v=20261230c"},
+    {"id":9,"name":"Balkabağı Havanı","desc":"Yavaş mermi çarptığı yerde patlar.","family":"tool","damage":23,"range":360,"cooldown":1.85,"icon":"media/weapon-9.webp?v=20261230c"},
+    {"id":10,"name":"Asma Kırbacı","desc":"Uzun ve geniş bir yayda vurur.","family":"primitive","damage":12,"range":160,"cooldown":1.05,"icon":"media/weapon-10.webp?v=20261230c"},
+    {"id":11,"name":"Diken Mızrağı","desc":"Dar bir doğrultuda uzaktaki hedeflere saplanır.","family":"precise","damage":21,"range":190,"cooldown":1.2,"icon":"media/weapon-11.webp?v=20261230c"},
+    {"id":12,"name":"Yaprak Yelpazesi","desc":"Geniş açıyla beş kısa menzilli yaprak saçar.","family":"primitive","damage":4,"range":220,"cooldown":1.05,"icon":"media/weapon-12.webp?v=20261230c"},
+    {"id":13,"name":"Güneş Merceği","desc":"Düz ışın hedeflere anında ulaşır ve deler.","family":"tool","damage":16,"range":500,"cooldown":1.3,"icon":"media/weapon-13.webp?v=20261230c"},
+    {"id":14,"name":"Mandalina Dilimi","desc":"Tek hedefe bir mandalina dilimi atar.","family":"primitive","damage":12,"range":430,"cooldown":0.85,"icon":"media/weapon-14.webp?v=20261230c"}
   ],
   "bosses": [
-    {"id":"ram","name":"Diken Koçu","desc":"Yeri çizgiyle işaretleyip 0,85 saniye sonra hücum eder. Hücum hattı kilitlendikten sonra seni takip etmez.","phase":"Yarı canın altında koşu yönünü tahmin eder ve indiği yerde kısa patlama bırakır. Son %25 canda, her biri ayrı uyarılan iki hücumu art arda yapar.","counter":"Çizgi belirdikten sonra yön değiştir. İkinci hücumdan sonra toparlanma fırsatını kullan.","icon":"media/boss-ram.webp"},
-    {"id":"sower","name":"Spor Ekici","desc":"Bulunduğun yerin çevresinde üç gecikmeli alan kurar. Beş spor, işaretli noktalara 1,1 saniye uçar ve patlar.","phase":"İkinci evrede saldırılar sıklaşır. %40 can altında, saldırısı tamamlandıktan sonra bir kez geri çekilip 3 saniyede en fazla %8 can toplar.","counter":"Sporların ineceği sıradan çık. Yeşil iyileşme halkasında azami canının %3’ü kadar hasar vererek iyileşmeyi kes.","icon":"media/boss-sower.webp"},
-    {"id":"warden","name":"Kök Muhafızı","desc":"Uzun bir çizgi boyunca vurur. Biraz sonra nişan noktasının iki yanında kök alanları çıkar.","phase":"Yarı canın altında dönüşümlü sağ veya sol eğik çizgi ekler. Uyarı sırasında azami canının %6’sı kadar hasar alırsa saldırısı kesilir ve 0,75 saniye sersemler. Kesintinin 5 saniye beklemesi vardır.","counter":"Ana çizgiden çıkarken yan köklere basma. Yeterli hasarın varsa uyarı sırasında saldırıyı kes.","icon":"media/boss-warden.webp"},
-    {"id":"reaper","name":"Hasat Biçici","desc":"Boşluklu mermi halkaları ve uzun hücum arasında dönüşümlü saldırır. Peş peşe gelen halkaların boşluğu biraz kayar.","phase":"Yarı canda halka sayısı üçten dörde çıkar. Son %25 canda beş halka gönderir ve hücumun indiği noktadan yeni uyarı sonrası ek halka yayar.","counter":"Halkadaki açık koridoru takip et. Hücumu atlattıktan sonra da iniş noktasındaki halka uyarısını izle.","icon":"media/boss-reaper.webp"},
-    {"id":"pod","name":"Kabuklu Bakla","desc":"Kabuğu kapalıyken hasarın yalnız %35’ini alır. Kabuğunu açarak çizgi boyunca yuvarlanır. Hücum sonrası 1,25 saniye açık kalır.","phase":"İkinci evrede daha uzağa yuvarlanır. %40 can altında bir kez geri çekilip 3 saniyede en fazla %8 can toplar. Bu sırada kabuğu açıktır.","counter":"Yana çekilip hücum bittiğinde yaklaş. İyileşme sırasında azami canının %3’ü kadar hasar vererek onu 0,7 saniye sersemlet.","icon":"media/boss-pod.webp"},
-    {"id":"radish","name":"Sıçrayan Turp","desc":"Bulunduğun yere geniş bir iniş dairesi koyar. İşaretlenen yere sıçrayıp dışarıya boşluklu bir tohum halkası saçar.","phase":"Yarı canın altında sıçramalar arasındaki bekleme kısalır.","counter":"Önce iniş dairesinden çık, ardından tohum halkasındaki açıklıktan geç.","icon":"media/boss-radish.webp"},
-    {"id":"weaver","name":"Sarmaşık Örücü","desc":"Bir tur yatay, sonraki tur dikey tuzak sırası kurar. Sırada yan yana iki noktayı geçit olarak boş bırakır.","phase":"Yarı canın altında kısa gecikmeyle ilk sırayı dik kesen ikinci bir tuzak sırası ekler.","counter":"Sıra etkinleşmeden dışarı çık veya açık geçitten geç. Çapraz sıranın gecikmesini de hesaba kat.","icon":"media/boss-weaver.webp"},
-    {"id":"chestnut","name":"Kestane Şövalyesi","desc":"Bulunduğun noktaya dikenli koza bırakır. Sonraki saldırıda kilitli bir hat boyunca hücum eder. Kendi kozasına çarparsa 2,2 saniye sersemler ve %50 fazla hasar alır.","phase":"Yarı canın altında tek seferde iki koza bırakır.","counter":"Kozayı bossla arana al. Hücum çizgisi kilitlenince kenara çekil ve çarpışma sonrası açık pencerede vur.","icon":"media/boss-chestnut.webp"},
-    {"id":"lotus","name":"Bataklık Nilüferi","desc":"Hareket ettiğin konumlarda üç yaprak bırakır. Son konum fırtınaya dönüşür. Sel sırasında yeterince uzaktaki önceki yapraklar güvenli kalır. Yapraklar üst üste geldiyse erişilebilir bir yedek nokta açılır.","phase":"Yarı canın altında güvenli yaprakların yarıçapı 65’ten 52’ye iner.","counter":"Yaprakları ayrı konumlara yerleştir. Son yapraktan ayrılıp önceki güvenli yaprağın içine geri dön.","icon":"media/boss-lotus.webp"},
-    {"id":"pantry_queen","name":"Kiler Kraliçesi","desc":"Kraliçe, yuvasına tahıl taşıyan bir işçi gönderir. İşçi teslimatı tamamlarsa kraliçe yelpaze biçiminde bir salvo atar.","phase":"Yarı canda iki işçi farklı yuvalara yönelir. Çizgili tane ulaşırsa kraliçe art arda üç salvo atar. Benekli tane ulaşırsa çevresinde üç gecikmeli patlama oluşur. İkili boss dövüşünde yol kapanırsa tek işçi çıkabilir.","counter":"İşçinin önüne geçerek taneyi düşür. Yerdeki taneye dokunduğunda kraliçeye geri fırlar ve onu bir saniye sersemletir. İki işçiye birden yetişemiyorsan karşılaşmak istemediğin saldırının yükünü kes.","icon":"media/boss-pantry-queen.webp"}
-  ]
+    {"id":"ram","name":"Diken Koçu","desc":"Yeri çizgiyle işaretleyip 0,85 saniye sonra hücum eder. Hücum hattı kilitlendikten sonra seni takip etmez.","phase":"Yarı canın altında koşu yönünü tahmin eder ve indiği yerde kısa patlama bırakır. Son %25 canda, her biri ayrı uyarılan iki hücumu art arda yapar.","counter":"Çizgi belirdikten sonra yön değiştir. İkinci hücumdan sonra toparlanma fırsatını kullan.","icon":"media/boss-ram.webp?v=20261230c"},
+    {"id":"sower","name":"Spor Ekici","desc":"Bulunduğun yerin çevresinde üç gecikmeli alan kurar. Beş spor, işaretli noktalara 1,1 saniye uçar ve patlar.","phase":"İkinci evrede saldırılar sıklaşır. %40 can altında, saldırısı tamamlandıktan sonra bir kez geri çekilip 3 saniyede en fazla %8 can toplar.","counter":"Sporların ineceği sıradan çık. Yeşil iyileşme halkasında azami canının %3’ü kadar hasar vererek iyileşmeyi kes.","icon":"media/boss-sower.webp?v=20261230c"},
+    {"id":"warden","name":"Kök Muhafızı","desc":"Uzun bir çizgi boyunca vurur. Biraz sonra nişan noktasının iki yanında kök alanları çıkar.","phase":"Yarı canın altında dönüşümlü sağ veya sol eğik çizgi ekler. Uyarı sırasında azami canının %6’sı kadar hasar alırsa saldırısı kesilir ve 0,75 saniye sersemler. Kesintinin 5 saniye beklemesi vardır.","counter":"Ana çizgiden çıkarken yan köklere basma. Yeterli hasarın varsa uyarı sırasında saldırıyı kes.","icon":"media/boss-warden.webp?v=20261230c"},
+    {"id":"reaper","name":"Hasat Biçici","desc":"Boşluklu mermi halkaları ve uzun hücum arasında dönüşümlü saldırır. Peş peşe gelen halkaların boşluğu biraz kayar.","phase":"Yarı canda halka sayısı üçten dörde çıkar. Son %25 canda beş halka gönderir ve hücumun indiği noktadan yeni uyarı sonrası ek halka yayar.","counter":"Halkadaki açık koridoru takip et. Hücumu atlattıktan sonra da iniş noktasındaki halka uyarısını izle.","icon":"media/boss-reaper.webp?v=20261230c"},
+    {"id":"pod","name":"Kabuklu Bakla","desc":"Kabuğu kapalıyken hasarın yalnız %35’ini alır. Kabuğunu açarak çizgi boyunca yuvarlanır. Hücum sonrası 1,25 saniye açık kalır.","phase":"İkinci evrede daha uzağa yuvarlanır. %40 can altında bir kez geri çekilip 3 saniyede en fazla %8 can toplar. Bu sırada kabuğu açıktır.","counter":"Yana çekilip hücum bittiğinde yaklaş. İyileşme sırasında azami canının %3’ü kadar hasar vererek onu 0,7 saniye sersemlet.","icon":"media/boss-pod.webp?v=20261230c"},
+    {"id":"radish","name":"Sıçrayan Turp","desc":"Bulunduğun yere geniş bir iniş dairesi koyar. İşaretlenen yere sıçrayıp dışarıya boşluklu bir tohum halkası saçar.","phase":"Yarı canın altında sıçramalar arasındaki bekleme kısalır.","counter":"Önce iniş dairesinden çık, ardından tohum halkasındaki açıklıktan geç.","icon":"media/boss-radish.webp?v=20261230c"},
+    {"id":"weaver","name":"Sarmaşık Örücü","desc":"Bir tur yatay, sonraki tur dikey tuzak sırası kurar. Sırada yan yana iki noktayı geçit olarak boş bırakır.","phase":"Yarı canın altında kısa gecikmeyle ilk sırayı dik kesen ikinci bir tuzak sırası ekler.","counter":"Sıra etkinleşmeden dışarı çık veya açık geçitten geç. Çapraz sıranın gecikmesini de hesaba kat.","icon":"media/boss-weaver.webp?v=20261230c"},
+    {"id":"chestnut","name":"Kestane Şövalyesi","desc":"Bulunduğun noktaya dikenli koza bırakır. Sonraki saldırıda kilitli bir hat boyunca hücum eder. Kendi kozasına çarparsa 2,2 saniye sersemler ve %50 fazla hasar alır.","phase":"Yarı canın altında tek seferde iki koza bırakır.","counter":"Kozayı bossla arana al. Hücum çizgisi kilitlenince kenara çekil ve çarpışma sonrası açık pencerede vur.","icon":"media/boss-chestnut.webp?v=20261230c"},
+    {"id":"lotus","name":"Bataklık Nilüferi","desc":"Hareket ettiğin konumlarda üç yaprak bırakır. Son konum fırtınaya dönüşür. Sel sırasında yeterince uzaktaki önceki yapraklar güvenli kalır. Yapraklar üst üste geldiyse erişilebilir bir yedek nokta açılır.","phase":"Yarı canın altında güvenli yaprakların yarıçapı 65’ten 52’ye iner.","counter":"Yaprakları ayrı konumlara yerleştir. Son yapraktan ayrılıp önceki güvenli yaprağın içine geri dön.","icon":"media/boss-lotus.webp?v=20261230c"},
+    {"id":"pantry_queen","name":"Kiler Kraliçesi","desc":"Kraliçe, yuvasına tahıl taşıyan bir işçi gönderir. İşçi teslimatı tamamlarsa kraliçe yelpaze biçiminde bir salvo atar.","phase":"Yarı canda iki işçi farklı yuvalara yönelir. Çizgili tane ulaşırsa kraliçe art arda üç salvo atar. Benekli tane ulaşırsa çevresinde üç gecikmeli patlama oluşur. İkili boss dövüşünde yol kapanırsa tek işçi çıkabilir.","counter":"İşçinin önüne geçerek taneyi düşür. Yerdeki taneye dokunduğunda kraliçeye geri fırlar ve onu bir saniye sersemletir. İki işçiye birden yetişemiyorsan karşılaşmak istemediğin saldırının yükünü kes.","icon":"media/boss-pantry-queen.webp?v=20261230c"}
+  ],
+  "stones": [
+ {
+  "name": "Adım Taşı",
+  "kind": "Tetik",
+  "desc": "Her 220 mesafede: Bastığın yere diken izi bırakır.",
+  "icon": "media/tas-step.webp?v=20261230c"
+ },
+ {
+  "name": "Tohum Taşı",
+  "kind": "Tetik",
+  "desc": "Her 6 öldürmede: 6 sn yaşayan filiz doğurur.",
+  "icon": "media/tas-seed.webp?v=20261230c"
+ },
+ {
+  "name": "Hasat Taşı",
+  "kind": "Tetik",
+  "desc": "Her 6 malzemede: 6 sn dönen saldırı parası çıkarır.",
+  "icon": "media/tas-harvest.webp?v=20261230c"
+ },
+ {
+  "name": "Can Taşı",
+  "kind": "Tetik",
+  "desc": "Her 2 iyileşmede: Çevrene iten bir dalga salar.",
+  "icon": "media/tas-bloom.webp?v=20261230c"
+ },
+ {
+  "name": "Acı Taşı",
+  "kind": "Tetik",
+  "desc": "Hasar alınca: Çevrende büyük bir patlama yaratır.",
+  "icon": "media/tas-pain.webp?v=20261230c"
+ },
+ {
+  "name": "Kıvılcım Taşı",
+  "kind": "Tetik",
+  "desc": "Her 4 kritikte: En yakın üç düşmana diken oku atar.",
+  "icon": "media/tas-crit.webp?v=20261230c"
+ },
+ {
+  "name": "Sabır Taşı",
+  "kind": "Tetik",
+  "desc": "Her 4 saniyede: En kalabalık yere ağır bir darbe indirir.",
+  "icon": "media/tas-clock.webp?v=20261230c"
+ },
+ {
+  "name": "Kök Taşı",
+  "kind": "Tetik",
+  "desc": "Her 1,5 sn duruşta: Çevrendeki düşmanları kökler ve yaralar.",
+  "icon": "media/tas-root.webp?v=20261230c"
+ },
+ {
+  "name": "Barut Taşı",
+  "kind": "Tetik",
+  "desc": "Her 10 isabette: Son vurulan düşmanda patlama yaratır.",
+  "icon": "media/tas-powder.webp?v=20261230c"
+ },
+ {
+  "name": "Rüzgâr Taşı",
+  "kind": "Tetik",
+  "desc": "Kaçınınca: Çevreye sekiz yaprak savurur.",
+  "icon": "media/tas-wind.webp?v=20261230c"
+ },
+ {
+  "name": "Ayna Taşı",
+  "kind": "Bağ",
+  "desc": "Kıvılcım gelince: Solundaki taşı bir kez daha çalıştırır.",
+  "icon": "media/tas-mirror.webp?v=20261230c"
+ },
+ {
+  "name": "Çatal Taşı",
+  "kind": "Bağ",
+  "desc": "Kıvılcım gelince: Sağındaki taş iki kez çalışır.",
+  "icon": "media/tas-fork.webp?v=20261230c"
+ },
+ {
+  "name": "Halka Taşı",
+  "kind": "Bağ",
+  "desc": "Kıvılcım gelince: Kıvılcımı başa yollar. Her dönüş 1 can yakar, 1 canda durur.",
+  "icon": "media/tas-ring.webp?v=20261230c"
+ },
+ {
+  "name": "Zar Taşı",
+  "kind": "Bağ",
+  "desc": "Kıvılcım gelince: %50: zincirin kalanı üç kat güçlenir. %50: zincir kopar.",
+  "icon": "media/tas-dice.webp?v=20261230c"
+ },
+ {
+  "name": "Kan Taşı",
+  "kind": "Bağ",
+  "desc": "Kıvılcım gelince: 1 can yakar, sağındaki taş üç kat güçlenir. 1 canda bedel almaz.",
+  "icon": "media/tas-blood.webp?v=20261230c"
+ },
+ {
+  "name": "Bekçi Taşı",
+  "kind": "Bağ",
+  "desc": "Kıvılcım gelince: Dört kıvılcım biriktirir, beşincide sekiz kat güçle bırakır.",
+  "icon": "media/tas-patience.webp?v=20261230c"
+ },
+ {
+  "name": "Cimri Taşı",
+  "kind": "Bağ",
+  "desc": "Kıvılcım gelince: Her 25 malzeme zincirin kalanına %10 güç katar.",
+  "icon": "media/tas-miser.webp?v=20261230c"
+ },
+ {
+  "name": "Kovuk Taşı",
+  "kind": "Bağ",
+  "desc": "Kıvılcım gelince: Her boş yuva zincirin kalanına %60 güç katar.",
+  "icon": "media/tas-hollow.webp?v=20261230c"
+ },
+ {
+  "name": "Tetik Taşı",
+  "kind": "İş",
+  "desc": "Kıvılcım gelince: Bütün silahların hemen bir kez ateş eder.",
+  "icon": "media/tas-salvo.webp?v=20261230c"
+ },
+ {
+  "name": "Taret Taşı",
+  "kind": "İş",
+  "desc": "Kıvılcım gelince: 5 sn taret kurar. 4 tarette en eskisini yeniler ve hasarına %13 ekler.",
+  "icon": "media/tas-turret.webp?v=20261230c"
+ },
+ {
+  "name": "Mıknatıs Taşı",
+  "kind": "İş",
+  "desc": "Kıvılcım gelince: Yakındaki düşmanları tek noktaya çeker.",
+  "icon": "media/tas-pull.webp?v=20261230c"
+ },
+ {
+  "name": "Öz Taşı",
+  "kind": "İş",
+  "desc": "Kıvılcım gelince: Her üçüncü çalışmasında 1 can verir.",
+  "icon": "media/tas-heart.webp?v=20261230c"
+ },
+ {
+  "name": "Altın Taş",
+  "kind": "İş",
+  "desc": "Kıvılcım gelince: Vurduğu her düşman %10 olasılıkla 1 malzeme düşürür.",
+  "icon": "media/tas-gold.webp?v=20261230c"
+ },
+ {
+  "name": "Çiy Taşı",
+  "kind": "İş",
+  "desc": "Kıvılcım gelince: Yakındaki düşmanları 2 sn yavaşlatır.",
+  "icon": "media/tas-frost.webp?v=20261230c"
+ }
+],
+  "meetings": [
+ {
+  "name": "Buz İzi",
+  "pair": "Adım Taşı + Çiy Taşı",
+  "desc": "Diken yerine 3 sn kalan buz bırakır. Üstündeki düşmanlar kayar ve hasar alır.",
+  "icon": "media/tas-step.webp?v=20261230c",
+  "icon2": "media/tas-frost.webp?v=20261230c"
+ },
+ {
+  "name": "Filizhane",
+  "pair": "Tohum Taşı + Taret Taşı",
+  "desc": "6 sn yaşayan iki nişancı filiz diker.",
+  "icon": "media/tas-seed.webp?v=20261230c",
+  "icon2": "media/tas-turret.webp?v=20261230c"
+ },
+ {
+  "name": "Kara Delik",
+  "pair": "Mıknatıs Taşı + Acı Taşı",
+  "desc": "Yakındaki düşmanları tek noktaya çeker ve kalan canlarının bir kısmını alır.",
+  "icon": "media/tas-pull.webp?v=20261230c",
+  "icon2": "media/tas-pain.webp?v=20261230c"
+ },
+ {
+  "name": "Darphane",
+  "pair": "Hasat Taşı + Altın Taş",
+  "desc": "Çevrende 3 sn dönen üç para çıkar. Vuran her para 1 malzeme getirir, dalgada en çok 12.",
+  "icon": "media/tas-harvest.webp?v=20261230c",
+  "icon2": "media/tas-gold.webp?v=20261230c"
+ },
+ {
+  "name": "Kan Çiçeği",
+  "pair": "Can Taşı + Kan Taşı",
+  "desc": "Kan Taşı can harcamaz. Yanında 2 sn çevresini yakan bir çiçek açar.",
+  "icon": "media/tas-bloom.webp?v=20261230c",
+  "icon2": "media/tas-blood.webp?v=20261230c"
+ },
+ {
+  "name": "Saat Vuruşu",
+  "pair": "Sabır Taşı + Tetik Taşı",
+  "desc": "Her şey yarım saniye donar. Çözülünce bütün silahların %155 güçle ateş eder.",
+  "icon": "media/tas-clock.webp?v=20261230c",
+  "icon2": "media/tas-salvo.webp?v=20261230c"
+ },
+ {
+  "name": "Çift Zar",
+  "pair": "Zar Taşı + Ayna Taşı",
+  "desc": "Kaybeden zar bir kez daha atılır. Kazanma olasılığı %75 olur.",
+  "icon": "media/tas-dice.webp?v=20261230c",
+  "icon2": "media/tas-mirror.webp?v=20261230c"
+ },
+ {
+  "name": "Zincirleme",
+  "pair": "Kıvılcım Taşı + Barut Taşı",
+  "desc": "Diken oklarının vurduğu üç düşman birbirine bağlanır ve az sonra patlar.",
+  "icon": "media/tas-crit.webp?v=20261230c",
+  "icon2": "media/tas-powder.webp?v=20261230c"
+ },
+ {
+  "name": "Kovuk Korusu",
+  "pair": "Kök Taşı + Kovuk Taşı",
+  "desc": "Her boş yuva için bir ışın çıkar, en az iki. Silahın yoksa iki kat vurur.",
+  "icon": "media/tas-root.webp?v=20261230c",
+  "icon2": "media/tas-hollow.webp?v=20261230c"
+ },
+ {
+  "name": "Devir Işığı",
+  "pair": "Rüzgâr Taşı + Halka Taşı",
+  "desc": "Zincir her tur attığında büyüyen bir ışık halkası yayar.",
+  "icon": "media/tas-wind.webp?v=20261230c",
+  "icon2": "media/tas-ring.webp?v=20261230c"
+ },
+ {
+  "name": "Sığınak",
+  "pair": "Bekçi Taşı + Öz Taşı",
+  "desc": "3 sn süren bir sığınak kurar. İçine giren düşmanlar durur.",
+  "icon": "media/tas-patience.webp?v=20261230c",
+  "icon2": "media/tas-heart.webp?v=20261230c"
+ },
+ {
+  "name": "Birikim",
+  "pair": "Cimri Taşı + Hasat Taşı",
+  "desc": "Her 25 malzemen için bir yaprak fırlatır, en az 2, en çok 6.",
+  "icon": "media/tas-miser.webp?v=20261230c",
+  "icon2": "media/tas-harvest.webp?v=20261230c"
+ },
+ {
+  "name": "Çifte Filiz",
+  "pair": "Çatal Taşı + Tohum Taşı",
+  "desc": "İki filiz 3 sn boyunca düşman kovalar.",
+  "icon": "media/tas-fork.webp?v=20261230c",
+  "icon2": "media/tas-seed.webp?v=20261230c"
+ },
+ {
+  "name": "Kırağı",
+  "pair": "Çiy Taşı + Rüzgâr Taşı",
+  "desc": "Üç buz dalgası yayılır ve vurduğunu 1 sn yavaşlatır.",
+  "icon": "media/tas-frost.webp?v=20261230c",
+  "icon2": "media/tas-wind.webp?v=20261230c"
+ },
+ {
+  "name": "Altın Kasa",
+  "pair": "Altın Taş + Cimri Taşı",
+  "desc": "Altın bir kasa açılır ve dört yöne delici atışlar yapar.",
+  "icon": "media/tas-gold.webp?v=20261230c",
+  "icon2": "media/tas-miser.webp?v=20261230c"
+ },
+ {
+  "name": "Öz Bahçesi",
+  "pair": "Öz Taşı + Can Taşı",
+  "desc": "Üç çiçek düşmanları iter ve yaralar.",
+  "icon": "media/tas-heart.webp?v=20261230c",
+  "icon2": "media/tas-bloom.webp?v=20261230c"
+ }
+],
+  "pests": [
+ {
+  "name": "Salyangoz",
+  "desc": "Önden aldığı hasar %70 azalır, arkasına geç. Bıraktığı iz seni %35 yavaşlatır.",
+  "wave": 4,
+  "icon": "media/zararli-4.webp"
+ },
+ {
+  "name": "Pire",
+  "desc": "Küçük gruplarla gelir. 0,6 saniye nişan alıp sıçrar, yalnız inerken vurur.",
+  "wave": 6,
+  "icon": "media/zararli-5.webp"
+ },
+ {
+  "name": "Tırtıl",
+  "desc": "Baş ve dört boğumdur. Ortasından koparsan kopan parça yeni baş olur.",
+  "wave": 6,
+  "icon": "media/zararli-6.webp"
+ },
+ {
+  "name": "Uğur Böceği",
+  "desc": "Saldırmaz. Yanındaki üç düşmana bir vuruşluk kalkan verir.",
+  "wave": 8,
+  "icon": "media/zararli-7.webp"
+ },
+ {
+  "name": "Bombacı Domates",
+  "desc": "Yaklaşınca 0,9 saniye şişip patlar. Patlama öteki düşmanlara daha çok vurur.",
+  "wave": 11,
+  "icon": "media/zararli-8.webp"
+ },
+ {
+  "name": "Köstebek",
+  "desc": "Yer altından gider, 2,4 saniye açıkta kalır.",
+  "wave": 12,
+  "icon": "media/zararli-9.webp"
+ },
+ {
+  "name": "Güve",
+  "desc": "Yerdeki paranı yer. Öldürürsen yediğini 1 fazlasıyla geri verir.",
+  "wave": 14,
+  "icon": "media/zararli-10.webp"
+ },
+ {
+  "name": "Çürük Kabak",
+  "desc": "Ölünce içinden üç küçük böcek çıkar.",
+  "wave": 16,
+  "icon": "media/zararli-11.webp"
+ }
+],
+  "trophies": [
+ {
+  "name": "Koç Boynuzu",
+  "pair": "Diken Koçu",
+  "desc": "2 saniye düz koşunca çarptığın düşmanları hasar almadan savurur, Adım Taşı’nı doldurur.",
+  "icon": "media/ganimet-ram.webp"
+ },
+ {
+  "name": "Spor Şapkası",
+  "pair": "Spor Ekici",
+  "desc": "4 saniyede bir kalabalığa zehirli ve yavaşlatan spor yayar.",
+  "icon": "media/ganimet-sower.webp"
+ },
+ {
+  "name": "Kök Zırhı",
+  "pair": "Kök Muhafızı",
+  "desc": "1 saniye durunca çevreni kökler sarar, Kök Taşı daha erken çalışır.",
+  "icon": "media/ganimet-warden.webp"
+ },
+ {
+  "name": "Hasat Hilali",
+  "pair": "Hasat Biçici",
+  "desc": "Menzilinle büyüyen bir hilal 3 saniyede bir çevreni biçer.",
+  "icon": "media/ganimet-reaper.webp"
+ },
+ {
+  "name": "Bakla Kabuğu",
+  "pair": "Kabuklu Bakla",
+  "desc": "Seviyeye göre 11, 9 veya 7 saniyede bir darbeyi keser ve bakla saçar.",
+  "icon": "media/ganimet-pod.webp"
+ },
+ {
+  "name": "Turp Yayı",
+  "pair": "Sıçrayan Turp",
+  "desc": "Darbe alınca sıçrarsın, inince çevrene vurursun.",
+  "icon": "media/ganimet-radish.webp"
+ },
+ {
+  "name": "Sarmaşık Bağı",
+  "pair": "Sarmaşık Örücü",
+  "desc": "Yakındaki beş düşmanı bağlar, birinin aldığı hasarın %11, %14 veya %17’si diğerlerine geçer.",
+  "icon": "media/ganimet-weaver.webp"
+ },
+ {
+  "name": "Kestane Dikeni",
+  "pair": "Kestane Şövalyesi",
+  "desc": "+2, +3 veya +4 zırh. Her darbede diken fırlatır.",
+  "icon": "media/ganimet-chestnut.webp"
+ },
+ {
+  "name": "Nilüfer Yaprağı",
+  "pair": "Bataklık Nilüferi",
+  "desc": "Yaprağın üstünde saniyede 1, 2 veya 3 can kazanır, %35 az hasar alırsın.",
+  "icon": "media/ganimet-lotus.webp"
+ },
+ {
+  "name": "Kraliçe Tacı",
+  "pair": "Kiler Kraliçesi",
+  "desc": "İki işçi karınca uzaktaki malzemeyi sana taşır.",
+  "icon": "media/ganimet-pantry-queen.webp"
+ }
+]
 };
