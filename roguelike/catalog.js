@@ -152,7 +152,7 @@ window.ROGUELIKE_CATALOG = {
     {"id":8,"name":"Mutant","desc":"Seviye için gereken deneyim −%66. Eşya fiyatları +%50.","hp":10,"icon":"media/hero-8.webp?v=20261209","prime":"Dalga içinde her seviye atladığında sekiz yöne delici mermi atarsın. Her mermi 2 kat rün hasarı verir."},
     {"id":9,"name":"Tutumlu","desc":"+15 hasat. Her 25 malzemeye +%1 hasar. Kumbara ile başlar. 19. dalga dahil dalga başında +%20 malzeme. Eşya ve silah fiyatları +%50.","hp":10,"icon":"media/hero-9.webp?v=20261209","prime":"Elindeki her 50 malzeme için etrafında bir para döner. Her biri 0,8 saniyede bir 30 birimlik alana 2 kat rün hasarı verir. 400 malzemede 8 paraya ulaşırsın. Harcadığında sayı düşer."},
     {"id":10,"name":"Mühendis","desc":"+10 mühendislik. Mühendislik değişimleri +%25, hasar değişimleri −%50. Ek anahtarla başlar. Her anahtar dalga başında bir taret kurar; taretler yakın yerleşir.","hp":10,"icon":"media/hero-10.webp?v=20261209","prime":"Aralarında en fazla 160 birim olan taret çiftleri saniyede bir aralarından geçen hedeflere 2 kat rün hasarı verir. En fazla 12 bağlantı çalışır. İki tareti birleştirdiğinde aralarındaki ışını kaybedersin. Bunun yerine yan yolda Taret aynası’nı seçersen iki III. kademe İngiliz Anahtarı’nı birleştirdiğinde silinen taretin yerinde ayna kalır. Yeni patlayıcı taret, son aynadan geçen ilk düşmana öncelik verir."},
-    {"id":11,"name":"Dunpy","desc":"Tek silahı Mandalina Dilimi. Dalga sonunda yerde kalan para deneyim verir. Her 20 malzeme Poro’yu bir seviye geliştirir. Seviye başına +2 taban hasar, her 3 seviyede +1 delinen hedef. Poro ilk seviyeden itibaren dalga başına bir darbeyi engeller.","hp":10,"icon":"media/hero-11.webp?v=20261209","prime":"Yerdeki her 10 malzeme Mandalina Dilimi’ne, saldırının %75 gücünde bir delici mermi ekler. 40 malzemede 4 ek mermiye ulaşırsın. Malzemeyi toplarsan atış sayısı düşer."},
+    {"id":11,"name":"Bonkör Mandalina","desc":"Tek silahı Mandalina Dilimi. Dalga sonunda yerde kalan para deneyim verir. Her 20 malzeme Pofu’yu bir seviye geliştirir. Seviye başına +2 taban hasar, her 3 seviyede +1 delinen hedef. Pofu ilk seviyeden itibaren dalga başına bir darbeyi engeller.","hp":10,"icon":"media/hero-11.webp?v=20261209","prime":"Yerdeki her 10 malzeme Mandalina Dilimi’ne, saldırının %75 gücünde bir delici mermi ekler. 40 malzemede 4 ek mermiye ulaşırsın. Malzemeyi toplarsan atış sayısı düşer."},
     {"id":12,"name":"Sarmaşık Salatalık","desc":"Yürüyerek bir halka kapatınca içinde kalan normal düşmanları 1,5 saniye kökler. Köklenmemiş normal düşmanlara doğrudan silah hasarı −%25.","hp":10,"icon":"media/hero-12.webp?v=20261209","prime":"Halkayı kapattığında köklenen ilk 12 düşmanın bulunduğu noktalar 0,1 saniye arayla patlar. Her patlama 90 birimlik alana 3 kat rün hasarı verir."},
     {"id":13,"name":"Çeşnici Sarımsak","desc":"Düz Tohum ve Bıçak ile başlar. Aynı hedefe 3 saniyede iki farklı silah ailesi vurunca tarif tamamlanır. Son aile: İlkel çevreye hasar, Hassas tek hedefe hasar, Silahsız itme, Alet sıcak alan. Temel silah hasarı −%20.","hp":10,"icon":"media/hero-13.webp?v=20261209","prime":"Tarif tamamlandığında 100 birimlik alana 2 kat rün hasarı verirsin. 180 birim içindeki en fazla 3 başka hedefte son silah ailesi 3 saniye hazır kalır. Başka bir aileyle devam edebilirsin."},
     {"id":14,"name":"Kilerci Bal Kabağı","desc":"Her dalganın ilk normal kutusunu hemen alır veya dükkânda aynı kademeden iki eşyadan birini seçer. Kutu saklıyken yerden toplanan malzeme ve deneyimi −%25.","hp":10,"icon":"media/hero-14.webp?v=20261209","prime":"İlk sandığı sakladıktan sonra aynı dalgada 15 ayrı malzeme yığını toplarsan sandığın asıl eşyasını da alırsın. Dükkândaki seçim ve %25 toplama kesintisi sürer. Eşyanın kopya sınırı geçerliyse aşılmaz."}
@@ -523,9 +523,9 @@ window.ROGUELIKE_CATALOG = {
      "icon2": "media/tas-turret.webp?v=20261230c"
     },
     {
-     "name": "Poro’nun Payı",
-     "pair": "Dunpy · Hasat Taşı + Kıvılcım Taşı",
-     "desc": "Poro kendi seviyesi başına bir delici dilim atar. En çok 5. Kalkanı bittiyse iki kat vurur.",
+     "name": "Pofu’nun Payı",
+     "pair": "Bonkör · Hasat Taşı + Kıvılcım Taşı",
+     "desc": "Pofu kendi seviyesi başına bir delici dilim atar. En çok 5. Kalkanı bittiyse iki kat vurur.",
      "icon": "media/tas-harvest.webp?v=20261230c",
      "icon2": "media/tas-crit.webp?v=20261230c"
     },

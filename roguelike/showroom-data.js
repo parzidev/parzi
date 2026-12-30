@@ -58,7 +58,7 @@ window.SHOWROOM = {
     {
       "icon": "media/hero-11.webp?v=20261209",
       "id": 11,
-      "name": "Dunpy"
+      "name": "Bonkör Mandalina"
     },
     {
       "icon": "media/hero-12.webp?v=20261209",

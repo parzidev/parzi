@@ -664,3 +664,7 @@ footer a {
   width: 100%;
   height: auto;
 }
+.history-row .pofu {
+  display:block;
+  margin:0 0 14px;
+}
