@@ -25,11 +25,11 @@ window.ROGUELIKE_CATALOG = {
     {"id":22,"name":"Delici Mermi","desc":"Oyuncu menzilli mermileri +1 ek hedef deler; hasar −%8.","icon":"media/item-22.webp?v=20261209items","tier":2,"price":40,"limit":3,"curse":0,"category":"silah"},
     {"id":23,"name":"Seken Tohum","desc":"Oyuncu menzilli mermileri isabetten sonra +1 kez yakındaki canlı düşmana seker; hasar −%12.","icon":"media/item-23.webp?v=20261209items","tier":3,"price":55,"limit":2,"curse":0,"category":"silah"},
     {"id":24,"name":"Balkabağı","desc":"Eşyadan gelen ek delişlerde korunan hasarı 15 yüzde puanı artırır. İlk kopya %50’yi %65’e çıkarır. Üst sınır %100. Hasar −%3.","icon":"media/item-24.webp?v=20261209items","tier":1,"price":24,"limit":4,"curse":0,"category":"silah"},
-    {"id":25,"name":"Kritik Mercek","desc":"Kritik vuruş çarpanına +0,25; saldırı hızı −%5.","icon":"media/item-25.webp?v=20261209items","tier":2,"price":35,"limit":3,"curse":0,"category":"silah"},
+    {"id":25,"name":"Kritik Mercek","desc":"Kritik vuruş çarpanına +0,25; saldırı hızı −%5.","icon":"media/item-25.webp?v=20261230sade","tier":2,"price":35,"limit":3,"curse":0,"category":"silah"},
     {"id":26,"name":"Kan Torbası","desc":"Oyuncunun doğrudan silah isabetinde %5 şansla +1 can (tetikleme aralığı en az 0,1 sn); yenilenme −2.","icon":"media/item-26.webp?v=20261209items","tier":2,"price":32,"limit":3,"curse":0,"category":"can"},
     {"id":27,"name":"Limonata","desc":"Tohum başına iyileşme +2 can (temel 3; can üst sınırını aşmaz).","icon":"media/item-27.webp?v=20261209items","tier":1,"price":20,"limit":5,"curse":0,"category":"can"},
     {"id":28,"name":"Kaçış Ödülü","desc":"Başarılı kaçınma sonrası +2 can; iyileşme en fazla saniyede 1 kez; zırh −1.","icon":"media/item-28.webp?v=20261209items","tier":2,"price":35,"limit":3,"curse":0,"category":"can"},
-    {"id":29,"name":"Darbe Kalkanı","desc":"Her dalga başında +1 kalkan (toplam en çok 3); azami can −2.","icon":"media/item-29.webp?v=20261209items","tier":3,"price":50,"limit":2,"curse":0,"category":"can"},
+    {"id":29,"name":"Darbe Kalkanı","desc":"Her dalga başında +1 kalkan (toplam en çok 3); azami can −2.","icon":"media/item-29.webp?v=20261230sade","tier":3,"price":50,"limit":2,"curse":0,"category":"can"},
     {"id":30,"name":"Barikat","desc":"1 sn hareketsiz kaldıktan sonra +4 zırh; hareketle bonus kalkar; hız −%3.","icon":"media/item-30.webp?v=20261209items","tier":2,"price":32,"limit":3,"curse":0,"category":"can"},
     {"id":31,"name":"İyileşme Bahçesi","desc":"1 sn hareketsiz kaldıktan sonra +5 yenilenme; hareketle bonus kalkar; hasar −%4.","icon":"media/item-31.webp?v=20261209items","tier":2,"price":30,"limit":3,"curse":0,"category":"can"},
     {"id":32,"name":"Kahve","desc":"Saldırı hızı +%12; hasar −%2.","icon":"media/item-32.webp?v=20261209items","tier":1,"price":20,"limit":0,"curse":0,"category":"silah"},
@@ -40,7 +40,7 @@ window.ROGUELIKE_CATALOG = {
     {"id":37,"name":"Deri Yelek","desc":"Kaçınma +%8; zırh +2; azami can −3.","icon":"media/item-37.webp?v=20261209items","tier":2,"price":36,"limit":0,"curse":0,"category":"can"},
     {"id":38,"name":"Alet Çantası","desc":"Mühendislik +5; saldırı hızı −%5.","icon":"media/item-38.webp?v=20261209items","tier":2,"price":32,"limit":0,"curse":0,"category":"silah"},
     {"id":39,"name":"Şanslı Ördek","desc":"Şans +25; hasar −%5.","icon":"media/item-39.webp?v=20261209items","tier":1,"price":25,"limit":0,"curse":0,"category":"ekonomi"},
-    {"id":40,"name":"Kanlı El","desc":"+%10 can çalma. Her %1 can çalma için +%2 hasar. Saniyede 1 hasar alırsın. Hazır kalkanın varsa bu darbeyi karşılar ve tükenir.","icon":"media/item-40.webp?v=20261209items","tier":4,"price":110,"limit":1,"curse":0,"category":"can"},
+    {"id":40,"name":"Kanlı El","desc":"+%10 can çalma. Her %1 can çalma için +%2 hasar. Saniyede 1 hasar alırsın. Kalkan engeller. Tehlike 0’da son canın kalır.","icon":"media/item-40.webp?v=20261209items","tier":4,"price":110,"limit":1,"curse":0,"category":"can"},
     {"id":41,"name":"Retromation Kapüşonu","desc":"Her %1 kaçınma için +%2 saldırı hızı; %60 üzeri kaçınma da sayılır. Menzil −80.","icon":"media/item-41.webp?v=20261209items","tier":4,"price":110,"limit":1,"curse":0,"category":"hareket"},
     {"id":42,"name":"Şans Parası","desc":"Her %1 kritik şansı için +2 şans; zırh −2.","icon":"media/item-42.webp?v=20261209items","tier":4,"price":105,"limit":1,"curse":0,"category":"ekonomi"},
     {"id":43,"name":"Büyülü Yaprak","desc":"Her dalga sonunda kalıcı +3 azami can, +1 yenilenme ve +%1 can çalma.","icon":"media/item-43.webp?v=20261209items","tier":4,"price":110,"limit":0,"curse":0,"category":"can"},
@@ -73,16 +73,16 @@ window.ROGUELIKE_CATALOG = {
     {"id":70,"name":"Çift Ağızlı Bakla","desc":"Lanetli · Menzilli atışlar hedefin sağına ve soluna ayrılır. Her mermi tam hasar verir.","icon":"media/item-70.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":18,"category":"silah"},
     {"id":71,"name":"Kırık Saat Çiçeği","desc":"Lanetli · 3 sn üç kat saldırı hızından sonra 2 sn ateş edemezsin. Dalga boyunca tekrarlar.","icon":"media/item-71.webp?v=20261209items","tier":4,"price":90,"limit":1,"curse":19,"category":"silah"},
     {"id":72,"name":"Son Bahar Dalı","desc":"Lanetli · Son 10 sn silah hasarın dört katına çıkar. Diğer zamanlarda %30 daha az vurursun.","icon":"media/item-72.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":20,"category":"silah"},
-    {"id":73,"name":"Çatlak Saksı","desc":"Lanetli · Geçen dalgalar saksıda para biriktirir. Kırınca biriktiği dalga başına 30 malzeme alırsın ve sıradaki dalgaya bir zırhlı eklenir. Saksı yeniden dolar.","icon":"media/item-73.webp?v=20261209items","tier":4,"price":48,"limit":1,"curse":21,"category":"ekonomi"},
+    {"id":73,"name":"Çatlak Saksı","desc":"Lanetli · Geçen dalgalar saksıda para biriktirir. Kırınca her dalga için 30 malzeme alırsın ve sonraki dalgaya birer zırhlı eklenir. Saksı yeniden dolar.","icon":"media/item-73.webp?v=20261209items","tier":4,"price":48,"limit":1,"curse":21,"category":"ekonomi"},
     {"id":74,"name":"Altın Kabuk","desc":"Lanetli · Ölümcül darbede 50 malzeme harcayarak 1 canla kurtulursun. Dükkân fiyatları %35 artar.","icon":"media/item-74.webp?v=20261209items","tier":4,"price":90,"limit":1,"curse":22,"category":"ekonomi"},
     {"id":75,"name":"Kefil Kök","desc":"Lanetli · Hemen 100 malzeme alırsın. Sonraki üç dalgada topladığın ilk 45 malzeme borca gider.","icon":"media/item-75.webp?v=20261209items","tier":3,"price":45,"limit":1,"curse":23,"category":"ekonomi"},
     {"id":76,"name":"Sahte Sikke","desc":"Lanetli · Toplanan paralar iki kat eder. Dalga sonunda yerde kalan yeni paralar devretmez.","icon":"media/item-76.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":24,"category":"ekonomi"},
     {"id":77,"name":"Hırs Kesesi","desc":"Lanetli · Cebindeki her 10 malzeme +%2 hasar verir. Düşman vurunca paranın %10’u yere saçılır.","icon":"media/item-77.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":25,"category":"ekonomi"},
-    {"id":78,"name":"Kanlı Etiket","desc":"Lanetli · Her dükkânda bir teklifi malzeme ödemeden alabilirsin. Kullanım başına kalıcı 4 azami can kaybedersin.","icon":"media/item-78.webp?v=20261209items","tier":4,"price":90,"limit":1,"curse":26,"category":"ekonomi"},
+    {"id":78,"name":"Kanlı Etiket","desc":"Lanetli · Her dükkânda bir ücretli eşyayı 4 azami can karşılığında alabilirsin.","icon":"media/item-78.webp?v=20261209items","tier":4,"price":90,"limit":1,"curse":26,"category":"ekonomi"},
     {"id":79,"name":"Yaban Pazarı","desc":"Lanetli · Dükkân yenilemeleri ücretsiz. Her yenileme sıradaki dalgaya 3 hızlı düşman ekler.","icon":"media/item-79.webp?v=20261209items","tier":3,"price":50,"limit":1,"curse":27,"category":"ekonomi"},
     {"id":80,"name":"Kör Kutu","desc":"Lanetli · Teklifler %50 ucuzlar. Eşyaların adı ve etkileri satın alana kadar gizlenir.","icon":"media/item-80.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":28,"category":"ekonomi"},
     {"id":81,"name":"Kumarbazın Çekirdeği","desc":"Lanetli · Silah yükseltmenin başarı şansı iki kat. Başarısızlıkta varsa aynı kademeden bir silah daha kaybedersin.","icon":"media/item-81.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":29,"category":"ekonomi"},
-    {"id":82,"name":"Hasat Rehni","desc":"Lanetli · Seçtiğin silah IV. kademeye çıkar. Sonraki iki dükkânda alışveriş yapamazsın.","icon":"media/item-82.webp?v=20261209items","tier":4,"price":85,"limit":1,"curse":30,"category":"ekonomi"},
+    {"id":82,"name":"Hasat Rehni","desc":"Lanetli · Seçtiğin silah IV. kademeye çıkar. Sonraki iki dükkânda alışveriş yapamazsın.","icon":"media/item-82.webp?v=20261230sade","tier":4,"price":85,"limit":1,"curse":30,"category":"ekonomi"},
     {"id":83,"name":"Çapa Çizmeleri","desc":"Lanetli · 1 sn sabit durunca kök salarsın ve silah hasarın iki kat olur. Kökten çıkmak 0,5 sn sürer.","icon":"media/item-83.webp?v=20261209items","tier":4,"price":90,"limit":1,"curse":31,"category":"hareket"},
     {"id":84,"name":"Freni Kırık Fasulye","desc":"Lanetli · Hız +%70. Koşarken çarptığın ilk normal düşmanı savurursun. Yön değiştirirken kayarsın.","icon":"media/item-84.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":32,"category":"hareket"},
     {"id":85,"name":"Dar Patika","desc":"Lanetli · Arena kenarında saldırı hızı +%80. Ortada saldırı hızı −%30.","icon":"media/item-85.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":33,"category":"hareket"},
@@ -98,9 +98,9 @@ window.ROGUELIKE_CATALOG = {
     {"id":95,"name":"Sarı Karantina","desc":"Lanetli · Ölen sporlu düşman sporunu yakındaki üç düşmana yayar. Sporlu düşmanlar %35 hızlıdır.","icon":"media/item-95.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":43,"category":"düşman"},
     {"id":96,"name":"Taç Hırsızı","desc":"Lanetli · Elit öldürünce 8 sn saldırılarına üçlü atış eklenir. Ardından 2 sn silahların susar.","icon":"media/item-96.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":44,"category":"düşman"},
     {"id":97,"name":"Mühendisin Kalbi","desc":"Lanetli · Taretler iki kat hızlı ateş eder. Yakınlarındayken her atış seni iter.","icon":"media/item-97.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":45,"category":"düşman"},
-    {"id":98,"name":"Yetim Filiz","desc":"Lanetli · Tek bir filiz sana eşlik eder ve dalgalar geçtikçe güçlenir. Başka yardımcı veya taret varken saldırmaz.","icon":"media/item-98.webp?v=20261209items","tier":4,"price":90,"limit":1,"curse":46,"category":"düşman"},
+    {"id":98,"name":"Yetim Filiz","desc":"Lanetli · Tek bir filiz sana eşlik eder ve dalgalar geçtikçe güçlenir. Başka yardımcı veya taret varken saldırmaz.","icon":"media/item-98.webp?v=20261230sade","tier":4,"price":90,"limit":1,"curse":46,"category":"düşman"},
     {"id":99,"name":"Av Borusu","desc":"Lanetli · Boşluk tuşuyla dalgada bir kez mevcut normal düşmanları işaretle. Hızlanırlar ve iki kat para bırakırlar.","icon":"media/item-99.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":47,"category":"düşman"},
-    {"id":100,"name":"Diken Yemini","desc":"Lanetli · Bir bossa her doğrudan isabet, ona karşı +%2 hasar biriktirir. Ondan isabet alınca birikim gider ve kayıp canının %5’ini toplar.","icon":"media/item-100.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":48,"category":"düşman"},
+    {"id":100,"name":"Diken Yemini","desc":"Lanetli · Bir bossa her doğrudan isabet, ona karşı +%2 hasar biriktirir. Sana vurunca birikim silinir. Süre dolmadıysa kayıp canının %5’ini geri alır.","icon":"media/item-100.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":48,"category":"düşman"},
     {"id":101,"name":"İkiz Bela","desc":"Lanetli · Normal düşmanlar ölünce para düşüren iki küçük düşmana ayrılır. Kopyalar tekrar bölünmez.","icon":"media/item-101.webp?v=20261209items","tier":4,"price":90,"limit":1,"curse":49,"category":"düşman"},
     {"id":102,"name":"Ödünç Bahar","desc":"Lanetli · Ölümcül isabette bir kez 8 sn dokunulmazlık ve iki kat saldırı hızı alırsın. Bu sürede elit veya boss öldürerek kurtul.","icon":"media/item-102.webp?v=20261209items","tier":4,"price":90,"limit":1,"curse":50,"category":"can"},
     {"id":103,"name":"Cam Tohum","desc":"Lanetli · İki kat hasar verirsin. Azami canın 1’e düşer.","icon":"media/item-103.webp?v=20261209items","tier":4,"price":90,"limit":1,"curse":51,"category":"can"},
@@ -122,14 +122,14 @@ window.ROGUELIKE_CATALOG = {
     {"id":119,"name":"Patlak Mısır","desc":"Patlamayla ölen normal düşman, aynı güçle 70 menzilli bir patlama daha yaratır.","icon":"media/item-119.webp?v=20261209items","tier":4,"price":90,"limit":1,"curse":0,"category":"özel"},
     {"id":120,"name":"Kurtlu Çekirdek","desc":"Mermi, kalan delişlerini aynı hedefte 0,18 sn arayla ek vuruşa çevirir; deliş hasar kaybı korunur.","icon":"media/item-120.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":0,"category":"silah"},
     {"id":121,"name":"Yabani Ot","desc":"En kalabalık iki silah ailesini bire bir eşler; eşleşen silahlar iki ailenin setine de sayılır.","icon":"media/item-121.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":0,"category":"silah"},
-    {"id":122,"name":"Çürük Kök","desc":"Can yenilenmen seni yaralar ve kaybettiğin canın beş katı hasarla çevrene diken saçar.","icon":"media/item-122.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":0,"category":"can"},
+    {"id":122,"name":"Çürük Kök","desc":"Yenilenme seni yaralar. Dikenler kaybettiğin canın 5 katı hasar verir. Tehlike 0’da son canın kalır.","icon":"media/item-122.webp?v=20261209items","tier":3,"price":52,"limit":1,"curse":0,"category":"can"},
     {"id":123,"name":"Bumerang","desc":"Her 5. zincir bir de tersten çalışır.","icon":"media/item-123.webp?v=20261230c","tier":3,"price":52,"limit":1,"curse":0,"category":"zincir"},
     {"id":124,"name":"Horoz Düdüğü","desc":"Son taş zincir başında 1 kez fazladan çalışır.","icon":"media/item-124.webp?v=20261230c","tier":4,"price":96,"limit":1,"curse":0,"category":"zincir"},
     {"id":125,"name":"Sarmaşık Çemberi","desc":"Uçlar kavuşursa ilk taş 1 kez daha çalışır.","icon":"media/item-125.webp?v=20261230c","tier":2,"price":30,"limit":1,"curse":0,"category":"zincir"},
     {"id":126,"name":"Filiz Köpüğü","desc":"Her boş yuva solundaki taşı %40 güçle tekrarlar.","icon":"media/item-126.webp?v=20261230c","tier":3,"price":48,"limit":1,"curse":0,"category":"zincir"},
     {"id":127,"name":"Filiz Para","desc":"12. adımdan sonra her 6 adımda 1 malzeme düşer.","icon":"media/item-127.webp?v=20261230c","tier":2,"price":30,"limit":1,"curse":0,"category":"zincir"},
     {"id":128,"name":"Can Suluğu","desc":"Azami can 1 ise her can yerine 8 malzeme öde.","icon":"media/item-128.webp?v=20261230c","tier":2,"price":34,"limit":1,"curse":0,"category":"zincir"},
-    {"id":129,"name":"Kor Gübresi","desc":"Her beslemede kalıcı +%4 hasar.","icon":"media/item-129.webp?v=20261230c","tier":2,"price":36,"limit":1,"curse":0,"category":"zincir"},
+    {"id":129,"name":"Kor Gübresi","desc":"Her besleme koşu sonuna dek +%4 hasar verir.","icon":"media/item-129.webp?v=20261230c","tier":2,"price":36,"limit":1,"curse":0,"category":"zincir"},
     {"id":130,"name":"Şimşek Camı","desc":"Silah kritiği en eski zincire +1 güç adımı verir.","icon":"media/item-130.webp?v=20261230c","tier":2,"price":32,"limit":1,"curse":0,"category":"zincir"},
     {"id":131,"name":"İkiz Kiraz","desc":"Aynı zincirde taşın 2. çalışması %50 daha güçlü.","icon":"media/item-131.webp?v=20261230c","tier":2,"price":36,"limit":1,"curse":0,"category":"zincir"},
     {"id":132,"name":"Tahta Kilit","desc":"Silahlar susar. Her silah zincire %20 güç katar.","icon":"media/item-132.webp?v=20261230c","tier":4,"price":90,"limit":1,"curse":0,"category":"zincir"},
@@ -138,11 +138,11 @@ window.ROGUELIKE_CATALOG = {
     {"id":135,"name":"Çifte Ok","desc":"Kavuşum ve onu tamamlayan taş 2 kat güçlü.","icon":"media/item-135.webp?v=20261230c","tier":3,"price":54,"limit":1,"curse":0,"category":"zincir"},
     {"id":136,"name":"Zincir Şapkası","desc":"4. adımdan itibaren zincir gücü 2 katına çıkar.","icon":"media/item-136.webp?v=20261230c","tier":4,"price":98,"limit":1,"curse":0,"category":"zincir"},
     {"id":137,"name":"Kırık Yürek","desc":"Düşman darbesi zinciri koparır. Sonraki 2 kat güçlü.","icon":"media/item-137.webp?v=20261230c","tier":2,"price":32,"limit":1,"curse":0,"category":"zincir"},
-    {"id":138,"name":"Filiz Kupası","desc":"Boss varken ilk zincir avı en zayıf taşa +1 seviye verir.","icon":"media/item-138.webp?v=20261230c","tier":3,"price":46,"limit":1,"curse":0,"category":"zincir"}
+    {"id":138,"name":"Filiz Kupası","desc":"Boss yaşarken zincirle ilk öldürdüğün düşman en düşük seviyeli taşa +1 seviye verir.","icon":"media/item-138.webp?v=20261230c","tier":3,"price":46,"limit":1,"curse":0,"category":"zincir"}
   ],
   "heroes": [
     {"id":0,"name":"Gürültücü","desc":"+%30 hasar, +%50 düşman. Her dalga sonunda −3 hasat.","hp":10,"icon":"media/hero-0.webp?v=20261209","prime":"Hasat negatifken silahla öldürdüğün her üçüncü düşman 140 birimlik alanda patlar. Patlama 2 kat rün hasarıyla başlar. Sıfırın altındaki her 3 hasat için 1 kat artar, 8 katta durur."},
-    {"id":1,"name":"Şanslı","desc":"+100 şans; şans artışları +%25. Malzeme toplarken %75 şansla rastgele düşmana hasar. −%60 saldırı hızı, −%50 deneyim.","hp":10,"icon":"media/hero-1.webp?v=20261209","prime":"Malzeme topladığında şanslı vuruş tetiklenirse vurulan noktanın en yakınındaki üç hedefin her birinde 90 birimlik alana birer rün hasarı yayılır."},
+    {"id":1,"name":"Şanslı","desc":"+100 şans; şans artışları +%25. Malzeme toplarken %75 şansla rastgele düşmana hasar. −%60 saldırı hızı, −%50 deneyim.","hp":12,"icon":"media/hero-1.webp?v=20261209","prime":"Malzeme topladığında şanslı vuruş tetiklenirse vurulan noktanın en yakınındaki üç hedefin her birinde 90 birimlik alana birer rün hasarı yayılır."},
     {"id":2,"name":"Çok İşli","desc":"12 silah yuvası. +%20 hasar; her silah için −%5 hasar.","hp":10,"icon":"media/hero-2.webp?v=20261209","prime":"Art arda üç farklı silah türüyle saldırırsan 0,4 saniye sonra üçüncü saldırının yönünde, o saldırının gücünün %150’siyle bir alan vuruşu oluşur."},
     {"id":3,"name":"Balıkçı","desc":"+5 can, +20 hasat. Dükkânda ücretsiz yem; yem başına +2 hasat. Yemler sonraki dalgalara özel düşman ekler. Düşmanlardan −%50 malzeme.","hp":15,"icon":"media/hero-3.webp?v=20261209","prime":"Silahla öldürdüğün özel yem düşmanı 6 saniyelik tuzak bırakır. Tuzak saniyede bir 90 birimlik alana 2 kat rün hasarı verir. Aynı anda en fazla 6 tuzak kalır."},
     {"id":4,"name":"İblis","desc":"Dükkânda azami can harcar. Dalga sonunda malzemelerin yarısı 13 malzeme = 1 azami can oranıyla çevrilir.","hp":10,"icon":"media/hero-4.webp?v=20261209","prime":"Dükkânda koşu boyunca harcadığın her 3 can için her dalgaya bir patlama hakkıyla başlarsın. İlk saldırıların bu hakları tek tek harcar. Her patlama 160 birimlik alana 3 kat rün hasarı verir. Dalga başına sınır 10."},
@@ -244,7 +244,7 @@ window.ROGUELIKE_CATALOG = {
  {
   "name": "Rüzgâr Taşı",
   "kind": "Tetik",
-  "desc": "Kaçınınca: Çevreye sekiz yaprak savurur.",
+  "desc": "Kaçınınca veya 3 sıyırmada: Çevreye sekiz yaprak savurur.",
   "icon": "media/tas-wind.webp?v=20261230c"
  },
  {
@@ -444,7 +444,112 @@ window.ROGUELIKE_CATALOG = {
   "desc": "Üç çiçek düşmanları iter ve yaralar.",
   "icon": "media/tas-heart.webp?v=20261230c",
   "icon2": "media/tas-bloom.webp?v=20261230c"
- }
+ },
+    {
+     "name": "Gümbürtü",
+     "pair": "Gürültücü · Barut Taşı + Rüzgâr Taşı",
+     "desc": "200 birim içinde en az 5 düşman varsa en yakın 6’sına vurup geri savurur.",
+     "icon": "media/tas-powder.webp?v=20261230c",
+     "icon2": "media/tas-wind.webp?v=20261230c"
+    },
+    {
+     "name": "Dört Yaprak",
+     "pair": "Şanslı · Hasat Taşı + Zar Taşı",
+     "desc": "Kazanan zar her 50 şansa bir yıldırım indirir. En çok 5. Şans %50, Çift Zar ile %75.",
+     "icon": "media/tas-harvest.webp?v=20261230c",
+     "icon2": "media/tas-dice.webp?v=20261230c"
+    },
+    {
+     "name": "Çapraz Ateş",
+     "pair": "Çok İşli · Adım Taşı + Tetik Taşı",
+     "desc": "Her iki silah için bir delici atış yapar. En çok 6 atış.",
+     "icon": "media/tas-step.webp?v=20261230c",
+     "icon2": "media/tas-salvo.webp?v=20261230c"
+    },
+    {
+     "name": "Parakete",
+     "pair": "Balıkçı · Sabır Taşı + Mıknatıs Taşı",
+     "desc": "Her yem bir düşmanı çeker ve 2 sn tutar. En çok 5 hedef. Yem düşmanına çift hasar.",
+     "icon": "media/tas-clock.webp?v=20261230c",
+     "icon2": "media/tas-pull.webp?v=20261230c"
+    },
+    {
+     "name": "Kan Borcu",
+     "pair": "İblis · Sabır Taşı + Kan Taşı",
+     "desc": "Kan Taşı can harcarsa harcadığın her azami can için bir mızrak saplanır. En çok 6.",
+     "icon": "media/tas-clock.webp?v=20261230c",
+     "icon2": "media/tas-blood.webp?v=20261230c"
+    },
+    {
+     "name": "Çifte Boynuz",
+     "pair": "Boğa · Acı Taşı + Kovuk Taşı",
+     "desc": "Silahsızken 0,4 sn sonra bulunduğun yerde tekrar patlarsın. Her boş yuva patlamayı %25 büyütür.",
+     "icon": "media/tas-pain.webp?v=20261230c",
+     "icon2": "media/tas-hollow.webp?v=20261230c"
+    },
+    {
+     "name": "Ateşkes",
+     "pair": "Barışçı · Kök Taşı + Öz Taşı",
+     "desc": "6 normal düşman canlıysa yakındakileri 2 sn durdurur. Yalnız boss hasar alır.",
+     "icon": "media/tas-root.webp?v=20261230c",
+     "icon2": "media/tas-heart.webp?v=20261230c"
+    },
+    {
+     "name": "Acı Birikimi",
+     "pair": "Mazoşist · Acı Taşı + Barut Taşı",
+     "desc": "Dalgada aldığın her 3 darbe için bir kez, yakındaki en güçlü düşmana ağır vurursun.",
+     "icon": "media/tas-pain.webp?v=20261230c",
+     "icon2": "media/tas-powder.webp?v=20261230c"
+    },
+    {
+     "name": "Kabuk Değişimi",
+     "pair": "Mutant · Tohum Taşı + Ayna Taşı",
+     "desc": "Bekleyen her seviye seçimi için iki filiz oku fırlatır. En çok 8 ok.",
+     "icon": "media/tas-seed.webp?v=20261230c",
+     "icon2": "media/tas-mirror.webp?v=20261230c"
+    },
+    {
+     "name": "Bileşik Faiz",
+     "pair": "Tutumlu · Sabır Taşı + Cimri Taşı",
+     "desc": "Her 25 malzeme için bir altın bıçak savurur. En çok 8 bıçak. Para harcanmaz.",
+     "icon": "media/tas-clock.webp?v=20261230c",
+     "icon2": "media/tas-miser.webp?v=20261230c"
+    },
+    {
+     "name": "Kısa Devre",
+     "pair": "Mühendis · Sabır Taşı + Taret Taşı",
+     "desc": "200 birim içindeki anahtar taretleri yıldırım atar. Gücü mühendislik ve taret kademesi belirler.",
+     "icon": "media/tas-clock.webp?v=20261230c",
+     "icon2": "media/tas-turret.webp?v=20261230c"
+    },
+    {
+     "name": "Poro’nun Payı",
+     "pair": "Dunpy · Hasat Taşı + Kıvılcım Taşı",
+     "desc": "Poro kendi seviyesi başına bir delici dilim atar. En çok 5. Kalkanı bittiyse iki kat vurur.",
+     "icon": "media/tas-harvest.webp?v=20261230c",
+     "icon2": "media/tas-crit.webp?v=20261230c"
+    },
+    {
+     "name": "Diken Çemberi",
+     "pair": "Sarmaşık Salatalık · Adım Taşı + Tohum Taşı",
+     "desc": "Yürüyüp halka kapatınca ilk kavuşumda köklü düşmanlara vurur ve kökü 2 sn uzatır.",
+     "icon": "media/tas-step.webp?v=20261230c",
+     "icon2": "media/tas-seed.webp?v=20261230c"
+    },
+    {
+     "name": "Ziyafet",
+     "pair": "Çeşnici Sarımsak · Sabır Taşı + Kıvılcım Taşı",
+     "desc": "Tamamladığın her tarif yakında bir kez patlar. Her kavuşumda en çok 4 tarif kullanır.",
+     "icon": "media/tas-clock.webp?v=20261230c",
+     "icon2": "media/tas-crit.webp?v=20261230c"
+    },
+    {
+     "name": "Kışlık",
+     "pair": "Kilerci Bal Kabağı · Sabır Taşı + Can Taşı",
+     "desc": "İlk kutudan sonra çevrene vurur. Kutuyu saklarsan kademe başına bir ek darbe iner.",
+     "icon": "media/tas-clock.webp?v=20261230c",
+     "icon2": "media/tas-bloom.webp?v=20261230c"
+    }
 ],
   "pests": [
  {

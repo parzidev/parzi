@@ -135,7 +135,7 @@ window.SHOWROOM = {
     },
     {
       "desc": "Kritik hasar bonusu +25 puan; saldırı hızı −%5.",
-      "icon": "media/item-25.webp?v=20261230c",
+      "icon": "media/item-25.webp?v=20261230sade",
       "id": 25,
       "key": "critical_lens",
       "name": "Kritik Mercek",
@@ -143,7 +143,7 @@ window.SHOWROOM = {
     },
     {
       "desc": "Her dalga başında +1 kalkan (toplam en çok 3); azami can −2.",
-      "icon": "media/item-29.webp?v=20261230c",
+      "icon": "media/item-29.webp?v=20261230sade",
       "id": 29,
       "key": "item_29",
       "name": "Darbe Kalkanı",

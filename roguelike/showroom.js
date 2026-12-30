@@ -69,7 +69,7 @@
       layers.push(outfit[slot].key + (slot === 'back' ? '__front' : ''));
     });
     layers.forEach(file => {
-      const image = document.createElement('img'); image.src = `media/showroom/${hero.id}/${file}.webp?v=20261230c`; image.alt = ''; image.draggable = false; preview.append(image); compactArt.append(image.cloneNode());
+      const image = document.createElement('img'); image.src = `media/showroom/${hero.id}/${file}.webp?v=20261230sade`; image.alt = ''; image.draggable = false; preview.append(image); compactArt.append(image.cloneNode());
     });
   }
   if ('IntersectionObserver' in window) {
