@@ -150,7 +150,7 @@ window.SHOWROOM = {
       "slot": "held"
     },
     {
-      "desc": "Zırh +3; hız −%3.",
+      "desc": "Zırh +6. Hız −%12.",
       "icon": "media/item-36.webp?v=20261230c",
       "id": 36,
       "key": "metal_plate",
@@ -166,7 +166,7 @@ window.SHOWROOM = {
       "slot": "body"
     },
     {
-      "desc": "Mühendislik +5; saldırı hızı −%5.",
+      "desc": "Mühendislik +9. Hız −%12.",
       "icon": "media/item-38.webp?v=20261230c",
       "id": 38,
       "key": "toolbox",
@@ -174,7 +174,7 @@ window.SHOWROOM = {
       "slot": "back"
     },
     {
-      "desc": "+%10 can çalma. Her %1 can çalma için +%2 hasar. Saniyede 1 hasar alırsın. Kalkan bu hasarı karşılar.",
+      "desc": "+%10 can çalma. Her %1 can çalma için +%2 hasar. Saniyede 1 hasar alırsın. Kalkan engeller. Tehlike 0’da son canın kalır.",
       "icon": "media/item-40.webp?v=20261230c",
       "id": 40,
       "key": "bloody_hand",
@@ -190,7 +190,7 @@ window.SHOWROOM = {
       "slot": "head"
     },
     {
-      "desc": "+3 yakın hasar; saldırı hızı −%5.",
+      "desc": "Her 2 zırh için +1 yakın hasar. Saldırı hızı −%5.",
       "icon": "media/item-45.webp?v=20261230c",
       "id": 45,
       "key": "viking_helmet",
@@ -214,7 +214,7 @@ window.SHOWROOM = {
       "slot": "hands"
     },
     {
-      "desc": "+2 menzilli hasar; yakın hasar −2.",
+      "desc": "Her 30 menzil bonusu için +%2 kritik. Yakın hasar −2. Menzil +10.",
       "icon": "media/item-48.webp?v=20261230c",
       "id": 48,
       "key": "magnifier",

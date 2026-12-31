@@ -92,7 +92,7 @@
     const card = el('article', 'boss');
     card.append(picture(boss.icon, ''), el('h3', '', boss.name));
     note(card, boss.desc);
-    note(card, boss.phase, 'İkinci evre');
+    note(card, boss.phase, 'Sonraki evreler');
     note(card, boss.counter, 'Karşılık');
     document.querySelector('#boss-grid').append(card);
   }
