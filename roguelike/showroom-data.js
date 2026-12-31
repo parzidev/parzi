@@ -86,7 +86,7 @@ window.SHOWROOM = {
       "slot": "hands"
     },
     {
-      "desc": "+2 zırh",
+      "desc": "Saldırı hızını %14 artırır. Menzil −15. Taretler hızlanmaz.",
       "icon": "media/item-3.webp?v=20261230c",
       "id": 3,
       "key": "armor",
@@ -94,7 +94,7 @@ window.SHOWROOM = {
       "slot": "body"
     },
     {
-      "desc": "+%6 hız",
+      "desc": "+3 zırh verir. Saldırı hızı −%4.",
       "icon": "media/item-6.webp?v=20261230c",
       "id": 6,
       "key": "boots",
@@ -118,7 +118,7 @@ window.SHOWROOM = {
       "slot": "charm"
     },
     {
-      "desc": "Açılan her kutudan +12 malzeme. Eşya yansa da kazanırsın.",
+      "desc": "+%6 kaçınma verir. Azami can −2. Kaçınma sınırı %60.",
       "icon": "media/item-18.webp?v=20261230c",
       "id": 18,
       "key": "bag",
